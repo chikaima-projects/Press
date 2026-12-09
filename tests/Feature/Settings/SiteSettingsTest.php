@@ -59,6 +59,25 @@ class SiteSettingsTest extends TestCase
     }
 
     #[Test]
+    public function modules_without_a_stored_setting_show_their_effective_default()
+    {
+        Setting::create([
+            'key' => 'features.blog',
+            'value' => 'false',
+            'type' => 'boolean',
+            'group' => 'features',
+        ]);
+
+        Livewire::test(SiteSettings::class)
+            ->assertSchemaStateSet([
+                'data.features.blog' => false,
+                'data.features.billing' => true,
+                'data.features.social_login' => true,
+                'data.features.newsletter' => false,
+            ]);
+    }
+
+    #[Test]
     public function validation_fails_if_required_fields_are_missing()
     {
         Livewire::test(SiteSettings::class)

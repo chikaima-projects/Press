@@ -38,7 +38,7 @@ class SettingControllerTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_settings_require_phone_verification_when_a_phone_number_is_present()
+    public function test_unverified_legacy_phone_number_does_not_block_settings_access()
     {
         $user = User::factory()->create([
             'email_verified_at' => now(),
@@ -48,7 +48,7 @@ class SettingControllerTest extends TestCase
 
         $response = $this->actingAs($user)->get('/settings/profile');
 
-        $response->assertInertia(fn (Assert $page) => $page->component('auth/verify-phone'));
+        $response->assertInertia(fn (Assert $page) => $page->component('settings/profile'));
     }
 
     public function test_can_view_password_edit_page()

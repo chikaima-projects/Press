@@ -22,6 +22,7 @@ use LogicException;
  * @property string|null $change_description
  * @property int|null $restored_from_id
  * @property int|null $created_by
+ * @property-read VersionedModel $versionable
  */
 class ContentVersion extends Model
 {
@@ -48,6 +49,9 @@ class ContentVersion extends Model
         });
     }
 
+    /**
+     * @return MorphTo<Model, $this>
+     */
     public function versionable(): MorphTo
     {
         return $this->morphTo();

@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $token_hash
  * @property Carbon $expires_at
  * @property Carbon|null $revoked_at
+ * @property-read ContentVersion $contentVersion
  */
 class PreviewToken extends Model
 {
@@ -28,6 +29,9 @@ class PreviewToken extends Model
         'last_used_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<ContentVersion, $this>
+     */
     public function contentVersion(): BelongsTo
     {
         return $this->belongsTo(ContentVersion::class);

@@ -3,10 +3,25 @@ import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
 import type { NavLink, SiteCta, SiteHeader as SiteHeaderConfig } from '@/types/website';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Menu, Search, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { FOCUS_RING, SmartLink } from './links';
 import { ThemeToggle } from './theme-toggle';
+
+function SearchButton() {
+    return (
+        <Link
+            href={route('website.search', undefined, false)}
+            className={cn(
+                'text-site-text-muted hover:bg-site-muted hover:text-site-text inline-flex size-10 items-center justify-center rounded-lg transition',
+                FOCUS_RING,
+            )}
+            aria-label="Search"
+        >
+            <Search className="size-5" aria-hidden="true" />
+        </Link>
+    );
+}
 
 const NAV_LINK = cn('text-site-text-muted hover:text-site-text rounded-md px-3 py-2 text-sm font-medium transition', FOCUS_RING);
 
@@ -55,7 +70,13 @@ function Dropdown({ link }: { link: NavLink }) {
 
     return (
         <li ref={ref} className="relative">
-            <button type="button" className={cn(NAV_LINK, 'inline-flex items-center gap-1')} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+            <button
+                type="button"
+                className={cn(NAV_LINK, 'inline-flex items-center gap-1')}
+                aria-expanded={open}
+                aria-controls={id}
+                onClick={() => setOpen(!open)}
+            >
                 {link.label}
                 <ChevronDown className={cn('size-4 transition', open && 'rotate-180')} aria-hidden="true" />
             </button>
@@ -71,7 +92,13 @@ function Dropdown({ link }: { link: NavLink }) {
                 )}
                 {link.children?.map((child, index) => (
                     <li key={index}>
-                        <MenuLink link={child} className={cn('text-site-text-muted hover:bg-site-muted hover:text-site-text block rounded-lg px-3 py-2 text-sm', FOCUS_RING)} />
+                        <MenuLink
+                            link={child}
+                            className={cn(
+                                'text-site-text-muted hover:bg-site-muted hover:text-site-text block rounded-lg px-3 py-2 text-sm',
+                                FOCUS_RING,
+                            )}
+                        />
                     </li>
                 ))}
             </ul>
@@ -105,7 +132,9 @@ function Cta({ cta, primary }: { cta: SiteCta; primary?: boolean }) {
             link={cta}
             className={cn(
                 'rounded-site-button inline-flex min-h-10 items-center justify-center gap-1.5 px-4 text-sm font-semibold whitespace-nowrap transition',
-                primary ? 'bg-site-primary text-site-primary-contrast shadow-sm hover:opacity-90' : 'border-site-border text-site-text hover:bg-site-muted border',
+                primary
+                    ? 'bg-site-primary text-site-primary-contrast shadow-sm hover:opacity-90'
+                    : 'border-site-border text-site-text hover:bg-site-muted border',
                 FOCUS_RING,
             )}
         >
@@ -161,6 +190,7 @@ export function SiteHeader({ header, name }: { header: SiteHeaderConfig; name: s
 
     const actions = (
         <div className="flex items-center gap-1.5">
+            {header.show_search && <SearchButton />}
             {header.show_theme_toggle && <ThemeToggle />}
             <div className="hidden items-center gap-1 lg:flex">
                 {account.map((link) => (
@@ -177,7 +207,10 @@ export function SiteHeader({ header, name }: { header: SiteHeaderConfig; name: s
             {hasMobileMenu && (
                 <button
                     type="button"
-                    className={cn('text-site-text hover:bg-site-muted inline-flex size-10 items-center justify-center rounded-lg lg:hidden', FOCUS_RING)}
+                    className={cn(
+                        'text-site-text hover:bg-site-muted inline-flex size-10 items-center justify-center rounded-lg lg:hidden',
+                        FOCUS_RING,
+                    )}
                     aria-expanded={mobileOpen}
                     aria-controls="site-mobile-menu"
                     onClick={() => setMobileOpen(!mobileOpen)}
@@ -197,7 +230,10 @@ export function SiteHeader({ header, name }: { header: SiteHeaderConfig; name: s
                     {header.announcement.link && (
                         <>
                             {' '}
-                            <MenuLink link={header.announcement.link} className="underline decoration-current/40 underline-offset-4 hover:decoration-current">
+                            <MenuLink
+                                link={header.announcement.link}
+                                className="underline decoration-current/40 underline-offset-4 hover:decoration-current"
+                            >
                                 {header.announcement.link.label} <span aria-hidden="true">→</span>
                             </MenuLink>
                         </>
@@ -239,7 +275,9 @@ export function SiteHeader({ header, name }: { header: SiteHeaderConfig; name: s
                     id="site-mobile-menu"
                     className={cn(
                         'bg-site-background lg:hidden',
-                        header.mobile_navigation === 'fullscreen' ? 'fixed inset-x-0 top-16 bottom-0 z-50 overflow-y-auto' : 'border-site-border border-t',
+                        header.mobile_navigation === 'fullscreen'
+                            ? 'fixed inset-x-0 top-16 bottom-0 z-50 overflow-y-auto'
+                            : 'border-site-border border-t',
                     )}
                 >
                     <nav aria-label="Mobile" className="max-w-site mx-auto px-6 py-4">

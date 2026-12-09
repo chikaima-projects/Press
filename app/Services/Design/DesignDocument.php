@@ -67,6 +67,7 @@ final class DesignDocument
                 'show_login' => true,
                 'show_register' => false,
                 'show_theme_toggle' => true,
+                'show_search' => true,
                 'mobile_navigation' => 'dropdown',
             ],
             'footer' => [
@@ -276,6 +277,7 @@ final class DesignDocument
             'header.show_login' => ['boolean'],
             'header.show_register' => ['boolean'],
             'header.show_theme_toggle' => ['boolean'],
+            'header.show_search' => ['boolean'],
             'header.mobile_navigation' => ['required', Rule::in(array_keys(self::MOBILE_NAVIGATION))],
             'footer.columns' => ['array', 'max:4'],
             'footer.columns.*.heading' => ['nullable', 'string', 'max:60'],
@@ -361,7 +363,7 @@ final class DesignDocument
         $header['announcement'] = $bools($only($header['announcement'], $defaults['header']['announcement']), ['enabled']);
         $header['primary_cta'] = $only($header['primary_cta'], $defaults['header']['primary_cta']);
         $header['secondary_cta'] = $only($header['secondary_cta'], $defaults['header']['secondary_cta']);
-        $header = $bools($header, ['sticky', 'show_login', 'show_register', 'show_theme_toggle']);
+        $header = $bools($header, ['sticky', 'show_login', 'show_register', 'show_theme_toggle', 'show_search']);
 
         $footer = $bools($only($data['footer'], $defaults['footer']), ['show_logo', 'show_powered_by']);
         $footer['contact'] = $only($footer['contact'], $defaults['footer']['contact']);

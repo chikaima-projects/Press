@@ -4,12 +4,14 @@ use App\Filament\Pages\Design;
 use App\Models\DesignPreviewToken;
 use App\Models\DesignVersion;
 use App\Models\ThemePreset;
+use App\Services\Design\DesignDocument;
 use App\Services\Design\SiteDesignService;
 use App\Services\Design\ThemePresetLibrary;
 use App\Services\Design\ThemePresets;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Support\Exceptions\Halt;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 
@@ -125,4 +127,12 @@ test('the custom design permission is listed in the roles screen', function () {
         ->get('/admin/shield/roles/'.$role->getKey().'/edit')
         ->assertOk()
         ->assertSee('Manage The Website Design');
+});
+
+test('a design cached before an update still gets the options the update added', function () {
+    $old = DesignDocument::defaults();
+    unset($old['header']['show_search']);
+    Cache::forever(SiteDesignService::CACHE_KEY, $old);
+
+    expect(app(SiteDesignService::class)->published()['header']['show_search'])->toBeTrue();
 });

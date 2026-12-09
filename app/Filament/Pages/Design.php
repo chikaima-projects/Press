@@ -461,6 +461,7 @@ class Design extends Page implements HasForms
                 ->schema([
                     Toggle::make('header.sticky')->label('Sticky header'),
                     Toggle::make('header.show_theme_toggle')->label('Light / dark mode switch'),
+                    Toggle::make('header.show_search')->label('Search button'),
                     Toggle::make('header.show_login')->label('Log in link')->helperText('Needs member accounts.'),
                     Toggle::make('header.show_register')->label('Sign up link')->helperText('Needs registration on.'),
                 ]),

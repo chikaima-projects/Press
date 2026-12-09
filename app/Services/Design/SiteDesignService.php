@@ -7,6 +7,7 @@ use App\Models\SiteDesign;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Content\Exceptions\ContentConflictException;
+use App\Services\Website\PublicCache;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -43,17 +44,20 @@ class SiteDesignService
     }
 
     /**
-     * The live design. Cached until the next publication.
+     * The live design. Cached until the next publication, and filled in on
+     * every read so options added by an update work with a cached copy.
      *
      * @return array<string, mixed>
      */
     public function published(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, function (): array {
+        $data = Cache::rememberForever(self::CACHE_KEY, function (): array {
             $version = SiteDesign::query()->first()?->publishedVersion;
 
-            return DesignDocument::hydrate($version->data ?? DesignDocument::defaults());
+            return $version->data ?? DesignDocument::defaults();
         });
+
+        return DesignDocument::hydrate($data);
     }
 
     /**
@@ -213,6 +217,7 @@ class SiteDesignService
         });
 
         Cache::forget(self::CACHE_KEY);
+        app(PublicCache::class)->flush();
 
         return $state->fresh(['draftVersion', 'publishedVersion']) ?? $state;
     }

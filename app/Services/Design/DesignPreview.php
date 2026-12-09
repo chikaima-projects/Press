@@ -176,7 +176,7 @@ class DesignPreview
         $working = Cache::get($this->workingCopyKey($user));
 
         return is_array($working)
-            ? ['design' => $working, 'label' => 'your unsaved design changes', 'mode' => 'draft']
+            ? ['design' => DesignDocument::hydrate($working), 'label' => 'your unsaved design changes', 'mode' => 'draft']
             : ['design' => $this->design->draft(), 'label' => 'the draft website design', 'mode' => 'draft'];
     }
 

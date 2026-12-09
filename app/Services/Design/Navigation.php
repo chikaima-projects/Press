@@ -68,6 +68,7 @@ class Navigation
                 'show_login' => $header['show_login'] && Features::memberAccounts(),
                 'show_register' => $header['show_register'] && $registration,
                 'show_theme_toggle' => $header['show_theme_toggle'],
+                'show_search' => $header['show_search'],
                 'mobile_navigation' => $header['mobile_navigation'],
             ],
             'footer' => [

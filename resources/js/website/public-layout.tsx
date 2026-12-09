@@ -20,6 +20,7 @@ function fallbackDesign(blog: boolean): SiteDesign {
             show_login: true,
             show_register: false,
             show_theme_toggle: true,
+            show_search: true,
             mobile_navigation: 'dropdown',
         },
         footer: { columns: [], show_logo: false, description: null, contact: {}, social: [], copyright: null, legal: [], show_powered_by: true },

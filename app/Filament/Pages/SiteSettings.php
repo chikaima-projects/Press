@@ -4,12 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Actions\Settings\UpdateSettings;
 use App\Models\Setting;
+use App\Services\Media\MediaStorage;
 use App\Services\Website\Homepage;
 use App\Support\Features;
 use DateTimeZone;
 use Filament\Actions\Action as FormAction;
 use Filament\Forms\Components\FileUpload;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -21,6 +21,7 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -93,6 +94,16 @@ class SiteSettings extends Page implements HasForms
             }
         }
 
+        // Storage and payment settings added after the site was installed
+        // start from their defaults (provider, billing currency).
+        foreach (['storageSettings', 'paymentGateways'] as $group) {
+            foreach ((array) config("site-defaults.{$group}", []) as $key => $default) {
+                if (! Arr::has($payload, $key) && is_array($default) && array_key_exists('value', $default)) {
+                    Arr::set($payload, $key, $default['value']);
+                }
+            }
+        }
+
         // fill Filament’s form
         $this->form->fill([
             'data' => $payload,
@@ -135,7 +146,7 @@ class SiteSettings extends Page implements HasForms
                                         ->placeholder('A brief description of your site')
                                         ->label(__('message.site_description'))
                                         ->columnSpanFull(),
-                                ])->label(__('message.information_section')),
+                                ])->heading(__('message.information_section')),
                             Section::make('Logo')
                                 ->collapsible()
                                 ->icon('heroicon-o-camera')
@@ -162,16 +173,14 @@ class SiteSettings extends Page implements HasForms
                                         ->reactive()
                                         ->nullable()
                                         ->columnSpanFull(),
-                                ])->label(__('message.logo_section')),
+                                ])->heading(__('message.logo_section')),
                             Section::make('Miscellaneous')
-                                ->label(__('message.miscellaneous_section'))
+                                ->heading(__('message.miscellaneous_section'))
                                 ->collapsible()
                                 ->icon('heroicon-o-cog-6-tooth')
                                 ->collapsed()
-                                ->columns(3)
+                                ->columns(2)
                                 ->schema([
-                                    TextInput::make('site.theme')
-                                        ->label(__('message.site_theme')),
                                     Select::make('site.timezone')
                                         ->label(__('message.site_timezone'))
                                         ->options(array_combine(
@@ -180,25 +189,6 @@ class SiteSettings extends Page implements HasForms
                                         ))
                                         ->searchable()
                                         ->required(),
-                                    Select::make('site.date_format')
-                                        ->label(__('message.site_date_format'))
-                                        ->options([
-                                            'Y-m-d' => '2025-04-27 (Y-m-d)',
-                                            'd-m-Y' => '27-04-2025 (d-m-Y)',
-                                            'm/d/Y' => '04/27/2025 (m/d/Y)',
-                                            'd/m/Y' => '27/04/2025 (d/m/Y)',
-                                            'F j, Y' => 'April 27, 2025 (F j, Y)',
-                                            'j F, Y' => '27 April, 2025 (j F, Y)',
-                                            'M d, Y' => 'Apr 27, 2025 (M d, Y)',
-                                            'D, M j, Y' => 'Sun, Apr 27, 2025 (D, M j, Y)',
-                                            'l, F j, Y' => 'Sunday, April 27, 2025 (l, F j, Y)',
-                                            'd.m.Y' => '27.04.2025 (d.m.Y)',
-                                            'Y/m/d' => '2025/04/27 (Y/m/d)',
-                                        ])
-                                        ->searchable()
-                                        ->required(),
-                                    TextInput::make('site.currency')
-                                        ->label(__('message.site_currency')),
                                     Select::make('site.language')
                                         ->label(__('message.site_language'))
                                         ->options([
@@ -215,8 +205,6 @@ class SiteSettings extends Page implements HasForms
                                         ])
                                         ->searchable()
                                         ->required(),
-                                    TextInput::make('site.time_format')
-                                        ->label(__('message.site_time_format')),
                                 ]),
                         ])->icon('heroicon-o-clipboard-document-check'),
                     Tab::make('Website')->label(__('message.website_tab'))
@@ -261,7 +249,7 @@ class SiteSettings extends Page implements HasForms
                                 ->helperText(__('message.social_login_helper')),
                             Section::make('Github')
                                 ->icon('heroicon-o-code-bracket')
-                                ->label(__('message.github_section'))
+                                ->heading(__('message.github_section'))
                                 ->collapsible()
                                 ->collapsed()
                                 ->columns(3)
@@ -342,15 +330,20 @@ class SiteSettings extends Page implements HasForms
                                         ->label(__('message.enable_billing'))
                                         ->helperText(__('message.billing_toggle_helper')),
                                     Toggle::make('features.blog')
-                                        ->label(__('message.enable_blog')),
+                                        ->label(__('message.enable_blog'))
+                                        ->helperText(__('message.blog_toggle_helper')),
                                     Toggle::make('features.newsletter')
-                                        ->label(__('message.enable_newsletter')),
+                                        ->label(__('message.enable_newsletter'))
+                                        ->helperText(__('message.newsletter_toggle_helper')),
                                     Toggle::make('features.contact_forms')
-                                        ->label(__('message.enable_contact_forms')),
+                                        ->label(__('message.enable_contact_forms'))
+                                        ->helperText(__('message.contact_forms_toggle_helper')),
                                     Toggle::make('features.public_search')
-                                        ->label(__('message.enable_public_search')),
+                                        ->label(__('message.enable_public_search'))
+                                        ->helperText(__('message.public_search_toggle_helper')),
                                     Toggle::make('features.dark_mode')
-                                        ->label(__('message.enable_dark_mode')),
+                                        ->label(__('message.enable_dark_mode'))
+                                        ->helperText(__('message.dark_mode_toggle_helper')),
                                     Toggle::make('features.analytics')
                                         ->label(__('message.enable_analytics'))
                                         ->helperText(__('message.analytics_helper')),
@@ -441,9 +434,12 @@ class SiteSettings extends Page implements HasForms
                                 ->icon('heroicon-o-credit-card')
                                 ->description(__('message.stripe_section_helper'))
                                 ->collapsible()
+                                ->collapsed()
+                                ->columns(2)
                                 ->schema([
                                     Toggle::make('payments.stripe.enabled')
-                                        ->label(__('message.enable_stripe')),
+                                        ->label(__('message.enable_stripe'))
+                                        ->columnSpanFull(),
                                     TextInput::make('payments.stripe.public_key')
                                         ->label(__('message.stripe_public_key'))
                                         ->placeholder('pk_live_…'),
@@ -457,15 +453,19 @@ class SiteSettings extends Page implements HasForms
                                         ->placeholder('whsec_…')
                                         ->helperText(fn () => __('message.webhook_url_helper', ['url' => url('/webhooks/stripe')]))
                                         ->password()
-                                        ->revealable(),
+                                        ->revealable()
+                                        ->columnSpanFull(),
                                 ]),
                             Section::make('Paystack')
                                 ->icon('heroicon-o-building-library')
                                 ->description(__('message.paystack_section_helper'))
                                 ->collapsible()
+                                ->collapsed()
+                                ->columns(2)
                                 ->schema([
                                     Toggle::make('payments.paystack.enabled')
-                                        ->label(__('message.enable_paystack')),
+                                        ->label(__('message.enable_paystack'))
+                                        ->columnSpanFull(),
                                     TextInput::make('payments.paystack.public_key')
                                         ->label(__('message.paystack_public_key'))
                                         ->placeholder('pk_live_…'),
@@ -477,6 +477,87 @@ class SiteSettings extends Page implements HasForms
                                         ->revealable(),
                                 ]),
                         ])->icon('heroicon-o-banknotes'),
+                    Tab::make('Storage')->label(__('message.storage_tab'))
+                        ->schema([
+                            Section::make(__('message.storage_uploads_section'))
+                                ->icon('heroicon-o-server-stack')
+                                ->description(__('message.storage_uploads_helper'))
+                                ->schema([
+                                    Toggle::make('storage.cloud_enabled')
+                                        ->label(__('message.storage_cloud_enabled'))
+                                        ->helperText(fn () => app(MediaStorage::class)->active()
+                                            ? __('message.storage_now_cloud')
+                                            : __('message.storage_now_server'))
+                                        ->live(),
+                                ]),
+                            Section::make(__('message.storage_bucket_section'))
+                                ->icon('heroicon-o-cloud-arrow-up')
+                                ->description(__('message.storage_bucket_helper'))
+                                ->collapsible()
+                                ->collapsed()
+                                ->columns(2)
+                                ->schema([
+                                    Select::make('storage.provider')
+                                        ->label(__('message.storage_provider'))
+                                        ->options(MediaStorage::PROVIDERS)
+                                        ->default('r2')
+                                        ->selectablePlaceholder(false)
+                                        ->live(),
+                                    TextInput::make('storage.r2_account_id')
+                                        ->label(__('message.storage_r2_account'))
+                                        ->helperText(__('message.storage_r2_account_helper'))
+                                        ->regex('/^[A-Fa-f0-9]{32}$/')
+                                        ->visible(fn (Get $get) => $get('storage.provider') === 'r2')
+                                        ->required(fn (Get $get) => (bool) $get('storage.cloud_enabled')),
+                                    TextInput::make('storage.region')
+                                        ->label(__('message.storage_region'))
+                                        ->placeholder('us-east-1')
+                                        ->maxLength(40)
+                                        ->visible(fn (Get $get) => $get('storage.provider') !== 'r2'),
+                                    TextInput::make('storage.bucket')
+                                        ->label(__('message.storage_bucket'))
+                                        ->placeholder('my-site-media')
+                                        ->maxLength(63)
+                                        ->columnSpan(fn (Get $get) => $get('storage.provider') === 'custom' ? 1 : 'full')
+                                        ->required(fn (Get $get) => (bool) $get('storage.cloud_enabled')),
+                                    TextInput::make('storage.endpoint')
+                                        ->label(__('message.storage_endpoint'))
+                                        ->helperText(__('message.storage_endpoint_helper'))
+                                        ->placeholder('https://nyc3.digitaloceanspaces.com')
+                                        ->url()
+                                        ->visible(fn (Get $get) => $get('storage.provider') === 'custom')
+                                        ->required(fn (Get $get) => (bool) $get('storage.cloud_enabled')),
+                                    TextInput::make('storage.key')
+                                        ->label(__('message.storage_key'))
+                                        ->required(fn (Get $get) => (bool) $get('storage.cloud_enabled')),
+                                    TextInput::make('storage.secret')
+                                        ->label(__('message.storage_secret'))
+                                        ->password()
+                                        ->revealable()
+                                        ->required(fn (Get $get) => (bool) $get('storage.cloud_enabled')),
+                                    TextInput::make('storage.public_url')
+                                        ->label(__('message.storage_public_url'))
+                                        ->helperText(fn (Get $get) => $get('storage.provider') === 'r2'
+                                            ? __('message.storage_public_url_r2_helper')
+                                            : __('message.storage_public_url_helper'))
+                                        ->placeholder(fn (Get $get) => $get('storage.provider') === 'r2' ? 'https://media.example.com' : 'https://cdn.example.com')
+                                        ->url()
+                                        ->required(fn (Get $get) => (bool) $get('storage.cloud_enabled') && $get('storage.provider') === 'r2')
+                                        ->columnSpanFull(),
+                                    Toggle::make('storage.path_style')
+                                        ->label(__('message.storage_path_style'))
+                                        ->helperText(__('message.storage_path_style_helper'))
+                                        ->visible(fn (Get $get) => $get('storage.provider') === 'custom')
+                                        ->columnSpanFull(),
+                                    Actions::make([
+                                        FormAction::make('testStorage')
+                                            ->label(__('message.storage_test'))
+                                            ->icon('heroicon-m-signal')
+                                            ->color('gray')
+                                            ->action(fn () => $this->testStorage()),
+                                    ])->columnSpanFull(),
+                                ]),
+                        ])->icon('heroicon-o-cloud'),
                 ]),
             Actions::make([
                 FormAction::make('save')
@@ -490,6 +571,31 @@ class SiteSettings extends Page implements HasForms
             ])
                 ->columnSpanFull(),
         ];
+    }
+
+    /**
+     * Try the bucket details as currently entered (saved or not).
+     */
+    public function testStorage(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        try {
+            app(MediaStorage::class)->test((array) ($this->data['storage'] ?? []));
+        } catch (\RuntimeException $e) {
+            Notification::make()
+                ->title(__('message.storage_test_failed'))
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title(__('message.storage_test_passed'))
+            ->success()
+            ->send();
     }
 
     /**
@@ -530,7 +636,6 @@ class SiteSettings extends Page implements HasForms
             'data.site.url' => ['required', 'max:255', 'regex:/^([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/', 'not_regex:/http[s]?:\/\//', 'not_regex:/\//'],
             'data.site.description' => ['required', 'max:255'],
             'data.site.timezone' => ['required'],
-            'data.site.date_format' => ['required'],
             'data.site.language' => ['required'],
             'data.site.logo' => ['nullable', 'image'],
         ];

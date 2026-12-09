@@ -45,8 +45,8 @@ class SiteSettingsTest extends TestCase
             'group' => 'site',
         ]);
         Setting::create([
-            'key' => 'site.theme',
-            'value' => 'light',
+            'key' => 'site.description',
+            'value' => 'Plants and pots',
             'type' => 'string',
             'group' => 'site',
         ]);
@@ -54,7 +54,7 @@ class SiteSettingsTest extends TestCase
         Livewire::test(SiteSettings::class)
             ->assertSchemaStateSet([
                 'data.site.name' => 'Acme Corp',
-                'data.site.theme' => 'light',
+                'data.site.description' => 'Plants and pots',
             ]);
     }
 
@@ -85,7 +85,6 @@ class SiteSettingsTest extends TestCase
             ->call('submit')
             ->assertHasErrors([
                 'data.site.timezone' => 'required',
-                'data.site.date_format' => 'required',
                 'data.site.language' => 'required',
             ]);
     }

@@ -6,12 +6,8 @@ return [
         'site.url' => ['value' => 'press.chikaima.com', 'type' => 'string'],
         'site.description' => ['value' => 'Press by C is a flexible website platform for businesses, portfolios, products and personal sites.', 'type' => 'string'],
         'site.logo' => ['value' => 'logos/logo.png', 'type' => 'string'],
-        'site.theme' => ['value' => 'default', 'type' => 'string'],
         'site.timezone' => ['value' => 'UTC', 'type' => 'string'],
-        'site.currency' => ['value' => 'USD', 'type' => 'string'],
         'site.language' => ['value' => 'en', 'type' => 'string'],
-        'site.date_format' => ['value' => 'Y-m-d', 'type' => 'string'],
-        'site.time_format' => ['value' => 'H:i:s', 'type' => 'string'],
     ],
 
     'socialProviders' => [
@@ -33,6 +29,12 @@ return [
         'payments.stripe.public_key' => ['value' => 'pk_test_xxx', 'type' => 'string'],
         'payments.stripe.secret_key' => ['value' => 'sk_test_xxx', 'type' => 'string'],
         'payments.stripe.webhook_secret' => ['value' => 'whsec_xxx', 'type' => 'string'],
+    ],
+
+    // Where media uploads are stored (Site Settings > Storage).
+    'storageSettings' => [
+        'storage.cloud_enabled' => ['value' => false, 'type' => 'boolean'],
+        'storage.provider' => ['value' => 'r2', 'type' => 'string'],
     ],
 
     'featuresSettings' => [

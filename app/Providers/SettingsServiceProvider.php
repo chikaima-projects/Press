@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Services\LoadBillingConfig;
 use App\Services\LoadEmailConfig;
 use App\Services\LoadOAuthConfig;
+use App\Services\Media\MediaStorage;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
@@ -50,17 +51,16 @@ class SettingsServiceProvider extends ServiceProvider
                 'description' => Setting::getValue('site.description', ''),
                 'logo' => Setting::getValue('site.logo', '/logos/logo.png'),
                 'favicon' => Setting::getValue('site.favicon', '/favicon.ico'),
-                'theme' => Setting::getValue('site.theme', 'default'),
                 'timezone' => Setting::getValue('site.timezone', 'UTC'),
-                'currency' => Setting::getValue('site.currency', 'NGN'),
                 'language' => $language,
-                'date_format' => Setting::getValue('site.date_format', 'Y-m-d'),
-                'time_format' => Setting::getValue('site.time_format', 'H:i:s'),
             ]);
 
             $this->loadBillingConfig();
             $this->loadOAuthConfig();
             $this->loadEmailConfig();
+
+            // Media uploads go to the bucket set up in Site Settings > Storage.
+            app(MediaStorage::class)->apply();
         });
     }
 

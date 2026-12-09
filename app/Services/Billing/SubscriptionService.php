@@ -190,6 +190,10 @@ class SubscriptionService
     ): CustomerSubscription {
         $this->ensurePlanIsActive($newPlan);
 
+        if (! $subscription->renewsAutomatically()) {
+            throw new \InvalidArgumentException('Subscriptions paid each period change plan when you renew. Choose the new plan on the renewal page.');
+        }
+
         $newPrice = $newPlan->prices()
             ->where('interval', $interval)
             ->where('is_active', true)
@@ -264,6 +268,12 @@ class SubscriptionService
     {
         $provider = data_get($subscription->metadata, 'provider');
 
+        if (! $subscription->renewsAutomatically()) {
+            app(PrepaidSubscriptions::class)->cancel($subscription, $immediately);
+
+            return;
+        }
+
         if ($provider === PaystackBilling::PROVIDER) {
             app(PaystackBilling::class)->cancel($subscription, $immediately);
 
@@ -322,6 +332,10 @@ class SubscriptionService
     public function resume(CustomerSubscription $subscription): CustomerSubscription
     {
         $provider = data_get($subscription->metadata, 'provider');
+
+        if (! $subscription->renewsAutomatically()) {
+            return app(PrepaidSubscriptions::class)->resume($subscription);
+        }
 
         if ($provider === PaystackBilling::PROVIDER) {
             return app(PaystackBilling::class)->resume($subscription);

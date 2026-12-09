@@ -146,6 +146,16 @@ class CustomerSubscription extends Model
         return $this->current_period_end;
     }
 
+    /**
+     * Charged again automatically (Stripe, recurring Paystack), as opposed
+     * to prepaid: paid each period by transfer, crypto or a one-off card
+     * payment, and renewed by the member.
+     */
+    public function renewsAutomatically(): bool
+    {
+        return data_get($this->metadata, 'renewal') !== 'each_period';
+    }
+
     public function daysUntilBillingRenewal(): ?int
     {
         $nextBillingDate = $this->getNextBillingDate();

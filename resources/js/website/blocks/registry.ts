@@ -1,6 +1,9 @@
 import type { BlockType } from '@/types/website';
 import type { ComponentType } from 'react';
+import AnnouncementBlock from './announcement';
+import AuthorBlock from './author';
 import CallToActionBlock from './call-to-action';
+import ContactDetailsBlock from './contact-details';
 import FaqBlock from './faq';
 import FeatureGridBlock from './feature-grid';
 import FilesBlock from './files';
@@ -9,10 +12,20 @@ import GalleryBlock from './gallery';
 import HeroBlock from './hero';
 import ImageBlock from './image';
 import ImageTextBlock from './image-text';
+import LogosBlock from './logos';
+import OpeningHoursBlock from './opening-hours';
+import PortfolioBlock from './portfolio';
+import PostListBlock from './post-list';
+import PricingTableBlock from './pricing-table';
 import ReusableSectionBlock from './reusable-section';
 import RichTextBlock from './rich-text';
 import SectionBlock from './section';
+import ServicesBlock from './services';
+import SocialLinksBlock from './social-links';
 import SpacerBlock from './spacer';
+import StatsBlock from './stats';
+import TableOfContentsBlock from './table-of-contents';
+import TeamBlock from './team';
 import TestimonialsBlock from './testimonials';
 import type { BlockProps } from './types';
 import VideoBlock from './video';
@@ -38,4 +51,17 @@ export const blockComponents: { [K in Exclude<BlockType, 'unsupported'>]: Compon
     files: FilesBlock,
     form: FormBlock,
     reusable_section: ReusableSectionBlock,
+    services: ServicesBlock,
+    team: TeamBlock,
+    logos: LogosBlock,
+    stats: StatsBlock,
+    portfolio: PortfolioBlock,
+    contact_details: ContactDetailsBlock,
+    opening_hours: OpeningHoursBlock,
+    social_links: SocialLinksBlock,
+    announcement: AnnouncementBlock,
+    post_list: PostListBlock,
+    author: AuthorBlock,
+    table_of_contents: TableOfContentsBlock,
+    pricing_table: PricingTableBlock,
 };

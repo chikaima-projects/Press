@@ -4,7 +4,10 @@ namespace App\Providers;
 
 use App\Blocks\BlockRegistry;
 use App\Blocks\BlockType;
+use App\Blocks\Types\AnnouncementBlock;
+use App\Blocks\Types\AuthorBlock;
 use App\Blocks\Types\CallToActionBlock;
+use App\Blocks\Types\ContactDetailsBlock;
 use App\Blocks\Types\FaqBlock;
 use App\Blocks\Types\FeatureGridBlock;
 use App\Blocks\Types\FilesBlock;
@@ -13,12 +16,22 @@ use App\Blocks\Types\GalleryBlock;
 use App\Blocks\Types\HeroBlock;
 use App\Blocks\Types\ImageBlock;
 use App\Blocks\Types\ImageTextBlock;
+use App\Blocks\Types\LogosBlock;
+use App\Blocks\Types\OpeningHoursBlock;
+use App\Blocks\Types\PortfolioBlock;
+use App\Blocks\Types\PostListBlock;
+use App\Blocks\Types\PricingTableBlock;
+use App\Blocks\Types\ReusableSectionBlock;
 use App\Blocks\Types\RichTextBlock;
 use App\Blocks\Types\SectionBlock;
+use App\Blocks\Types\ServicesBlock;
+use App\Blocks\Types\SocialLinksBlock;
 use App\Blocks\Types\SpacerBlock;
+use App\Blocks\Types\StatsBlock;
+use App\Blocks\Types\TableOfContentsBlock;
+use App\Blocks\Types\TeamBlock;
 use App\Blocks\Types\TestimonialsBlock;
 use App\Blocks\Types\VideoBlock;
-use App\Blocks\Types\ReusableSectionBlock;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Post;
@@ -71,7 +84,20 @@ class AppServiceProvider extends ServiceProvider
         VideoBlock::class,
         SpacerBlock::class,
         FilesBlock::class,
+        ServicesBlock::class,
+        TeamBlock::class,
+        LogosBlock::class,
+        StatsBlock::class,
+        PortfolioBlock::class,
+        ContactDetailsBlock::class,
+        OpeningHoursBlock::class,
+        SocialLinksBlock::class,
+        AnnouncementBlock::class,
+        PostListBlock::class,
+        AuthorBlock::class,
+        TableOfContentsBlock::class,
         FormBlock::class,
+        PricingTableBlock::class,
         ReusableSectionBlock::class,
     ];
 

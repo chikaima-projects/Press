@@ -3,12 +3,15 @@
 namespace App\Services\Website;
 
 use App\Blocks\BlockRegistry;
+use App\Blocks\Icons;
 use App\Blocks\RichText\RichTextRenderer;
 use App\Models\Form;
 use App\Models\ReusableSection;
+use App\Services\Design\SiteDesignService;
 use App\Services\Forms\Captcha;
 use App\Services\Forms\FormFields;
 use App\Services\Forms\FormSubmitter;
+use App\Support\SafeUrl;
 use App\Support\VideoUrl;
 
 /**
@@ -33,6 +36,9 @@ class BlockPresenter
     /** @var list<int> Reusable sections being shown, innermost last. */
     private array $sectionStack = [];
 
+    /** The post being shown, for related posts. */
+    private ?int $postId = null;
+
     public function __construct(
         private readonly BlockRegistry $registry,
         private readonly PublicMedia $media,
@@ -48,6 +54,7 @@ class BlockPresenter
     {
         $this->headings = [];
         $this->richText->resetHeadingIds();
+        $this->postId = is_int($context['post_id'] ?? null) ? $context['post_id'] : null;
 
         $prepared = $this->registry->prepareForRender(
             is_array($blocks) ? $this->registry->upgrade($blocks) : [],
@@ -56,7 +63,39 @@ class BlockPresenter
 
         $this->media->load(array_values($this->registry->mediaReferences($prepared)));
 
-        return $this->list($prepared);
+        return $this->withContents($this->list($prepared));
+    }
+
+    /**
+     * Fill table of contents blocks with the headings found on the whole
+     * page, which are only known once every block has been presented.
+     * Contents blocks with nothing to list are removed.
+     *
+     * @param  list<array<string, mixed>>  $blocks
+     * @return list<array<string, mixed>>
+     */
+    private function withContents(array $blocks): array
+    {
+        $filled = [];
+
+        foreach ($blocks as $block) {
+            if ($block['type'] === 'table_of_contents') {
+                $depth = $block['data']['depth'];
+                $block['data']['headings'] = array_values(array_filter($this->headings, fn (array $heading) => $heading['level'] <= $depth));
+
+                if ($block['data']['headings'] === []) {
+                    continue;
+                }
+            } elseif ($block['type'] === 'section') {
+                $block['data']['columns'] = array_map(fn (array $column) => ['blocks' => $this->withContents($column['blocks'])], $block['data']['columns']);
+            } elseif ($block['type'] === 'reusable_section') {
+                $block['data']['blocks'] = $this->withContents($block['data']['blocks']);
+            }
+
+            $filled[] = $block;
+        }
+
+        return $filled;
     }
 
     /**
@@ -183,6 +222,80 @@ class BlockPresenter
             'files' => $this->files($data),
             'form' => $this->form($data),
             'reusable_section' => $this->reusableSection($data),
+            'services' => [
+                'heading' => $data['heading'],
+                'intro' => $data['intro'],
+                'columns' => $data['columns'],
+                'items' => array_map(fn (array $item) => [
+                    'icon' => $this->icon($item['icon'] ?? null),
+                    'title' => $item['title'],
+                    'description' => $item['description'] ?? null,
+                    'price' => $item['price'] ?? null,
+                    'link' => filled($item['link_url'] ?? null) ? ['label' => $item['link_label'] ?? '', 'url' => $item['link_url']] : null,
+                ], $data['items']),
+            ],
+            'team' => [
+                'heading' => $data['heading'],
+                'intro' => $data['intro'],
+                'columns' => $data['columns'],
+                'members' => array_map(fn (array $member) => [
+                    'name' => $member['name'],
+                    'role' => $member['role'] ?? null,
+                    'bio' => $member['bio'] ?? null,
+                    'image' => $this->media->image($member['media_id'] ?? null, $member['name']),
+                    'links' => $this->socialLinks($member['links'] ?? []),
+                ], $data['members']),
+            ],
+            'logos' => $this->logos($data),
+            'stats' => [
+                'heading' => $data['heading'],
+                'intro' => $data['intro'],
+                'animate' => (bool) $data['animate'],
+                'items' => array_map(fn (array $item) => [
+                    'value' => (float) $item['value'],
+                    'decimals' => str_contains((string) $item['value'], '.') ? min(2, strlen(rtrim(explode('.', (string) $item['value'])[1], '0'))) : 0,
+                    'prefix' => $item['prefix'] ?? null,
+                    'suffix' => $item['suffix'] ?? null,
+                    'label' => $item['label'],
+                    'description' => $item['description'] ?? null,
+                ], $data['items']),
+            ],
+            'portfolio' => $this->portfolio($data),
+            'contact_details' => $this->contactDetails($data),
+            'opening_hours' => [
+                'heading' => $data['heading'],
+                'note' => $data['note'],
+                'days' => array_map(fn (array $day) => [
+                    'day' => $day['day'],
+                    'closed' => (bool) ($day['closed'] ?? false),
+                    'opens' => ($day['closed'] ?? false) ? null : $day['opens'],
+                    'closes' => ($day['closed'] ?? false) ? null : $day['closes'],
+                ], $data['days']),
+            ],
+            'social_links' => ($links = $this->socialLinks($data['source'] === 'site' ? $this->footer()['social'] : ($data['links'] ?? []))) ? [
+                'variant' => $data['variant'],
+                'heading' => $data['heading'],
+                'links' => $links,
+            ] : null,
+            'announcement' => [
+                'text' => $data['text'],
+                'tone' => $data['tone'],
+                'icon' => $this->icon($data['icon'] ?? null),
+                'link' => filled($data['link_url'] ?? null) ? ['label' => $data['link_label'] ?? '', 'url' => $data['link_url']] : null,
+                'dismissible' => (bool) $data['dismissible'],
+            ],
+            'post_list' => app(PostListings::class)->forBlock($data, $this->postId),
+            'author' => [
+                'heading' => $data['heading'],
+                'name' => $data['name'],
+                'role' => $data['role'],
+                'bio' => $data['bio'],
+                'image' => $this->media->image($data['media_id'], $data['name']),
+                'link' => filled($data['link_url'] ?? null) ? ['label' => $data['link_label'] ?? '', 'url' => $data['link_url']] : null,
+            ],
+            // Headings are added by withContents() once the page is complete.
+            'table_of_contents' => ['heading' => $data['heading'], 'depth' => $data['depth'], 'headings' => []],
+            'pricing_table' => app(PricingPlans::class)->forBlock($data),
             default => [],
         };
     }
@@ -326,6 +439,123 @@ class BlockPresenter
             'caption' => $data['caption'],
             'aspect_ratio' => $data['aspect_ratio'],
         ] : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    private function logos(array $data): ?array
+    {
+        $logos = [];
+
+        foreach ($data['logos'] as $item) {
+            if ($image = $this->media->image($item['media_id'], $item['name'])) {
+                $logos[] = ['image' => $image, 'name' => $item['name'], 'url' => $item['url'] ?? null];
+            }
+        }
+
+        return $logos === [] ? null : [
+            'variant' => $data['variant'],
+            'heading' => $data['heading'],
+            'grayscale' => (bool) $data['grayscale'],
+            'logos' => $logos,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    private function portfolio(array $data): ?array
+    {
+        $projects = [];
+
+        foreach ($data['projects'] as $item) {
+            if ($image = $this->media->image($item['media_id'], $item['title'])) {
+                $projects[] = [
+                    'image' => $image,
+                    'title' => $item['title'],
+                    'category' => filled($item['category'] ?? null) ? $item['category'] : null,
+                    'description' => $item['description'] ?? null,
+                    'url' => $item['link_url'] ?? null,
+                ];
+            }
+        }
+
+        return $projects === [] ? null : [
+            'heading' => $data['heading'],
+            'intro' => $data['intro'],
+            'columns' => $data['columns'],
+            'filters' => (bool) $data['filters'],
+            'projects' => $projects,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    private function contactDetails(array $data): ?array
+    {
+        $details = $data['source'] === 'site'
+            ? $this->footer()['contact']
+            : ['email' => $data['email'], 'phone' => $data['phone'], 'address' => $data['address']];
+
+        $details = array_map(fn ($value) => is_string($value) && trim($value) !== '' ? trim($value) : null, [
+            'email' => $details['email'] ?? null,
+            'phone' => $details['phone'] ?? null,
+            'address' => $details['address'] ?? null,
+        ]);
+
+        if (array_filter($details) === []) {
+            return null;
+        }
+
+        return [
+            'heading' => $data['heading'],
+            'intro' => $data['intro'],
+            ...$details,
+            'map_url' => $data['map_url'],
+        ];
+    }
+
+    /**
+     * The footer of the design this request shows, for blocks that reuse
+     * its contact details and social links.
+     *
+     * @return array{contact: array<string, mixed>, social: list<array<string, mixed>>}
+     */
+    private function footer(): array
+    {
+        $footer = app(SiteDesignService::class)->forRequest()['footer'] ?? [];
+
+        return [
+            'contact' => is_array($footer['contact'] ?? null) ? $footer['contact'] : [],
+            'social' => is_array($footer['social'] ?? null) ? array_values($footer['social']) : [],
+        ];
+    }
+
+    /**
+     * @param  array<int, mixed>  $links
+     * @return list<array{network: string, url: string}>
+     */
+    private function socialLinks(array $links): array
+    {
+        $safe = [];
+
+        foreach ($links as $link) {
+            if (is_array($link) && is_string($link['network'] ?? null) && SafeUrl::isSafe($link['url'] ?? null, allowRelative: false)) {
+                $safe[] = ['network' => $link['network'], 'url' => (string) $link['url']];
+            }
+        }
+
+        return $safe;
+    }
+
+    private function icon(mixed $name): ?string
+    {
+        return is_string($name) ? (Icons::RENAMED[$name] ?? $name) : null;
     }
 
     /**

@@ -28,6 +28,30 @@ export interface PublicButton {
     style: 'primary' | 'secondary' | 'outline';
 }
 
+export interface PublicLink {
+    label: string;
+    url: string;
+}
+
+export interface SocialLink {
+    network: string;
+    url: string;
+}
+
+export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+
+export type BillingInterval = 'monthly' | 'annually';
+
+export interface PricingPlan {
+    id: number;
+    name: string;
+    description: string | null;
+    popular: boolean;
+    contact: { label: string; url: string | null } | null;
+    prices: Partial<Record<BillingInterval, { amount: number; trial_days: number | null }>>;
+    features: { name: string; value: string | null; included: boolean }[];
+}
+
 export interface BlockSettings {
     anchor?: string;
     alignment?: 'left' | 'center' | 'right';
@@ -88,6 +112,84 @@ export interface BlockDataMap {
     files: { heading: string | null; files: PublicFile[] };
     form: { heading: string | null; intro: string | null; form: PublicForm };
     reusable_section: { blocks: PublicBlock[] };
+    services: {
+        heading: string | null;
+        intro: string | null;
+        columns: 2 | 3 | 4;
+        items: { icon: string | null; title: string; description: string | null; price: string | null; link: PublicLink | null }[];
+    };
+    team: {
+        heading: string | null;
+        intro: string | null;
+        columns: 2 | 3 | 4;
+        members: { name: string; role: string | null; bio: string | null; image: PublicImage | null; links: SocialLink[] }[];
+    };
+    logos: {
+        variant: 'row' | 'grid';
+        heading: string | null;
+        grayscale: boolean;
+        logos: { image: PublicImage; name: string; url: string | null }[];
+    };
+    stats: {
+        heading: string | null;
+        intro: string | null;
+        animate: boolean;
+        items: { value: number; decimals: number; prefix: string | null; suffix: string | null; label: string; description: string | null }[];
+    };
+    portfolio: {
+        heading: string | null;
+        intro: string | null;
+        columns: 2 | 3 | 4;
+        filters: boolean;
+        projects: { image: PublicImage; title: string; category: string | null; description: string | null; url: string | null }[];
+    };
+    contact_details: {
+        heading: string | null;
+        intro: string | null;
+        email: string | null;
+        phone: string | null;
+        address: string | null;
+        map_url: string | null;
+    };
+    opening_hours: {
+        heading: string | null;
+        note: string | null;
+        days: { day: Weekday; closed: boolean; opens: string | null; closes: string | null }[];
+    };
+    social_links: { variant: 'icons' | 'buttons'; heading: string | null; links: SocialLink[] };
+    announcement: {
+        text: string;
+        tone: 'brand' | 'info' | 'success' | 'warning';
+        icon: string | null;
+        link: PublicLink | null;
+        dismissible: boolean;
+    };
+    post_list: {
+        variant: 'grid' | 'list';
+        heading: string | null;
+        intro: string | null;
+        posts: PostSummary[];
+        more: PublicLink | null;
+    };
+    author: {
+        heading: string | null;
+        name: string;
+        role: string | null;
+        bio: string | null;
+        image: PublicImage | null;
+        link: PublicLink | null;
+    };
+    table_of_contents: { heading: string | null; depth: 2 | 3; headings: TocHeading[] };
+    pricing_table: {
+        heading: string | null;
+        intro: string | null;
+        interval: BillingInterval;
+        intervals: BillingInterval[];
+        currency: string;
+        payments_available: boolean;
+        checkout_url: string;
+        plans: PricingPlan[];
+    };
     unsupported: Record<string, never>;
 }
 

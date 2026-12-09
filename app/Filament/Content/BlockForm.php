@@ -53,6 +53,9 @@ final class BlockForm
         'padding' => ['none' => 'None', 'sm' => 'Small', 'md' => 'Medium', 'lg' => 'Large', 'xl' => 'Extra large'],
     ];
 
+    /** Repeaters whose keys must become a plain list before saving. */
+    private const LISTS = ['buttons', 'items', 'images', 'files', 'members', 'logos', 'projects', 'days', 'links'];
+
     /** Form path => stored path, filled by fromForm() for error mapping. */
     private array $paths = [];
 
@@ -257,22 +260,32 @@ final class BlockForm
             $data['columns'] = $columns;
         }
 
-        foreach (['buttons', 'items', 'images'] as $list) {
+        foreach (self::LISTS as $list) {
             if (isset($data[$list]) && is_array($data[$list])) {
                 $data[$list] = array_values($data[$list]);
             }
         }
 
-        foreach (['media_id', 'image_id', 'columns'] as $integer) {
+        foreach (['media_id', 'image_id', 'columns', 'category_id', 'count', 'depth'] as $integer) {
             if (isset($data[$integer]) && is_numeric($data[$integer])) {
                 $data[$integer] = (int) $data[$integer];
             }
         }
 
-        foreach (['images', 'items'] as $list) {
+        foreach (['post_ids', 'plan_ids'] as $ids) {
+            if (isset($data[$ids]) && is_array($data[$ids])) {
+                $data[$ids] = array_values(array_map(fn ($id) => is_numeric($id) ? (int) $id : $id, $data[$ids]));
+            }
+        }
+
+        foreach (['images', 'items', 'members', 'logos', 'projects'] as $list) {
             foreach ($data[$list] ?? [] as $i => $item) {
                 if (is_array($item) && isset($item['media_id']) && is_numeric($item['media_id'])) {
                     $data[$list][$i]['media_id'] = (int) $item['media_id'];
+                }
+
+                if (is_array($item) && isset($item['links']) && is_array($item['links'])) {
+                    $data[$list][$i]['links'] = array_values($item['links']);
                 }
             }
         }
@@ -326,6 +339,10 @@ final class BlockForm
      */
     private function fields(BlockType $type): array
     {
+        if (($fields = (new SiteBlockFields($this))->for($type)) !== null) {
+            return $fields;
+        }
+
         return match ($type->type()) {
             'hero' => [
                 $this->variant($type, ['centered' => 'Centred text', 'split' => 'Text beside image', 'background_image' => 'Text over image']),
@@ -467,7 +484,7 @@ final class BlockForm
                     ])->all())
                     ->required()
                     ->searchable()
-                    ->helperText(new HtmlString('Build forms under <a class="underline" href="'.e(FormResource::getUrl()).'">Website › Forms</a>.')),
+                    ->helperText(new HtmlString('Build forms under <a class="underline" href="'.e(FormResource::getUrl()).'">Components › Forms</a>.')),
                 TextInput::make('heading')->maxLength(160),
                 Textarea::make('intro')->maxLength(500)->rows(2),
             ],
@@ -479,7 +496,7 @@ final class BlockForm
                     ])->all())
                     ->required()
                     ->searchable()
-                    ->helperText(new HtmlString('Edit it under <a class="underline" href="'.e(ReusableSectionResource::getUrl()).'">Website › Reusable sections</a>. To change it only here, use Detach in this block\'s menu.')),
+                    ->helperText(new HtmlString('Edit it under <a class="underline" href="'.e(ReusableSectionResource::getUrl()).'">Components › Reusable sections</a>. To change it only here, use Detach in this block\'s menu.')),
             ],
             'spacer' => [
                 Grid::make(2)->schema([
@@ -494,7 +511,7 @@ final class BlockForm
     /**
      * @param  array<string, string>  $labels
      */
-    private function variant(BlockType $type, array $labels): Select
+    public function variant(BlockType $type, array $labels): Select
     {
         return Select::make('variant')
             ->label('Layout')

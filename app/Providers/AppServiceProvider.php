@@ -40,6 +40,7 @@ use App\Models\Redirect;
 use App\Models\ReusableSection;
 use App\Models\Setting;
 use App\Models\Tag;
+use App\Services\Analytics\AnalyticsIntegrations;
 use App\Services\Design\Navigation;
 use App\Services\Design\SiteDesignService;
 use App\Services\Search\DatabaseSearch;
@@ -148,6 +149,9 @@ class AppServiceProvider extends ServiceProvider
                 return null;
             }
         });
+
+        // Outside analytics for the public layout: checked identifiers only, never script code.
+        Inertia::share('analytics', fn () => app(AnalyticsIntegrations::class)->forWebsite());
 
         // Visitors previewing an unpublished design see a banner to leave it.
         Inertia::share('designPreview', fn () => request()->attributes->has('design.preview_banner')

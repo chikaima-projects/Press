@@ -61,10 +61,10 @@ class Design extends Page implements HasForms
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-paint-brush';
 
-    /** A top-level item under Dashboard, outside the Website group. */
-    protected static string|\UnitEnum|null $navigationGroup = null;
+    /** The last item in the Website group. */
+    protected static string|\UnitEnum|null $navigationGroup = 'Website';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 99;
 
     protected static ?string $slug = 'design';
 

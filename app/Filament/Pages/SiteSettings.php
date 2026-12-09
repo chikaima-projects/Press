@@ -4,7 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Actions\Settings\UpdateSettings;
 use App\Livewire\Admin\UpdatesPanel;
+use App\Models\Page as WebsitePage;
 use App\Models\Setting;
+use App\Services\Analytics\AnalyticsIntegrations;
 use App\Services\Media\MediaStorage;
 use App\Services\Newsletter\NewsletterSubscriptions;
 use App\Services\Updates\UpdateManager;
@@ -14,6 +16,7 @@ use DateTimeZone;
 use Filament\Actions\Action as FormAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -118,8 +121,14 @@ class SiteSettings extends Page implements HasForms
         }
 
         // Settings that default to on must show as on until first saved.
-        if (! Arr::has($payload, NewsletterSubscriptions::DOUBLE_OPT_IN)) {
-            Arr::set($payload, NewsletterSubscriptions::DOUBLE_OPT_IN, true);
+        foreach ([NewsletterSubscriptions::DOUBLE_OPT_IN, AnalyticsIntegrations::CONSENT_REQUIRED] as $key) {
+            if (! Arr::has($payload, $key)) {
+                Arr::set($payload, $key, true);
+            }
+        }
+
+        if (! Arr::has($payload, AnalyticsIntegrations::PROVIDER)) {
+            Arr::set($payload, AnalyticsIntegrations::PROVIDER, 'none');
         }
 
         // Storage and payment settings added after the site was installed
@@ -279,6 +288,86 @@ class SiteSettings extends Page implements HasForms
                                         ->label('Ask new subscribers to confirm by email')
                                         ->helperText('Recommended: only confirmed addresses count as subscribed.')
                                         ->default(true),
+                                ]),
+                            Section::make('Analytics and privacy')
+                                ->icon('heroicon-o-chart-bar-square')
+                                ->description('Optional outside analytics, and the consent banner shown before it loads.')
+                                ->columns(2)
+                                ->collapsible()
+                                ->collapsed()
+                                ->schema([
+                                    Select::make(AnalyticsIntegrations::PROVIDER)
+                                        ->label('Analytics service')
+                                        ->options(AnalyticsIntegrations::PROVIDERS)
+                                        ->default('none')
+                                        ->selectablePlaceholder(false)
+                                        ->live()
+                                        ->helperText('Built-in page view counting is under Features. Script code cannot be pasted here.')
+                                        ->columnSpanFull(),
+                                    TextInput::make('analytics.google.measurement_id')
+                                        ->label('Measurement ID')
+                                        ->placeholder('G-XXXXXXXXXX')
+                                        ->regex(AnalyticsIntegrations::PATTERNS['analytics.google.measurement_id'])
+                                        ->required(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'google')
+                                        ->visible(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'google'),
+                                    TextInput::make('analytics.plausible.domain')
+                                        ->label('Site domain')
+                                        ->placeholder('example.com')
+                                        ->regex(AnalyticsIntegrations::PATTERNS['analytics.plausible.domain'])
+                                        ->required(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'plausible')
+                                        ->visible(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'plausible'),
+                                    TextInput::make('analytics.plausible.host')
+                                        ->label('Plausible server')
+                                        ->placeholder('plausible.io')
+                                        ->helperText('Only if you host Plausible yourself.')
+                                        ->regex(AnalyticsIntegrations::PATTERNS['analytics.plausible.host'])
+                                        ->visible(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'plausible'),
+                                    TextInput::make('analytics.umami.website_id')
+                                        ->label('Website ID')
+                                        ->placeholder('xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx')
+                                        ->regex(AnalyticsIntegrations::PATTERNS['analytics.umami.website_id'])
+                                        ->required(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'umami')
+                                        ->visible(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'umami'),
+                                    TextInput::make('analytics.umami.host')
+                                        ->label('Umami server')
+                                        ->placeholder('cloud.umami.is')
+                                        ->helperText('Only if you host Umami yourself.')
+                                        ->regex(AnalyticsIntegrations::PATTERNS['analytics.umami.host'])
+                                        ->visible(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'umami'),
+                                    TextInput::make('analytics.matomo.url')
+                                        ->label('Matomo address')
+                                        ->placeholder('https://analytics.example.com/')
+                                        ->helperText('Starts with https:// and ends with /.')
+                                        ->regex(AnalyticsIntegrations::PATTERNS['analytics.matomo.url'])
+                                        ->required(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'matomo')
+                                        ->visible(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'matomo'),
+                                    TextInput::make('analytics.matomo.site_id')
+                                        ->label('Site ID')
+                                        ->placeholder('1')
+                                        ->regex(AnalyticsIntegrations::PATTERNS['analytics.matomo.site_id'])
+                                        ->required(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'matomo')
+                                        ->visible(fn (Get $get) => $get(AnalyticsIntegrations::PROVIDER) === 'matomo'),
+                                    Toggle::make(AnalyticsIntegrations::CONSENT_REQUIRED)
+                                        ->label('Ask visitors before loading analytics')
+                                        ->helperText('Nothing loads until a visitor accepts; they can change their mind from the footer. This helps, but does not by itself make the site legally compliant.')
+                                        ->default(true)
+                                        ->columnSpanFull(),
+                                    Textarea::make(AnalyticsIntegrations::BANNER_TEXT)
+                                        ->label('Banner message')
+                                        ->placeholder('We would like to use analytics to see how our website is used. Is that OK?')
+                                        ->maxLength(300)
+                                        ->rows(2)
+                                        ->columnSpanFull(),
+                                    Select::make(AnalyticsIntegrations::POLICY_PAGE)
+                                        ->label('Privacy policy page')
+                                        ->options(fn () => $this->publishedPages())
+                                        ->searchable()
+                                        ->nullable(),
+                                    Select::make(AnalyticsIntegrations::COOKIE_PAGE)
+                                        ->label('Cookie policy page')
+                                        ->options(fn () => $this->publishedPages())
+                                        ->searchable()
+                                        ->nullable(),
                                 ]),
                             Section::make('Spam protection')
                                 ->icon('heroicon-o-shield-check')
@@ -637,6 +726,18 @@ class SiteSettings extends Page implements HasForms
                 ->extraAttributes(['class' => 'cp-settings-save'])
                 ->columnSpanFull(),
         ];
+    }
+
+    /**
+     * Published public pages, for the policy page choices.
+     *
+     * @return array<int, string>
+     */
+    private function publishedPages(): array
+    {
+        return WebsitePage::query()->listed()->with('publishedVersion')->orderBy('published_slug')->get()
+            ->mapWithKeys(fn (WebsitePage $page) => [$page->getKey() => $page->publishedVersion?->get('title')." (/{$page->published_slug})"])
+            ->all();
     }
 
     /**

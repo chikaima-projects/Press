@@ -1,7 +1,9 @@
 <?php
 
+use App\Jobs\QueueHeartbeat;
 use App\Services\Analytics\AnalyticsReport;
 use App\Services\Billing\WebhookService;
+use App\Services\Operations\HealthChecks;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -37,3 +39,14 @@ Schedule::command('billing:renewals')->dailyAt('08:00')->withoutOverlapping()->o
 
 // Keeps the "update available" badge in the admin current without calling GitHub on page loads.
 Schedule::command('cms:update --check')->hourly()->withoutOverlapping()->onOneServer();
+
+// Heartbeats for the System health checks: one proves the scheduler runs, the other that a queue worker picks up jobs.
+Schedule::call(fn () => HealthChecks::recordSchedulerHeartbeat())->everyMinute()->name('health:scheduler-heartbeat');
+Schedule::job(new QueueHeartbeat)->everyFiveMinutes()->name('health:queue-heartbeat');
+
+Artisan::command('cms:health', function (HealthChecks $health) {
+    $checks = $health->run();
+    $this->table(['Check', 'Status', 'Details'], array_map(fn (array $check) => [$check['label'], strtoupper($check['status']), $check['message']], $checks));
+
+    return collect($checks)->contains(fn (array $check) => $check['status'] === 'failed') ? 1 : 0;
+})->purpose('Check the database, cache, storage, scheduler, queue and SSR (exits with 1 when something failed)');

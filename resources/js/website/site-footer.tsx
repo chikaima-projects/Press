@@ -2,6 +2,7 @@ import AppLogoIcon from '@/components/app-logo-icon';
 import { cn } from '@/lib/utils';
 import type { SiteFooter as SiteFooterConfig } from '@/types/website';
 import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
+import { PrivacyChoicesButton } from './analytics';
 import { FOCUS_RING, SmartLink } from './links';
 import { socialNetwork } from './social';
 
@@ -20,7 +21,7 @@ function FooterLink({ url, label, newTab }: { url: string; label: string; newTab
     );
 }
 
-export function SiteFooter({ footer, name }: { footer: SiteFooterConfig; name: string }) {
+export function SiteFooter({ footer, name, privacyChoices = false }: { footer: SiteFooterConfig; name: string; privacyChoices?: boolean }) {
     const contact = footer.contact;
     const hasContact = !!(contact.email || contact.phone || contact.address);
     const hasTop = footer.show_logo || !!footer.description || footer.columns.length > 0 || hasContact || footer.social.length > 0;
@@ -137,6 +138,7 @@ export function SiteFooter({ footer, name }: { footer: SiteFooterConfig; name: s
                                 </ul>
                             </nav>
                         )}
+                        {privacyChoices && <PrivacyChoicesButton className={LINK} />}
                     </div>
                     {footer.show_powered_by && (
                         <p>

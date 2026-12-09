@@ -4,6 +4,7 @@ import type { DesignPreviewBanner, SiteDesign } from '@/types/website';
 import { Head, usePage } from '@inertiajs/react';
 import { Eye, Palette } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Analytics, type AnalyticsConfig } from './analytics';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 
@@ -50,7 +51,10 @@ export default function PublicLayout({
         site,
         design: shared,
         designPreview,
-    } = usePage<SharedData & { design?: SiteDesign | null; designPreview?: DesignPreviewBanner | null }>().props;
+        analytics,
+    } = usePage<SharedData & { design?: SiteDesign | null; designPreview?: DesignPreviewBanner | null; analytics?: AnalyticsConfig | null }>().props;
+    // Previews are for editors: never count them or ask about analytics there.
+    const analyticsOff = preview || !!designPreview;
     const siteName = site?.name || 'Press by C';
     const design = shared ?? fallbackDesign(!!features?.blog);
 
@@ -98,7 +102,8 @@ export default function PublicLayout({
                     {children}
                 </main>
 
-                {showFooter && <SiteFooter footer={design.footer} name={siteName} />}
+                {showFooter && <SiteFooter footer={design.footer} name={siteName} privacyChoices={!analyticsOff && !!analytics?.consent_required} />}
+                <Analytics config={analytics} disabled={analyticsOff} />
             </div>
         </>
     );

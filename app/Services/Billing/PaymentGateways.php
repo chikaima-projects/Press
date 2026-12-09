@@ -49,9 +49,12 @@ class PaymentGateways
         return $this->available() !== [];
     }
 
+    /**
+     * The billing currency from Site Settings (every gateway charges in it).
+     */
     public function currency(): string
     {
-        return strtoupper((string) (config('services.paystack.currency') ?: config('services.stripe.currency') ?: 'USD'));
+        return strtoupper((string) (Setting::getValue('payments.currency') ?: config('services.stripe.currency') ?: 'USD'));
     }
 
     private function looksReal(mixed $key, string $prefix): bool

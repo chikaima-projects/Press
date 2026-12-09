@@ -9,6 +9,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Stores interval pricing and free-trial data for a plan.
  */
+/**
+ * @property int $id
+ * @property int $plan_id
+ * @property string $interval
+ * @property int $amount
+ * @property int|null $trial_days
+ * @property string|null $stripe_price_id
+ * @property string|null $paystack_plan_code
+ * @property string|null $paystack_plan_signature
+ * @property bool $is_active
+ * @property-read SubscriptionPlan $plan
+ */
 class PlanPrice extends Model
 {
     use HasFactory;

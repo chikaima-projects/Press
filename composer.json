@@ -1,7 +1,7 @@
 {
     "name": "chikaima/press",
     "type": "project",
-    "description": "Chikaima Press (CPress): a self-hosted content management system and website builder built on Laravel.",
+    "description": "Press by C (CPress): a self-hosted content management system and website builder built on Laravel.",
     "homepage": "https://press.chikaima.com",
     "license": "MIT",
     "require": {

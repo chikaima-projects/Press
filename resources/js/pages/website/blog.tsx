@@ -25,7 +25,7 @@ export default function WebsiteBlog({
 
     return (
         <PublicLayout title={document_title}>
-            <div className="mx-auto max-w-6xl px-6 py-14 md:py-20">
+            <div className="max-w-site py-site-section mx-auto px-6">
                 <header className="max-w-2xl">
                     {label && <p className="text-site-primary mb-2 text-sm font-semibold tracking-wide uppercase">{label}</p>}
                     <h1 className="font-site-heading text-4xl font-bold tracking-tight md:text-5xl">{archive.title}</h1>
@@ -48,7 +48,7 @@ export default function WebsiteBlog({
                 {list.length === 0 && archive.featured.length === 0 ? (
                     <p className="text-site-text-muted mt-12">No posts yet. Check back soon.</p>
                 ) : (
-                    <div className={cn('mt-12 grid gap-10', layout === 'grid' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'max-w-3xl')}>
+                    <div className={cn('mt-12 grid gap-10', layout === 'grid' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'max-w-site-content')}>
                         {list.map((post) => (
                             <PostCard key={post.id} post={post} layout={layout} timeZone={timeZone} />
                         ))}

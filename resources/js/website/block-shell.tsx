@@ -21,16 +21,16 @@ const TEXT_COLORS: Record<NonNullable<BlockSettings['text_color']>, string> = {
 
 const PADDING: Record<NonNullable<BlockSettings['padding']>, string> = {
     none: 'py-0',
-    sm: 'py-8',
-    md: 'py-14 md:py-16',
-    lg: 'py-20 md:py-24',
-    xl: 'py-28 md:py-36',
+    sm: 'py-[calc(var(--spacing-site-section)*0.5)]',
+    md: 'py-site-section',
+    lg: 'py-[calc(var(--spacing-site-section)*1.4)]',
+    xl: 'py-[calc(var(--spacing-site-section)*1.9)]',
 };
 
 const WIDTHS: Record<NonNullable<BlockSettings['width']>, string> = {
-    narrow: 'max-w-3xl',
-    default: 'max-w-6xl',
-    wide: 'max-w-7xl',
+    narrow: 'max-w-site-content',
+    default: 'max-w-site',
+    wide: 'max-w-site-wide',
     full: 'max-w-none',
 };
 
@@ -78,7 +78,7 @@ export function BlockShell({
                 TEXT_COLORS[settings.text_color ?? 'default'],
                 ALIGNMENT[settings.alignment ?? 'left'],
                 VISIBILITY[settings.visibility ?? 'all'],
-                nested ? (hasBackground ? 'rounded-site p-6' : '') : PADDING[settings.padding ?? defaultPadding],
+                nested ? (hasBackground ? 'rounded-site p-site-card' : '') : PADDING[settings.padding ?? defaultPadding],
                 className,
             )}
         >

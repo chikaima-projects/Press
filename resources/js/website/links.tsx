@@ -47,7 +47,7 @@ export function Buttons({ buttons, className }: { buttons: PublicButton[]; class
                     key={index}
                     href={button.url}
                     className={cn(
-                        'rounded-site inline-flex min-h-11 items-center justify-center px-5 py-2.5 text-sm font-semibold transition',
+                        'rounded-site-button inline-flex min-h-11 items-center justify-center px-5 py-2.5 text-sm font-semibold transition',
                         BUTTON_STYLES[button.style],
                         FOCUS_RING,
                     )}

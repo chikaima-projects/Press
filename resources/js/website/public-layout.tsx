@@ -1,8 +1,8 @@
 import { exactTitle } from '@/lib/document-title';
 import type { SharedData } from '@/types';
-import type { SiteDesign } from '@/types/website';
+import type { DesignPreviewBanner, SiteDesign } from '@/types/website';
 import { Head, usePage } from '@inertiajs/react';
-import { Eye } from 'lucide-react';
+import { Eye, Palette } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
@@ -44,7 +44,12 @@ export default function PublicLayout({
     showFooter?: boolean;
     preview?: boolean;
 }) {
-    const { features, site, design: shared } = usePage<SharedData & { design?: SiteDesign | null }>().props;
+    const {
+        features,
+        site,
+        design: shared,
+        designPreview,
+    } = usePage<SharedData & { design?: SiteDesign | null; designPreview?: DesignPreviewBanner | null }>().props;
     const siteName = site?.name || 'Press by C';
     const design = shared ?? fallbackDesign(!!features?.blog);
 
@@ -67,6 +72,22 @@ export default function PublicLayout({
                     >
                         <Eye className="size-4" aria-hidden="true" />
                         Preview: this version is not live. Search engines never see preview links.
+                    </div>
+                )}
+
+                {designPreview && (
+                    <div
+                        data-design-preview-banner
+                        className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-violet-600 px-4 py-2 text-center text-sm font-medium text-white"
+                        role="status"
+                    >
+                        <span className="inline-flex items-center gap-2">
+                            <Palette className="size-4" aria-hidden="true" />
+                            You are previewing {designPreview.label}. It is not live yet.
+                        </span>
+                        <a href={designPreview.exit_url} className="underline underline-offset-2 hover:no-underline">
+                            Exit preview
+                        </a>
                     </div>
                 )}
 

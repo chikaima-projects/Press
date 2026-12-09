@@ -118,7 +118,7 @@ return [
     'reserved_slugs' => [
         'admin', 'dashboard', 'login', 'logout', 'register', 'settings',
         'billing', 'subscriptions', 'api', 'blog', 'search', 'storage',
-        'media', 'preview', 'feed.xml', 'sitemap.xml', 'robots.txt',
+        'media', 'preview', 'design-preview', 'feed.xml', 'sitemap.xml', 'robots.txt',
         'forgot-password', 'reset-password', 'verify-email', 'two-factor-challenge',
         'confirm-password', 'magic', 'auth', 'impersonate', 'webhooks', 'livewire',
         'filament', 'up', 'build', 'vendor', 'favicon.ico',

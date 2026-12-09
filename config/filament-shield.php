@@ -16,7 +16,7 @@ return [
             'pages' => true,
             'widgets' => true,
             'resources' => true,
-            'custom_permissions' => false,
+            'custom_permissions' => true,
         ],
     ],
 
@@ -40,6 +40,8 @@ return [
         'separator' => ':',
         'case' => 'pascal',
         'generate' => true,
+        // CMS permissions keep their snake_case names (see custom_permissions).
+        'format_custom_permission_keys' => false,
     ],
 
     'policies' => [
@@ -98,7 +100,32 @@ return [
         ],
     ],
 
-    'custom_permissions' => [],
+    // Permissions the CMS checks directly, shown on the role form's
+    // "Custom permissions" tab (created by the CMS role migrations).
+    'custom_permissions' => [
+        'view_any_page' => 'View pages',
+        'create_page' => 'Create pages',
+        'update_page' => 'Edit pages',
+        'delete_page' => 'Delete pages',
+        'restore_page' => 'Restore pages',
+        'review_page' => 'Review pages',
+        'publish_page' => 'Publish pages',
+        'view_any_post' => 'View posts',
+        'create_post' => 'Create posts',
+        'update_post' => 'Edit own posts',
+        'update_any_post' => 'Edit anyone\'s posts',
+        'delete_post' => 'Delete posts',
+        'restore_post' => 'Restore posts',
+        'review_post' => 'Review posts',
+        'publish_post' => 'Publish posts',
+        'view_any_media' => 'View media',
+        'create_media' => 'Upload media',
+        'update_media' => 'Edit media',
+        'delete_media' => 'Delete media',
+        'manage_taxonomy' => 'Manage categories and tags',
+        'view_audit_log' => 'View the activity log',
+        'manage_design' => 'Manage the website design',
+    ],
 
     'discovery' => [
         'discover_all_resources' => false,

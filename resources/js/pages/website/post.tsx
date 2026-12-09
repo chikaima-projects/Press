@@ -53,7 +53,7 @@ export default function WebsitePost({
     return (
         <PublicLayout title={document_title} preview={preview}>
             <article>
-                <header className="mx-auto max-w-3xl px-6 pt-14 md:pt-20">
+                <header className="max-w-site-content mx-auto px-6 pt-14 md:pt-20">
                     <nav aria-label="Breadcrumb" className="text-site-text-muted mb-6 text-sm">
                         <Link href="/blog" className="hover:text-site-text">
                             Blog
@@ -102,7 +102,7 @@ export default function WebsitePost({
                     <PageRenderer blocks={post.blocks} preview={preview} />
                 </div>
 
-                <footer className="border-site-border mx-auto max-w-3xl space-y-6 border-t px-6 pt-8 pb-16">
+                <footer className="border-site-border max-w-site-content mx-auto space-y-6 border-t px-6 pt-8 pb-16">
                     {post.tags.length > 0 && (
                         <ul className="flex flex-wrap gap-2" aria-label="Tags">
                             {post.tags.map((tag) => (
@@ -119,8 +119,8 @@ export default function WebsitePost({
             </article>
 
             {related.length > 0 && (
-                <aside aria-labelledby="related-heading" className="border-site-border bg-site-surface border-t py-16">
-                    <div className="mx-auto max-w-6xl px-6">
+                <aside aria-labelledby="related-heading" className="border-site-border bg-site-surface py-site-section border-t">
+                    <div className="max-w-site mx-auto px-6">
                         <h2 id="related-heading" className="font-site-heading mb-8 text-2xl font-bold">
                             Related posts
                         </h2>

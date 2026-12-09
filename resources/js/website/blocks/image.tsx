@@ -5,7 +5,7 @@ import type { BlockProps } from './types';
 
 const ALIGNMENT = {
     left: 'mr-auto max-w-xl',
-    center: 'mx-auto max-w-3xl',
+    center: 'mx-auto max-w-site-content',
     right: 'ml-auto max-w-xl',
     wide: 'mx-auto',
     full: '',

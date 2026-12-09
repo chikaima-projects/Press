@@ -12,9 +12,9 @@ export default function WebsitePage({ page, preview, document_title }: { page: P
 
     return (
         <PublicLayout title={document_title} showHeader={!blank && page.show_header} showFooter={!blank && page.show_footer} preview={preview}>
-            <article className={cn(page.template === 'narrow' && 'mx-auto max-w-3xl')}>
+            <article className={cn(page.template === 'narrow' && 'max-w-site-content mx-auto')}>
                 {showTitle && (
-                    <header className="mx-auto max-w-6xl px-6 pt-14 md:pt-20">
+                    <header className="max-w-site mx-auto px-6 pt-14 md:pt-20">
                         <h1 className="font-site-heading text-4xl font-bold tracking-tight text-balance md:text-5xl">{page.title}</h1>
                     </header>
                 )}

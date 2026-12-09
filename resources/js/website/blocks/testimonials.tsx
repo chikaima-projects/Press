@@ -54,7 +54,7 @@ export default function TestimonialsBlock({ block, nested }: BlockProps<'testimo
             {heading && <BlockHeading className="mb-10">{heading}</BlockHeading>}
             <div className={cn('grid gap-6', items.length > 1 && 'md:grid-cols-2', items.length > 2 && 'lg:grid-cols-3')}>
                 {items.map((item, index) => (
-                    <figure key={index} className="rounded-site border-site-border bg-site-background/60 flex flex-col border p-6 text-left">
+                    <figure key={index} className="site-card flex flex-col text-left">
                         <blockquote className="flex-1 leading-relaxed">“{item.quote}”</blockquote>
                         <Person item={item} />
                     </figure>

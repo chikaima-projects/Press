@@ -1,18 +1,18 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Media\PrivateMediaController;
 use App\Http\Controllers\Website\BlogController;
 use App\Http\Controllers\Website\ContentPasswordController;
+use App\Http\Controllers\Website\DesignPreviewController;
 use App\Http\Controllers\Website\PageController;
 use App\Http\Controllers\Website\PreviewController;
 use App\Http\Middleware\EnsureUserIsVerified;
 use App\Http\Middleware\MaintenanceModeEnabled;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
-use Inertia\Inertia;
 use STS\FilamentImpersonate\Facades\Impersonation;
 
 Route::get('/', [PageController::class, 'home'])->name('home');
@@ -28,6 +28,14 @@ Route::middleware('feature:blog')->prefix('blog')->name('blog.')->group(function
 Route::get('preview/{token}', PreviewController::class)
     ->middleware('throttle:60,1')
     ->name('website.preview');
+
+// Previewing an unpublished website design (theme, header, footer, menus).
+Route::prefix('design-preview')->name('design.preview.')->middleware('throttle:60,1')->group(function () {
+    Route::get('start', [DesignPreviewController::class, 'start'])->middleware('auth')->name('start');
+    Route::get('exit', [DesignPreviewController::class, 'exit'])->name('exit');
+    Route::get('components', [DesignPreviewController::class, 'components'])->name('components');
+    Route::get('{token}', [DesignPreviewController::class, 'link'])->name('link');
+});
 
 Route::post('unlock/{type}/{id}', ContentPasswordController::class)
     ->whereIn('type', ['page', 'post'])

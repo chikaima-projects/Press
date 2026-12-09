@@ -102,6 +102,11 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // Visitors previewing an unpublished design see a banner to leave it.
+        Inertia::share('designPreview', fn () => request()->attributes->has('design.preview_banner')
+            ? [...request()->attributes->get('design.preview_banner'), 'exit_url' => route('design.preview.exit')]
+            : null);
+
         // Stable type names for polymorphic columns (content versions, audit log).
         Relation::morphMap([
             Page::contentType() => Page::class,

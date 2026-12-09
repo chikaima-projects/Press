@@ -189,3 +189,10 @@ export interface SiteDesign {
     header: SiteHeader;
     footer: SiteFooter;
 }
+
+/** Shown while a visitor previews an unpublished website design. */
+export interface DesignPreviewBanner {
+    label: string;
+    mode: 'draft' | 'link';
+    exit_url: string;
+}

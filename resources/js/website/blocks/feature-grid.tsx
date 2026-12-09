@@ -24,7 +24,7 @@ export default function FeatureGridBlock({ block, nested }: BlockProps<'feature_
                     const Icon = item.icon ? siteIcons[renamedIcons[item.icon] ?? item.icon] : null;
 
                     return (
-                        <li key={index} className="rounded-site border-site-border bg-site-background/60 flex flex-col border p-6 text-left">
+                        <li key={index} className="site-card flex flex-col text-left">
                             {Icon && (
                                 <span className="rounded-site bg-site-primary/10 text-site-primary mb-5 inline-flex size-11 items-center justify-center">
                                     <Icon className="size-5" aria-hidden="true" />

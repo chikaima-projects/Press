@@ -25,6 +25,8 @@ interface Subscription {
     metadata?: {
         provider?: string;
         free_tier?: boolean;
+        renewal?: string;
+        currency?: string;
     };
     plan: {
         id: number;
@@ -64,9 +66,28 @@ interface Price {
     interval: string;
 }
 
+interface PrepaidPayment {
+    id: number;
+    reference: string;
+    method: string;
+    status: string;
+    status_label: string;
+    amount: number;
+    currency: string;
+    created_at: string | null;
+    url: string | null;
+}
+
+interface Prepaid {
+    can_renew: boolean;
+    grace_days: number;
+    payments: PrepaidPayment[];
+}
+
 interface Props {
     subscription: Subscription;
     availablePlans: AvailablePlan[];
+    prepaid: Prepaid | null;
 }
 
 interface BillingActionResponse {
@@ -80,14 +101,105 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Subscriptions', href: '/subscriptions' },
 ];
 
-export default function SubscriptionDetailPage({ subscription, availablePlans }: Props) {
+function RenewCard({ subscription, plans, prepaid }: { subscription: Subscription; plans: AvailablePlan[]; prepaid: Prepaid }) {
+    const [planId, setPlanId] = useState<number>(subscription.plan_id);
+    const [interval, setInterval] = useState<'monthly' | 'annually'>(subscription.interval === 'annually' ? 'annually' : 'monthly');
+    const plan = plans.find((candidate) => candidate.id === planId);
+    const price = plan?.prices.find((candidate) => candidate.interval === interval);
+    const ended = !prepaid.can_renew;
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-lg">{ended ? 'Subscription ended' : 'Renew or change plan'}</CardTitle>
+                <CardDescription>
+                    {ended
+                        ? 'Choose a plan on the pricing page to subscribe again.'
+                        : `This plan is paid one period at a time. Renew before ${formatBillingDate(subscription.current_period_end)}${
+                              prepaid.grace_days > 0 ? ` (or within ${prepaid.grace_days} days after)` : ''
+                          } to keep access.`}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+                {ended ? (
+                    <Button asChild className="w-full">
+                        <Link href={route('pricing.show')}>See plans</Link>
+                    </Button>
+                ) : (
+                    <>
+                        <select
+                            value={planId}
+                            onChange={(e) => setPlanId(parseInt(e.target.value, 10))}
+                            className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                            aria-label="Plan"
+                        >
+                            {plans.map((candidate) => (
+                                <option key={candidate.id} value={candidate.id}>
+                                    {candidate.name}
+                                    {candidate.id === subscription.plan_id ? ' (current)' : ''}
+                                </option>
+                            ))}
+                        </select>
+                        <select
+                            value={interval}
+                            onChange={(e) => setInterval(e.target.value as 'monthly' | 'annually')}
+                            className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                            aria-label="Billing period"
+                        >
+                            <option value="monthly">Monthly</option>
+                            <option value="annually">Annually</option>
+                        </select>
+                        <Button
+                            asChild={Boolean(price && price.amount > 0)}
+                            disabled={!price || price.amount === 0}
+                            className="w-full"
+                        >
+                            {price && price.amount > 0 ? (
+                                <a href={route('checkout.show', { plan_id: planId, interval, renew: subscription.id })}>
+                                    Renew for {formatBillingPrice(price.amount, subscription.metadata?.currency)}
+                                </a>
+                            ) : (
+                                <span>Not available for this period</span>
+                            )}
+                        </Button>
+                    </>
+                )}
+
+                {prepaid.payments.length > 0 && (
+                    <div className="border-t pt-3">
+                        <p className="mb-2 text-sm font-medium text-gray-600">Payments</p>
+                        <ul className="space-y-1.5 text-sm">
+                            {prepaid.payments.map((payment) => (
+                                <li key={payment.id} className="flex items-center justify-between gap-2">
+                                    <span className="min-w-0 truncate">
+                                        {payment.url ? (
+                                            <Link href={payment.url} className="font-mono hover:underline">
+                                                {payment.reference}
+                                            </Link>
+                                        ) : (
+                                            <span className="font-mono">{payment.reference}</span>
+                                        )}{' '}
+                                        <span className="text-muted-foreground">· {payment.method}</span>
+                                    </span>
+                                    <span className="text-muted-foreground shrink-0 text-xs">{payment.status_label}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+export default function SubscriptionDetailPage({ subscription, availablePlans, prepaid }: Props) {
     const [selectedPlan, setSelectedPlan] = useState<number | null>(null);
     const [selectedInterval, setSelectedInterval] = useState<'monthly' | 'annually'>('monthly');
     const [isUpdating, setIsUpdating] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
     const isFreeSubscription = subscription.metadata?.provider === 'free';
     // Paystack cannot move a subscription to another plan; members cancel and subscribe again.
-    const isPaystack = subscription.metadata?.provider === 'paystack';
+    const isPaystack = subscription.metadata?.provider === 'paystack' && !prepaid;
     const selectedPlanRecord = availablePlans.find((plan) => plan.id === selectedPlan);
     const selectedPlanPrice = selectedPlanRecord?.prices.find((price) => price.interval === selectedInterval);
     const upgradingFromFreeToPaid = isFreeSubscription && (selectedPlanPrice?.amount ?? 0) > 0;
@@ -168,7 +280,7 @@ export default function SubscriptionDetailPage({ subscription, availablePlans }:
                                                 'Free'
                                             ) : (
                                                 <>
-                                                    {formatBillingPrice(subscription.amount)}
+                                                    {formatBillingPrice(subscription.amount, subscription.metadata?.currency)}
                                                     <span className="text-sm font-normal text-gray-600">
                                                         /{subscription.interval === 'monthly' ? 'mo' : 'yr'}
                                                     </span>
@@ -233,7 +345,9 @@ export default function SubscriptionDetailPage({ subscription, availablePlans }:
                         </Card>
                     </div>
 
-                    <div>
+                    <div className="space-y-6">
+                        {prepaid && <RenewCard subscription={subscription} plans={availablePlans} prepaid={prepaid} />}
+
                         {isPaystack && subscription.status !== 'canceled' && (
                             <Card>
                                 <CardHeader>
@@ -246,7 +360,7 @@ export default function SubscriptionDetailPage({ subscription, availablePlans }:
                             </Card>
                         )}
 
-                        {!isPaystack && availablePlans.length > 0 && subscription.status !== 'canceled' && (
+                        {!prepaid && !isPaystack && availablePlans.length > 0 && subscription.status !== 'canceled' && (
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="text-lg">Change Plan</CardTitle>

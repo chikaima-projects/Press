@@ -4,11 +4,11 @@ import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { formatBillingPrice } from '@/modules/billing/lib/format';
 import { billingJsonRequest } from '@/modules/billing/lib/request';
-import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
 import { CardElement, Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-import { CreditCard, Landmark, Lock } from 'lucide-react';
+import { Bitcoin, Building2, CreditCard, Landmark, Lock } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 
 interface Plan {
@@ -24,7 +24,7 @@ interface Price {
     trial_days: number;
 }
 
-type GatewayKey = 'stripe' | 'paystack';
+type GatewayKey = 'stripe' | 'paystack' | 'bank' | 'crypto';
 
 interface Props {
     plan: Plan;
@@ -33,6 +33,8 @@ interface Props {
     currency: string;
     gateways: { key: GatewayKey; label: string }[];
     publishableKey: string | null;
+    renewing: { id: number; plan: string | null; ends_at: string } | null;
+    eachPeriod: boolean;
 }
 
 interface SubscribeResponse {
@@ -46,7 +48,7 @@ interface SubscribeResponse {
     paymentIntentStatus?: string;
 }
 
-const GATEWAY_ICONS: Record<GatewayKey, typeof CreditCard> = { stripe: CreditCard, paystack: Landmark };
+const GATEWAY_ICONS: Record<GatewayKey, typeof CreditCard> = { stripe: CreditCard, paystack: Landmark, bank: Building2, crypto: Bitcoin };
 
 function errorText(data: SubscribeResponse, fallback: string) {
     return data.error || data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : null) || fallback;
@@ -149,15 +151,61 @@ function StripeCardPayment({
     );
 }
 
+function ManualPayment({
+    plan,
+    interval,
+    method,
+    renew,
+    onError,
+}: {
+    plan: Plan;
+    interval: string;
+    method: 'bank' | 'crypto';
+    renew: number | null;
+    onError: (message: string | null) => void;
+}) {
+    const [busy, setBusy] = useState(false);
+
+    const start = () => {
+        onError(null);
+        setBusy(true);
+        router.post(
+            route('billing.payments.store'),
+            { plan_id: plan.id, interval, method, renew },
+            {
+                onError: (errors) => onError(Object.values(errors).join(' ') || 'We could not start the payment.'),
+                onFinish: () => setBusy(false),
+            },
+        );
+    };
+
+    return (
+        <div className="space-y-5">
+            <p className="text-muted-foreground text-sm">
+                {method === 'bank'
+                    ? 'You will get our bank details and a reference to quote. Your plan starts once we confirm the transfer.'
+                    : 'You will get our wallet addresses and a reference. Your plan starts once we confirm the transaction.'}
+            </p>
+            <Button type="button" className="w-full" size="lg" disabled={busy} onClick={start}>
+                {busy ? 'One moment…' : method === 'bank' ? 'Get bank details' : 'Get wallet details'}
+            </Button>
+        </div>
+    );
+}
+
 function PaystackPayment({
     plan,
     interval,
     label,
+    renew,
+    eachPeriod,
     onError,
 }: {
     plan: Plan;
     interval: string;
     label: string;
+    renew: number | null;
+    eachPeriod: boolean;
     onError: (message: string | null) => void;
 }) {
     const [busy, setBusy] = useState(false);
@@ -169,7 +217,7 @@ function PaystackPayment({
         try {
             const data = await billingJsonRequest<SubscribeResponse>(route('billing.paystack.initialize'), {
                 method: 'POST',
-                body: { plan_id: plan.id, interval },
+                body: { plan_id: plan.id, interval, renew },
             });
 
             if (!data.success || !data.redirect) {
@@ -189,6 +237,7 @@ function PaystackPayment({
         <div className="space-y-5">
             <p className="text-muted-foreground text-sm">
                 You will continue to Paystack to pay by card, bank transfer, USSD or mobile money, then come straight back here.
+                {eachPeriod && ' This is a one-off payment: your card is not saved and nothing renews automatically.'}
             </p>
             <Button type="button" className="w-full" size="lg" disabled={busy} onClick={start}>
                 <Lock className="size-4" aria-hidden="true" />
@@ -228,14 +277,16 @@ function FreePlan({ plan, interval, onError }: { plan: Plan; interval: string; o
     );
 }
 
-export default function CheckoutPage({ plan, price, interval, currency, gateways, publishableKey }: Props) {
+export default function CheckoutPage({ plan, price, interval, currency, gateways, publishableKey, renewing, eachPeriod }: Props) {
     const stripePromise = useMemo(() => (publishableKey ? loadStripe(publishableKey) : null), [publishableKey]);
     const [gateway, setGateway] = useState<GatewayKey | null>(gateways[0]?.key ?? null);
-    const [error, setError] = useState<string | null>(null);
+    const flashError = usePage<SharedData>().props.error ?? null;
+    const [error, setError] = useState<string | null>(flashError);
     const isFree = price.amount === 0;
     const amount = formatBillingPrice(price.amount, currency);
     const per = interval === 'annually' ? 'year' : 'month';
-    const payLabel = `Pay ${amount} per ${per}`;
+    const payLabel = eachPeriod ? `Pay ${amount} for one ${per}` : `Pay ${amount} per ${per}`;
+    const renew = renewing?.id ?? null;
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Pricing', href: route('pricing.show') },
@@ -250,10 +301,14 @@ export default function CheckoutPage({ plan, price, interval, currency, gateways
                 <div className="space-y-6 lg:col-span-3">
                     <div>
                         <h1 className="font-site-heading text-2xl font-bold tracking-tight">
-                            {isFree ? 'Start your free plan' : 'Complete your subscription'}
+                            {isFree ? 'Start your free plan' : renewing ? 'Renew your subscription' : 'Complete your subscription'}
                         </h1>
                         <p className="text-muted-foreground mt-1 text-sm">
-                            {isFree ? 'No payment details needed.' : 'Payments are processed securely. We never see or store your card number.'}
+                            {isFree
+                                ? 'No payment details needed.'
+                                : renewing
+                                  ? `Pay for the next ${per}. It starts when your current period ends on ${new Date(renewing.ends_at).toLocaleDateString()}.`
+                                  : 'Payments are processed securely. We never see or store your card number.'}
                         </p>
                     </div>
 
@@ -309,7 +364,17 @@ export default function CheckoutPage({ plan, price, interval, currency, gateways
                                         </Elements>
                                     )}
                                     {gateway === 'paystack' && (
-                                        <PaystackPayment plan={plan} interval={interval} label={payLabel} onError={setError} />
+                                        <PaystackPayment
+                                            plan={plan}
+                                            interval={interval}
+                                            label={payLabel}
+                                            renew={renew}
+                                            eachPeriod={eachPeriod}
+                                            onError={setError}
+                                        />
+                                    )}
+                                    {(gateway === 'bank' || gateway === 'crypto') && (
+                                        <ManualPayment plan={plan} interval={interval} method={gateway} renew={renew} onError={setError} />
                                     )}
                                     {gateway === null && (
                                         <p className="text-muted-foreground text-sm">Online payments are not available at the moment.</p>
@@ -332,7 +397,7 @@ export default function CheckoutPage({ plan, price, interval, currency, gateways
                         <dl className="space-y-2 border-t pt-4">
                             <div className="flex justify-between">
                                 <dt className="text-muted-foreground">Billed</dt>
-                                <dd>{interval === 'annually' ? 'Every year' : 'Every month'}</dd>
+                                <dd>{eachPeriod ? `One ${per}, renewed by you` : interval === 'annually' ? 'Every year' : 'Every month'}</dd>
                             </div>
                             {price.trial_days > 0 && gateway === 'stripe' && (
                                 <div className="flex justify-between">

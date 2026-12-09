@@ -48,3 +48,4 @@ Homestead.yaml
 
 # Project
 site-defaults-copy.php
+/bootstrap/ssr

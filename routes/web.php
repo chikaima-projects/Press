@@ -3,7 +3,6 @@
 use App\Http\Controllers\Media\PrivateMediaController;
 use App\Http\Middleware\EnsureUserIsVerified;
 use App\Http\Middleware\MaintenanceModeEnabled;
-use App\Http\Middleware\PreventAdminAccessToUserArea;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -20,11 +19,10 @@ Route::get('media/private/{media}', PrivateMediaController::class)
     ->name('media.private');
 
 Route::middleware(['auth'])->group(function () {
-    // Dashboard (requires extra checks)
+    // Dashboard (open to every signed-in user, staff included)
     Route::middleware([
         EnsureUserIsVerified::class,
         MaintenanceModeEnabled::class,
-        PreventAdminAccessToUserArea::class,
     ])->group(function () {
         Route::get('dashboard', function () {
             return Inertia::render('dashboard');

@@ -2,6 +2,7 @@ import { LucideIcon } from 'lucide-react';
 
 export interface Auth {
     user: User;
+    can_access_admin: boolean;
 }
 
 export interface BreadcrumbItem {

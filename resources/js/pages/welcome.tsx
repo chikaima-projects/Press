@@ -158,6 +158,16 @@ export default function Welcome() {
     const siteUrl = (site?.url || 'yoursite.com').replace(/^https?:\/\//, '');
     const year = new Date().getFullYear();
 
+    // Glide to in-page sections (About, Services, ...) instead of jumping.
+    // Scoped to this page so Inertia's scroll reset elsewhere stays instant,
+    // and skipped for visitors who prefer reduced motion.
+    useEffect(() => {
+        const root = document.documentElement;
+        root.classList.add('motion-safe:scroll-smooth');
+
+        return () => root.classList.remove('motion-safe:scroll-smooth');
+    }, []);
+
     const startHref = auth.user ? route('dashboard') : features.registration ? route('register') : route('login');
     const startLabel = auth.user ? 'Go to dashboard' : 'Get started';
 
@@ -222,6 +232,14 @@ export default function Welcome() {
 
                         <div className="flex items-center gap-1.5">
                             {features.dark_mode && <ThemeToggle />}
+                            {auth.can_access_admin && (
+                                <a
+                                    href="/admin"
+                                    className={`hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:text-slate-900 sm:inline-flex dark:text-slate-300 dark:hover:text-white ${FOCUS_RING}`}
+                                >
+                                    Admin
+                                </a>
+                            )}
                             {!auth.user && (
                                 <Link
                                     href={route('login')}

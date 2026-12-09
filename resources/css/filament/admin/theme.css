@@ -644,3 +644,81 @@
 .cp-design-list-meta {
     @apply truncate text-xs text-slate-500 dark:text-slate-400;
 }
+
+/* Updates page */
+.cp-updates-tiles {
+    @apply grid gap-3 sm:grid-cols-3;
+}
+
+.cp-updates-tile {
+    --tone: var(--color-slate-500);
+    @apply flex items-center gap-3 rounded-xl border px-4 py-3;
+    border-color: color-mix(in oklab, var(--tone) 22%, transparent);
+    background: color-mix(in oklab, var(--tone) 7%, white);
+
+    &[data-tone='violet'] { --tone: var(--color-violet-500); }
+    &[data-tone='sky'] { --tone: var(--color-sky-500); }
+    &[data-tone='emerald'] { --tone: var(--color-emerald-500); }
+    &[data-tone='amber'] { --tone: var(--color-amber-500); }
+}
+
+.dark .cp-updates-tile {
+    background: color-mix(in oklab, var(--tone) 12%, transparent);
+}
+
+.cp-updates-tile-icon {
+    @apply size-8 shrink-0 rounded-lg p-1.5 text-white;
+    background: var(--tone);
+}
+
+.cp-updates-tile-label {
+    @apply text-xs font-medium text-slate-500 dark:text-slate-400;
+}
+
+.cp-updates-tile-value {
+    @apply flex items-baseline gap-2 truncate text-sm font-semibold text-slate-900 dark:text-white;
+}
+
+.cp-updates-tile-meta {
+    @apply text-xs font-normal text-slate-500 dark:text-slate-400;
+}
+
+.cp-updates-log {
+    @apply max-h-80 overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-200;
+}
+
+.cp-updates-notes {
+    @apply space-y-2 text-sm text-slate-700 dark:text-slate-300;
+
+    & h1, & h2, & h3 { @apply pt-1 text-sm font-semibold text-slate-900 dark:text-white; }
+    & ul { @apply list-disc space-y-1 ps-5; }
+    & ol { @apply list-decimal space-y-1 ps-5; }
+    & a { @apply text-primary-600 underline; }
+    & code { @apply rounded bg-slate-100 px-1 text-xs dark:bg-white/10; }
+}
+
+.cp-updates-checks {
+    @apply grid gap-1.5;
+
+    & > li {
+        @apply grid grid-cols-[auto_11rem_1fr] items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm;
+    }
+
+    & > li[data-ok='true'] { @apply bg-emerald-50/70 dark:bg-emerald-500/10; }
+    & > li[data-ok='false'] { @apply bg-rose-50 dark:bg-rose-500/10; }
+}
+
+.cp-updates-check-icon {
+    @apply size-4.5;
+
+    [data-ok='true'] > & { @apply text-emerald-600; }
+    [data-ok='false'] > & { @apply text-rose-600; }
+}
+
+.cp-updates-check-label {
+    @apply font-medium text-slate-800 dark:text-slate-100;
+}
+
+.cp-updates-check-detail {
+    @apply truncate text-xs text-slate-500 dark:text-slate-400;
+}

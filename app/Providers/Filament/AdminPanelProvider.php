@@ -83,6 +83,7 @@ class AdminPanelProvider extends PanelProvider
             ->font(fn () => app(SiteDesignService::class)->brand()['font'], provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarWidth('16rem')
+            ->navigationGroups(['Website', 'Billing', __('message.system_group')])
             ->breadcrumbs(false)
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.sidebar-accordion'))
             ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_BEFORE, fn (array $scopes = []) => view('filament.page-eyebrow', ['scopes' => $scopes]))

@@ -1,19 +1,8 @@
 {
-    "name": "saasphp/saasphp",
+    "name": "chikaima/press",
     "type": "project",
-    "description": "A Laravel Starter Kit with React, Inertia, Filament, Tailwind, and Alpine.",
-    "keywords": [
-        "saasphp",
-        "starterkit",
-        "laravel",
-        "react",
-        "inertia",
-        "filament",
-        "tailwind",
-        "alpine",
-        "php",
-        "mysql"
-    ],
+    "description": "Chikaima Press (CPress): a self-hosted content management system and website builder built on Laravel.",
+    "homepage": "https://press.chikaima.com",
     "license": "MIT",
     "require": {
         "php": "^8.3",
@@ -81,7 +70,8 @@
         "new": [
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan migrate\" \"php artisan db:seed\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite"
-        ]
+        ],
+        "analyse": "phpstan analyse --memory-limit=1G"
     },
     "extra": {
         "laravel": {

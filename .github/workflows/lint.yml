@@ -30,6 +30,9 @@ jobs:
       - name: Run Pint
         run: vendor/bin/pint
 
+      - name: Static Analysis
+        run: composer analyse -- --no-progress --error-format=github
+
       - name: Format Frontend
         run: npm run format
 

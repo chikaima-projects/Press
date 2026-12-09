@@ -4,7 +4,7 @@ return [
     'siteSettings' => [
         'site.name' => ['value' => 'Chikaima Press', 'type' => 'string'],
         'site.url' => ['value' => 'press.chikaima.com', 'type' => 'string'],
-        'site.description' => ['value' => 'Chikaima Press is a self-hosted publishing platform for websites and blogs.', 'type' => 'string'],
+        'site.description' => ['value' => 'Chikaima Press is a flexible website platform for businesses, portfolios, products and personal sites.', 'type' => 'string'],
         'site.logo' => ['value' => 'logos/logo.png', 'type' => 'string'],
         'site.theme' => ['value' => 'default', 'type' => 'string'],
         'site.timezone' => ['value' => 'UTC', 'type' => 'string'],

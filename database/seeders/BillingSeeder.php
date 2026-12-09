@@ -60,7 +60,7 @@ class BillingSeeder extends Seeder
                 'sort_order' => 3,
                 'is_most_popular' => false,
                 'cta_type' => 'contact',
-                'contact_url' => 'mailto:sales@saasphp.com',
+                'contact_url' => 'mailto:'.config('mail.from.address'),
                 'contact_button_text' => 'Contact Sales',
                 'prices' => [
                     ['interval' => 'monthly', 'amount' => 9999, 'trial_days' => 30],

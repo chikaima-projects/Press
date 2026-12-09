@@ -47,4 +47,4 @@ Homestead.yaml
 .DS_Store
 
 # Project
-saasphp-data-copy.php
+site-defaults-copy.php

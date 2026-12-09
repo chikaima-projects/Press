@@ -24,7 +24,7 @@ test('new users can register', function () {
 
     $response = $this->post('/register', [
         'name' => 'Test User',
-        'email' => 'test@saasphp.com',
+        'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);
@@ -41,7 +41,7 @@ test('new users cannot register when registration is disabled', function () {
 
     $response = $this->post('/register', [
         'name' => 'Test User',
-        'email' => 'test@saasphp.com',
+        'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);
@@ -49,7 +49,7 @@ test('new users cannot register when registration is disabled', function () {
     $this->assertGuest();
     $response->assertSessionHasErrors('registration');
     $this->assertDatabaseMissing('users', [
-        'email' => 'test@saasphp.com',
+        'email' => 'test@example.com',
     ]);
 });
 

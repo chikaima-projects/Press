@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * Stores uploads in the media library after checking what the file really
@@ -134,6 +135,7 @@ class MediaUploader
                     imagepng($image, null, 6);
                 })(),
                 'image/webp' => imagewebp($image, null, 90),
+                default => throw new InvalidArgumentException("Unsupported image type [{$mime}]."),
             };
 
             return (string) ob_get_contents();

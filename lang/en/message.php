@@ -90,6 +90,8 @@ return [
     'email' => 'Email',
     'phone' => 'Phone',
     'phone_login_helper' => 'Optional. Existing accounts can still sign in with this number.',
+    'must_change_password' => 'For security, choose a new password before continuing. This account still uses the default password.',
+    'password_must_differ' => 'The new password must be different from your current password.',
     'password' => 'Password',
     'confirm_password' => 'Confirm Password',
     'created_at' => 'Created At',

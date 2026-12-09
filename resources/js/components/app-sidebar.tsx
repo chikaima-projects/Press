@@ -15,18 +15,22 @@ export function AppSidebar() {
             icon: LayoutGrid,
         },
         ...(modules.billing.enabled && modules.billing.navigation.enabled && modules.billing.navigation.show_pricing
-            ? [{
-                title: 'Pricing',
-                url: '/billing/pricing',
-                icon: CreditCard,
-            }]
+            ? [
+                  {
+                      title: 'Pricing',
+                      url: '/billing/pricing',
+                      icon: CreditCard,
+                  },
+              ]
             : []),
         ...(modules.billing.enabled && modules.billing.navigation.enabled && modules.billing.navigation.show_subscriptions
-            ? [{
-                title: 'Subscriptions',
-                url: '/subscriptions',
-                icon: ReceiptText,
-            }]
+            ? [
+                  {
+                      title: 'Subscriptions',
+                      url: '/subscriptions',
+                      icon: ReceiptText,
+                  },
+              ]
             : []),
     ];
 

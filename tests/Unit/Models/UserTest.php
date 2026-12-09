@@ -25,7 +25,7 @@ class UserTest extends TestCase
         // Create necessary settings
         Setting::create([
             'key' => 'site.url',
-            'value' => 'saasphp.com',
+            'value' => 'press.chikaima.com',
             'type' => 'string',
             'group' => 'site',
         ]);
@@ -52,7 +52,7 @@ class UserTest extends TestCase
     public function test_user_can_access_panel_when_conditions_are_met()
     {
         $user = User::factory()->create([
-            'email' => 'test@saasphp.com',
+            'email' => 'test@example.com',
             'email_verified_at' => now(),
         ]);
 
@@ -65,7 +65,7 @@ class UserTest extends TestCase
     public function test_user_cannot_access_panel_without_verified_email()
     {
         $user = User::factory()->create([
-            'email' => 'test@saasphp.com',
+            'email' => 'test@example.com',
             'email_verified_at' => null,
         ]);
 

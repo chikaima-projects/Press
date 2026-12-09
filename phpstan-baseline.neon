@@ -1,0 +1,331 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/Billing/SubscribeToPlan.php
+
+		-
+			message: '#^Instanceof between App\\Models\\User and Illuminate\\Contracts\\Auth\\MustVerifyEmail will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Actions/Fortify/UpdateUserProfileInformation.php
+
+		-
+			message: '#^Access to an undefined property App\\Filament\\Pages\\SiteSettings\:\:\$form\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Filament/Pages/SiteSettings.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:syncPermissions\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/RoleResource/Pages/CreateRole.php
+
+		-
+			message: '#^Cannot access property \$name on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Filament/Resources/RoleResource/Pages/EditRole.php
+
+		-
+			message: '#^Cannot access property \$permissions on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/RoleResource/Pages/EditRole.php
+
+		-
+			message: '#^Cannot call method syncPermissions\(\) on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Filament/Resources/RoleResource/Pages/EditRole.php
+
+		-
+			message: '#^Parameter \#1 \$role of static method App\\Helpers\\RoleHelper\:\:canDetachRoleFromUser\(\) expects App\\Models\\Role, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Filament/Resources/RoleResource/RelationManagers/UsersRelationManager.php
+
+		-
+			message: '#^Parameter \#1 \$role of static method App\\Helpers\\RoleHelper\:\:canManageAssignments\(\) expects App\\Models\\Role, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Filament/Resources/RoleResource/RelationManagers/UsersRelationManager.php
+
+		-
+			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 2
+			path: app/Filament/Resources/SubscriptionPlanResource.php
+
+		-
+			message: '#^Parameter \#1 \$size of method Filament\\Actions\\Action\:\:size\(\) expects Closure\|Filament\\Support\\Enums\\Size\|string\|null, 14 given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Filament/Resources/UserResource.php
+
+		-
+			message: '#^Parameter \#1 \$record of static method App\\Filament\\Resources\\UserResource\:\:canImpersonateRecord\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|int\|string\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Filament/Resources/UserResource/Pages/EditUser.php
+
+		-
+			message: '#^Parameter \#2 \$user of static method App\\Helpers\\RoleHelper\:\:canDetachRoleFromUser\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Filament/Resources/UserResource/RelationManagers/RolesRelationManager.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Controllers/Auth/AuthenticatedSessionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Auth\\AuthenticatedSessionController\:\:redirectToProvider\(\) should return Illuminate\\Http\\RedirectResponse but returns Symfony\\Component\\HttpFoundation\\RedirectResponse\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Auth/AuthenticatedSessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Billing/PricingController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Billing/PricingController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stripe_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Billing/SubscriptionController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Billing/SubscriptionController.php
+
+		-
+			message: '#^Relation ''billingEvents'' is not found in App\\Models\\CustomerSubscription model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Billing/SubscriptionController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>stripe_id" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Billing/SubscriptionController.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: app/Http/Middleware/EnsureUserIsVerified.php
+
+		-
+			message: '#^Method App\\Models\\CustomerSubscription\:\:daysUntilBillingRenewal\(\) should return int\|null but returns float\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/CustomerSubscription.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: app/Models/CustomerSubscription.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/MagicLink.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Setting\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Setting.php
+
+		-
+			message: '#^PHPDoc type array\<string\> of property App\\Models\\Setting\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Setting.php
+
+		-
+			message: '#^Method App\\Models\\SubscriptionPlan\:\:getAnnuallyPrice\(\) should return App\\Models\\PlanPrice\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/SubscriptionPlan.php
+
+		-
+			message: '#^Method App\\Models\\SubscriptionPlan\:\:getFeature\(\) should return App\\Models\\PlanFeature\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/SubscriptionPlan.php
+
+		-
+			message: '#^Method App\\Models\\SubscriptionPlan\:\:getMonthlyPrice\(\) should return App\\Models\\PlanPrice\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/SubscriptionPlan.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Method App\\Models\\User\:\:getCurrentSubscription\(\) should return App\\Models\\CustomerSubscription\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/Billing/PlanService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stripe_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$trial_days\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:prices\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Call to an undefined method Stripe\\Service\\InvoiceService\:\:upcoming\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Method App\\Services\\Billing\\SubscriptionService\:\:getCurrentSubscriptionForDisplay\(\) should return App\\Models\\CustomerSubscription\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Method App\\Services\\Billing\\SubscriptionService\:\:normalizeCurrentSubscriptions\(\) should return App\\Models\\CustomerSubscription\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Services\\Billing\\SubscriptionService\:\:getOrCreateStripeCustomer\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Services\\Billing\\SubscriptionService\:\:syncSubscriptionToDB\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Parameter \#2 \$newPlan of method App\\Services\\Billing\\SubscriptionService\:\:swapPlan\(\) expects App\\Models\\SubscriptionPlan, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Parameter \#2 \$price of method App\\Services\\Billing\\SubscriptionService\:\:getOrCreateStripePrice\(\) expects App\\Models\\PlanPrice, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 3
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Parameter \#4 \$price of method App\\Services\\Billing\\SubscriptionService\:\:replaceWithFreePlan\(\) expects App\\Models\\PlanPrice, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/Billing/SubscriptionService.php
+
+		-
+			message: '#^Access to an undefined property Stripe\\StripeObject\:\:\$canceled_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Billing/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property Stripe\\StripeObject\:\:\$ended_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Billing/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property Stripe\\StripeObject\:\:\$subscription\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Billing/WebhookService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Billing/WebhookService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Billing/WebhookService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Billing/WebhookService.php
+
+		-
+			message: '#^Offset ''trial_days'' on array\{interval\: ''annually'', amount\: 9990\|29990, trial_days\: 14\}\|array\{interval\: ''annually'', amount\: 99990, trial_days\: 30\}\|array\{interval\: ''monthly'', amount\: 9999, trial_days\: 30\}\|array\{interval\: ''monthly'', amount\: 999\|2999, trial_days\: 14\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: database/seeders/BillingSeeder.php

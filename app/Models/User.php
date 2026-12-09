@@ -30,6 +30,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $stripe_id
  * @property Carbon|null $email_verified_at
  * @property Carbon|null $phone_verified_at
+ * @property bool $must_change_password
  */
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
@@ -69,12 +70,20 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         'email_verified_at' => 'datetime',
         'phone_verified_at' => 'datetime',
         'password' => 'hashed',            // ← hashed cast
+        'must_change_password' => 'boolean',
         'two_factor_secret' => 'encrypted',
         'two_factor_recovery_codes' => 'encrypted:array',
     ];
 
     protected static function booted()
     {
+        // Choosing a new password satisfies the starter-password requirement.
+        static::saving(function (User $user) {
+            if ($user->exists && $user->isDirty('password')) {
+                $user->must_change_password = false;
+            }
+        });
+
         static::created(function (User $user) {
             $user->assignRole('user');
         });

@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        foreach (config('saasphp-data', []) as $group => $settings) {
+        foreach (config('site-defaults', []) as $group => $settings) {
             foreach ($settings as $key => $meta) {
                 Setting::firstOrCreate(
                     ['key' => $key],
@@ -42,36 +42,29 @@ class DatabaseSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
-        $adminUser = User::firstOrCreate(
-            ['email' => 'admin@saasphp.com'],
-            [
-                'name' => 'Admin User',
-                'password' => 'password',
-            ]
-        );
+        // Starter accounts share the password "password" so a fresh download
+        // can be explored immediately. In production they must choose a new
+        // password before doing anything else (RequirePasswordChange).
+        $adminUser = $this->starterAccount('demo@press.chikaima.com', 'Admin User');
         $adminUser->markEmailAsVerified();
         $adminUser->syncRoles([$adminRole]);
 
-        $userOne = User::firstOrCreate(
-            ['email' => 'user1@saasphp.com'],
-            [
-                'name' => 'User One',
-                'password' => 'password',
-            ]
-        );
-        $userOne->syncRoles([$userRole]);
-
-        $userTwo = User::firstOrCreate(
-            ['email' => 'user2@saasphp.com'],
-            [
-                'name' => 'User Two',
-                'password' => 'password',
-            ]
-        );
-        $userTwo->syncRoles([$userRole]);
+        $this->starterAccount('user1@press.chikaima.com', 'User One')->syncRoles([$userRole]);
+        $this->starterAccount('user2@press.chikaima.com', 'User Two')->syncRoles([$userRole]);
 
         if ((bool) config('billing.enabled')) {
             $this->call(BillingSeeder::class);
         }
+    }
+
+    private function starterAccount(string $email, string $name): User
+    {
+        $user = User::firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password']);
+
+        if ($user->wasRecentlyCreated) {
+            $user->forceFill(['must_change_password' => true])->save();
+        }
+
+        return $user;
     }
 }

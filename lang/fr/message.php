@@ -91,6 +91,8 @@ return [
     'email' => 'Email',
     'phone' => 'Téléphone',
     'phone_login_helper' => 'Facultatif. Les comptes existants peuvent toujours se connecter avec ce numéro.',
+    'must_change_password' => 'Pour des raisons de sécurité, choisissez un nouveau mot de passe avant de continuer. Ce compte utilise encore le mot de passe par défaut.',
+    'password_must_differ' => 'Le nouveau mot de passe doit être différent du mot de passe actuel.',
     'password' => 'Mot de Passe',
     'confirm_password' => 'Confirmer le Mot de Passe',
     'created_at' => 'Créé le',

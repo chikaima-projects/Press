@@ -26,9 +26,12 @@ class CustomerSubscriptionResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-receipt-percent';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Billing';
+    public static function getNavigationGroup(): ?string
+    {
+        return __('message.system_group');
+    }
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 4;
 
     public static function canAccess(): bool
     {

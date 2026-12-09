@@ -32,9 +32,12 @@ class SubscriptionPlanResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Billing';
+    public static function getNavigationGroup(): ?string
+    {
+        return __('message.system_group');
+    }
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 3;
 
     public static function canAccess(): bool
     {

@@ -65,7 +65,12 @@ class UserResource extends Resource implements HasShieldPermissions
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Users';
+    protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('message.system_group');
+    }
 
     public static function canAccess(): bool
     {

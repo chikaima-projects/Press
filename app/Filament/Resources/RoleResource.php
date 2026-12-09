@@ -199,7 +199,7 @@ class RoleResource extends Resource implements HasShieldPermissions
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return __('filament-shield::filament-shield.nav.group');
+        return __('message.system_group');
     }
 
     public static function getNavigationLabel(): string
@@ -214,7 +214,7 @@ class RoleResource extends Resource implements HasShieldPermissions
 
     public static function getNavigationSort(): ?int
     {
-        return 9998;
+        return 2;
     }
 
     public static function getSlug(?Panel $panel = null): string

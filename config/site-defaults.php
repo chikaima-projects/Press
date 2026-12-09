@@ -2,9 +2,9 @@
 
 return [
     'siteSettings' => [
-        'site.name' => ['value' => 'Chikaima Press', 'type' => 'string'],
+        'site.name' => ['value' => 'Press by C', 'type' => 'string'],
         'site.url' => ['value' => 'press.chikaima.com', 'type' => 'string'],
-        'site.description' => ['value' => 'Chikaima Press is a flexible website platform for businesses, portfolios, products and personal sites.', 'type' => 'string'],
+        'site.description' => ['value' => 'Press by C is a flexible website platform for businesses, portfolios, products and personal sites.', 'type' => 'string'],
         'site.logo' => ['value' => 'logos/logo.png', 'type' => 'string'],
         'site.theme' => ['value' => 'default', 'type' => 'string'],
         'site.timezone' => ['value' => 'UTC', 'type' => 'string'],
@@ -25,6 +25,11 @@ return [
     ],
 
     'paymentGateways' => [
+        'payments.currency' => ['value' => 'USD', 'type' => 'string'],
+        'payments.stripe.enabled' => ['value' => true, 'type' => 'boolean'],
+        'payments.paystack.enabled' => ['value' => false, 'type' => 'boolean'],
+        'payments.paystack.public_key' => ['value' => '', 'type' => 'string'],
+        'payments.paystack.secret_key' => ['value' => '', 'type' => 'string'],
         'payments.stripe.public_key' => ['value' => 'pk_test_xxx', 'type' => 'string'],
         'payments.stripe.secret_key' => ['value' => 'sk_test_xxx', 'type' => 'string'],
         'payments.stripe.webhook_secret' => ['value' => 'whsec_xxx', 'type' => 'string'],
@@ -45,6 +50,8 @@ return [
         'features.contact_forms' => ['value' => true, 'type' => 'boolean'],
         'features.public_search' => ['value' => true, 'type' => 'boolean'],
         'features.dark_mode' => ['value' => true, 'type' => 'boolean'],
+        'features.analytics' => ['value' => true, 'type' => 'boolean'],
+        'features.member_accounts' => ['value' => true, 'type' => 'boolean'],
     ],
 
     'emailSettings' => [

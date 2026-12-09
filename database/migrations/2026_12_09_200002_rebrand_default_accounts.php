@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Moves the starter accounts created by the 2025 settings migration to the
- * Chikaima Press domain and flags any that still use the well-known default
+ * Press by C domain and flags any that still use the well-known default
  * password. In production, flagged accounts must choose a new password
  * before they can use the application (see RequirePasswordChange).
  */

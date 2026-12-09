@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Renames the product from Chikaima Press to Chikaima Press. Site settings that
+ * Renames the product from SaaS PHP to Chikaima Press. Site settings that
  * still hold the old starter defaults are replaced with the new ones; any
  * value an administrator has changed is left alone.
  */
@@ -15,10 +15,10 @@ return new class extends Migration
      * key => [old default, new default]
      */
     private const DEFAULTS = [
-        'site.name' => ['Chikaima Press', 'Chikaima Press'],
+        'site.name' => ['SaaS PHP', 'Chikaima Press'],
         'site.url' => ['saasphp.com', 'press.chikaima.com'],
         'site.description' => [
-            'Chikaima Press is a powerful SaaS application framework.',
+            'SaaS PHP is a powerful SaaS application framework.',
             'Chikaima Press is a flexible website platform for businesses, portfolios, products and personal sites.',
         ],
     ];

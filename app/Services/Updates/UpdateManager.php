@@ -1,0 +1,452 @@
+<?php
+
+namespace App\Services\Updates;
+
+use App\Models\Setting;
+use App\Models\SystemUpdate;
+use App\Models\User;
+use App\Services\Audit\AuditLogger;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Process\ProcessResult;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\PhpExecutableFinder;
+
+/**
+ * Updates an installation that was cloned with git to a newer GitHub release.
+ *
+ * Only super admins can start an update, only to the latest published
+ * release, and only when every pre-flight check passes (git checkout with no
+ * local changes, composer found, nothing else running). The steps run in a
+ * background `php artisan cms:update` so a slow composer install cannot time
+ * out a web request; the admin page follows the log as it is written.
+ *
+ * While it runs the site shows its maintenance page (super admins can still
+ * get in). If a step fails before the database is migrated, the code goes
+ * back to the commit it started from. Migrations are never rolled back.
+ */
+class UpdateManager
+{
+    public const RELEASE_CACHE = 'cms-update:latest-release';
+
+    public const LOCK = 'cms-update:running';
+
+    private const TAG_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._\-]{0,99}$/';
+
+    private const REPOSITORY_PATTERN = '/^[A-Za-z0-9_.\-]+\/[A-Za-z0-9_.\-]+$/';
+
+    public function __construct(private readonly AuditLogger $audit) {}
+
+    // ---------------------------------------------------------------------
+    // Settings
+    // ---------------------------------------------------------------------
+
+    /**
+     * GitHub "owner/name". The saved setting, else the origin remote.
+     */
+    public function repository(): ?string
+    {
+        $saved = trim((string) Setting::getValue('updates.repository', ''));
+
+        if ($saved !== '') {
+            return preg_match(self::REPOSITORY_PATTERN, $saved) === 1 ? $saved : null;
+        }
+
+        $origin = $this->git(['remote', 'get-url', 'origin']);
+
+        if ($origin === null || preg_match('#github\.com[:/]([A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+?)(?:\.git)?$#', $origin, $m) !== 1) {
+            return null;
+        }
+
+        return $m[1];
+    }
+
+    public function buildsAssets(): bool
+    {
+        return Setting::getBooleanValue('updates.build_assets', true);
+    }
+
+    // ---------------------------------------------------------------------
+    // Versions
+    // ---------------------------------------------------------------------
+
+    /**
+     * The release tag the code is on or after, e.g. "v1.2.0".
+     */
+    public function currentVersion(): ?string
+    {
+        return $this->git(['describe', '--tags', '--abbrev=0']);
+    }
+
+    /**
+     * Like currentVersion() but shows local commits, e.g. "v1.2.0-3-gabc1234".
+     */
+    public function currentBuild(): ?string
+    {
+        return $this->git(['describe', '--tags', '--always']);
+    }
+
+    public function headCommit(): ?string
+    {
+        return $this->git(['rev-parse', 'HEAD']);
+    }
+
+    /**
+     * The latest published (non-draft, non-prerelease) GitHub release.
+     *
+     * @return array{tag: string, name: string, notes: string, url: string, published_at: string|null}|null
+     */
+    public function latestRelease(bool $fresh = false): ?array
+    {
+        if ($fresh) {
+            Cache::forget(self::RELEASE_CACHE);
+        }
+
+        $repository = $this->repository();
+
+        if ($repository === null) {
+            return null;
+        }
+
+        $release = Cache::remember(self::RELEASE_CACHE, now()->addMinutes(30), function () use ($repository) {
+            $request = Http::acceptJson()->timeout(10)->withHeaders(['User-Agent' => 'CPress-Updater', 'X-GitHub-Api-Version' => '2022-11-28']);
+            $token = trim((string) Setting::getValue('updates.token', ''));
+
+            if ($token !== '') {
+                $request = $request->withToken($token);
+            }
+
+            $response = $request->get("https://api.github.com/repos/{$repository}/releases/latest");
+
+            if (! $response->successful() || ! is_string($response->json('tag_name'))) {
+                return false;
+            }
+
+            return [
+                'tag' => (string) $response->json('tag_name'),
+                'name' => (string) ($response->json('name') ?: $response->json('tag_name')),
+                'notes' => (string) $response->json('body'),
+                'url' => (string) $response->json('html_url'),
+                'published_at' => $response->json('published_at'),
+            ];
+        });
+
+        return is_array($release) && preg_match(self::TAG_PATTERN, $release['tag']) === 1 ? $release : null;
+    }
+
+    public function isNewer(string $tag, ?string $current): bool
+    {
+        if ($current === null) {
+            return true;
+        }
+
+        return version_compare(ltrim($tag, 'vV'), ltrim($current, 'vV'), '>');
+    }
+
+    // ---------------------------------------------------------------------
+    // Checks
+    // ---------------------------------------------------------------------
+
+    /**
+     * @return list<array{label: string, ok: bool, detail: string}>
+     */
+    public function preflight(): array
+    {
+        $checks = [];
+        $add = function (string $label, bool $ok, string $detail) use (&$checks): void {
+            $checks[] = ['label' => $label, 'ok' => $ok, 'detail' => $detail];
+        };
+
+        $canRun = function_exists('proc_open');
+        $add('Can run commands', $canRun, $canRun ? 'proc_open is available.' : 'proc_open is disabled in PHP.');
+
+        $isRepo = $canRun && $this->git(['rev-parse', '--is-inside-work-tree']) === 'true';
+        $add('Installed with git', $isRepo, $isRepo ? 'This site is a git checkout.' : 'Updates need a site installed with git clone.');
+
+        $dirty = $isRepo ? $this->git(['status', '--porcelain', '--untracked-files=no']) : null;
+        $clean = $isRepo && $dirty === '';
+        $add('No local code changes', $clean, $clean ? 'Nothing would be overwritten.' : 'Changed files would be overwritten. Commit or undo them first.');
+
+        $repository = $this->repository();
+        $add('Release source', $repository !== null, $repository !== null ? 'github.com/'.$repository : 'Set the GitHub repository below.');
+
+        $composer = $this->composer();
+        $add('Composer', $composer !== null, $composer !== null ? 'Found.' : 'Composer was not found. Set its path below.');
+
+        if ($this->buildsAssets()) {
+            $npm = $this->binary('npm', 'updates.npm_path');
+            $add('Node and npm', $npm !== null, $npm !== null ? 'Found, for building the website assets.' : 'npm was not found. Set its path or turn off asset building.');
+        }
+
+        $writable = is_writable(base_path()) && is_writable(storage_path());
+        $add('Files are writable', $writable, $writable ? 'The web server can write the code folder.' : 'The web server cannot write the code folder.');
+
+        $busy = SystemUpdate::query()->whereIn('status', [SystemUpdate::PENDING, SystemUpdate::RUNNING])->exists();
+        $add('No update running', ! $busy, $busy ? 'Another update is in progress.' : 'Ready.');
+
+        return $checks;
+    }
+
+    // ---------------------------------------------------------------------
+    // Running
+    // ---------------------------------------------------------------------
+
+    /**
+     * Queue an update to the latest release and start it in the background.
+     */
+    public function start(User $actor, string $tag): SystemUpdate
+    {
+        if (! $actor->isSuperAdmin()) {
+            throw new AuthorizationException('Only super admins can update the website.');
+        }
+
+        $release = $this->latestRelease();
+
+        if ($release === null || $release['tag'] !== $tag) {
+            throw ValidationException::withMessages(['tag' => 'You can only update to the latest published release.']);
+        }
+
+        if (! $this->isNewer($tag, $this->currentVersion())) {
+            throw ValidationException::withMessages(['tag' => 'This release is already installed.']);
+        }
+
+        $failed = array_filter($this->preflight(), fn (array $check) => ! $check['ok']);
+
+        if ($failed !== []) {
+            throw ValidationException::withMessages(['tag' => 'Fix the failed checks first: '.implode(', ', array_column($failed, 'label')).'.']);
+        }
+
+        $update = SystemUpdate::query()->create([
+            'from_version' => $this->currentBuild(),
+            'from_commit' => $this->headCommit(),
+            'to_version' => $tag,
+            'status' => SystemUpdate::PENDING,
+            'started_by' => $actor->getKey(),
+        ]);
+
+        $this->audit->record('system.update_started', $actor, $update, ['from' => $update->from_version, 'to' => $tag]);
+
+        $this->launch($update);
+
+        return $update;
+    }
+
+    /**
+     * Start `php artisan cms:update --run=ID` detached from this request.
+     */
+    protected function launch(SystemUpdate $update): void
+    {
+        $php = (new PhpExecutableFinder)->find(false) ?: 'php';
+
+        Process::path(base_path())->run(sprintf(
+            'nohup %s artisan cms:update --run=%d > /dev/null 2>&1 &',
+            escapeshellarg($php),
+            $update->getKey(),
+        ));
+    }
+
+    /**
+     * Do the update. Called by the cms:update command.
+     */
+    public function run(SystemUpdate $update): bool
+    {
+        $lock = Cache::lock(self::LOCK, 3600);
+
+        if (! $lock->get()) {
+            $this->finish($update, SystemUpdate::FAILED, 'Another update holds the lock.');
+
+            return false;
+        }
+
+        $wasDown = Setting::getBooleanValue('features.maintenance_mode', false);
+        $migrated = false;
+
+        try {
+            $update->forceFill(['status' => SystemUpdate::RUNNING, 'started_at' => now()])->save();
+            $update->appendLog('Updating from '.($update->from_version ?? 'unknown').' to '.$update->to_version.'.');
+
+            $this->setMaintenance(true);
+            $update->appendLog('Maintenance mode on. Visitors see the maintenance page.');
+
+            $this->step($update, 'Fetching the release', [$this->gitBinary(), 'fetch', '--tags', '--force', 'origin']);
+            $this->step($update, 'Switching the code', [$this->gitBinary(), '-c', 'advice.detachedHead=false', 'checkout', '--quiet', 'tags/'.$update->to_version]);
+            $this->step($update, 'Installing PHP packages', $this->composerInstall(), 900);
+
+            if ($this->buildsAssets()) {
+                $npm = (string) $this->binary('npm', 'updates.npm_path');
+                $this->step($update, 'Installing JavaScript packages', [$npm, 'ci', '--no-audit', '--no-fund'], 900);
+                $this->step($update, 'Building the website assets', [$npm, 'run', 'build'], 900);
+            }
+
+            $this->step($update, 'Updating the database', $this->artisan('migrate', '--force'), 600);
+            $migrated = true;
+
+            $this->step($update, 'Clearing caches', $this->artisan('optimize:clear'));
+
+            if (app()->isProduction()) {
+                $this->step($update, 'Caching configuration', $this->artisan('optimize'));
+            }
+
+            $this->finish($update, SystemUpdate::SUCCEEDED, 'Done. The website is on '.$update->to_version.'.');
+
+            return true;
+        } catch (\Throwable $e) {
+            $update->appendLog('FAILED: '.$e->getMessage());
+            $this->rollBack($update, $migrated);
+            $this->finish($update, SystemUpdate::FAILED, 'The update did not finish. See the log above.');
+
+            return false;
+        } finally {
+            $this->setMaintenance($wasDown);
+            $lock->release();
+            Cache::forget(self::RELEASE_CACHE);
+        }
+    }
+
+    /**
+     * Put the code back on the commit the update started from. Skipped
+     * once the database is migrated: older code may not fit the new schema.
+     */
+    private function rollBack(SystemUpdate $update, bool $migrated): void
+    {
+        if ($migrated || $update->from_commit === null) {
+            $update->appendLog($migrated
+                ? 'The database was already updated, so the code stays on '.$update->to_version.'. Fix the problem and run the update again.'
+                : 'No starting commit was recorded, so nothing was rolled back.');
+
+            return;
+        }
+
+        $update->appendLog('Going back to the previous code ('.substr($update->from_commit, 0, 12).').');
+
+        try {
+            $this->step($update, 'Restoring the previous code', [$this->gitBinary(), '-c', 'advice.detachedHead=false', 'checkout', '--quiet', $update->from_commit]);
+            $this->step($update, 'Restoring PHP packages', $this->composerInstall(), 900);
+            $this->step($update, 'Clearing caches', $this->artisan('optimize:clear'));
+        } catch (\Throwable $e) {
+            $update->appendLog('Rolling back failed too: '.$e->getMessage().' Restore the site by hand.');
+        }
+    }
+
+    /**
+     * @param  list<string>  $command
+     */
+    private function step(SystemUpdate $update, string $label, array $command, int $timeout = 300): ProcessResult
+    {
+        $update->forceFill(['step' => $label])->save();
+        $update->appendLog('→ '.$label);
+
+        $result = Process::path(base_path())->timeout($timeout)->env(['COMPOSER_NO_INTERACTION' => '1'])->run($command);
+        $output = trim($result->output()."\n".$result->errorOutput());
+
+        if ($output !== '') {
+            $update->appendLog(mb_substr($output, -6000));
+        }
+
+        if (! $result->successful()) {
+            throw new UpdateStepFailed($label.' failed (exit code '.$result->exitCode().').');
+        }
+
+        return $result;
+    }
+
+    private function finish(SystemUpdate $update, string $status, string $message): void
+    {
+        $update->appendLog($message);
+        $update->forceFill(['status' => $status, 'step' => null, 'finished_at' => now()])->save();
+
+        $this->audit->record('system.update_'.$status, $update->starter, $update, ['to' => $update->to_version]);
+    }
+
+    private function setMaintenance(bool $on): void
+    {
+        Setting::query()->updateOrCreate(
+            ['key' => 'features.maintenance_mode'],
+            ['value' => $on ? 'true' : 'false', 'type' => 'boolean', 'group' => 'features'],
+        );
+    }
+
+    // ---------------------------------------------------------------------
+    // Commands
+    // ---------------------------------------------------------------------
+
+    /**
+     * @return list<string>
+     */
+    private function composerInstall(): array
+    {
+        $composer = (string) $this->composer();
+        $command = str_ends_with($composer, '.phar') ? [$this->php(), $composer] : [$composer];
+
+        return [...$command, 'install', '--no-interaction', '--prefer-dist', '--optimize-autoloader', ...(app()->isProduction() ? ['--no-dev'] : [])];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function artisan(string ...$arguments): array
+    {
+        return [$this->php(), 'artisan', ...$arguments];
+    }
+
+    private function php(): string
+    {
+        return (new PhpExecutableFinder)->find(false) ?: 'php';
+    }
+
+    private function composer(): ?string
+    {
+        if (is_file(base_path('composer.phar'))) {
+            return base_path('composer.phar');
+        }
+
+        return $this->binary('composer', 'updates.composer_path');
+    }
+
+    private function binary(string $name, string $setting): ?string
+    {
+        $configured = trim((string) Setting::getValue($setting, ''));
+
+        if ($configured !== '') {
+            return is_file($configured) && is_executable($configured) ? $configured : null;
+        }
+
+        return (new ExecutableFinder)->find($name, null, ['/usr/local/bin', '/usr/bin', '/opt/homebrew/bin']);
+    }
+
+    private function gitBinary(): string
+    {
+        return $this->binary('git', 'updates.git_path') ?? 'git';
+    }
+
+    /**
+     * Run a read-only git command and return its trimmed output.
+     *
+     * @param  list<string>  $arguments
+     */
+    private function git(array $arguments): ?string
+    {
+        if (! function_exists('proc_open')) {
+            return null;
+        }
+
+        try {
+            $result = Process::path(base_path())->timeout(15)->run([$this->gitBinary(), ...$arguments]);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $result->successful() ? trim($result->output()) : null;
+    }
+
+    /**
+     * Clear the cached release so the next check asks GitHub again.
+     */
+    public function forgetRelease(): void
+    {
+        Cache::forget(self::RELEASE_CACHE);
+    }
+}

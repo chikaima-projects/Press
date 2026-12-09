@@ -36,6 +36,7 @@ class AuthServiceProvider extends ServiceProvider
     {
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(CustomerSubscription::class, SubscriptionPolicy::class);
+        Gate::policy(\App\Models\BillingPayment::class, \App\Policies\BillingPaymentPolicy::class);
         Gate::policy(SubscriptionPlan::class, PlanPolicy::class);
         Gate::policy(Page::class, PagePolicy::class);
         Gate::policy(Post::class, PostPolicy::class);

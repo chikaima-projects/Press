@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\Setting;
 use App\Models\User;
+use App\Models\VersionedModel;
+use App\Services\Content\ContentDraftService;
+use App\Services\Content\ContentPublisher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -96,4 +100,23 @@ function postInput(array $overrides = []): array
         'excerpt' => 'A short summary.',
         'blocks' => [['type' => 'rich_text', 'data' => ['content' => richText('Post body')]]],
     ], $overrides);
+}
+
+/**
+ * Create and immediately publish a page or post as an editor.
+ *
+ * @param  class-string<VersionedModel>  $class
+ */
+function publishContent(string $class, array $input, ?User $editor = null): VersionedModel
+{
+    $editor ??= cmsUser('editor');
+    $content = app(ContentDraftService::class)->create($editor, $class, $input);
+    app(ContentPublisher::class)->publish($editor, $content->fresh());
+
+    return $content->fresh();
+}
+
+function setSetting(string $key, string $value): void
+{
+    Setting::updateOrCreate(['key' => $key], ['value' => $value, 'group' => str($key)->before('.')->value(), 'type' => 'string']);
 }

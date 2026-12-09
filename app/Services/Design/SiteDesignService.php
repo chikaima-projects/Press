@@ -7,6 +7,7 @@ use App\Models\SiteDesign;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Content\Exceptions\ContentConflictException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -74,9 +75,27 @@ class SiteDesignService
     {
         try {
             return app(ThemeCss::class)->render($this->forRequest()['theme']);
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             return '';
         }
+    }
+
+    /**
+     * The custom CSS for the website (as this request shows it, so previews
+     * include draft CSS) or for the admin panel (always the published CSS).
+     */
+    public function customCss(string $area): string
+    {
+        try {
+            $design = $area === 'admin' ? $this->published() : $this->forRequest();
+        } catch (QueryException) {
+            return '';
+        }
+
+        $css = $design['custom_css'][$area] ?? null;
+
+        // Stored CSS was checked when saved; check again so nothing unsafe is ever printed.
+        return is_string($css) && CustomCss::error($css) === null ? $css : '';
     }
 
     /**
@@ -106,6 +125,14 @@ class SiteDesignService
      */
     public function saveDraft(User $actor, array $input, int $lockVersion, string $changeType = 'edited', ?DesignVersion $restoredFrom = null): SiteDesign
     {
+        // Only super admins change the admin panel's CSS; anyone else keeps what is there.
+        if (! $actor->isSuperAdmin()) {
+            $input['custom_css'] = [
+                ...(is_array($input['custom_css'] ?? null) ? $input['custom_css'] : []),
+                'admin' => $this->draft()['custom_css']['admin'] ?? null,
+            ];
+        }
+
         $data = DesignDocument::validate($input);
 
         $state = DB::transaction(function () use ($actor, $data, $lockVersion, $changeType, $restoredFrom): SiteDesign {

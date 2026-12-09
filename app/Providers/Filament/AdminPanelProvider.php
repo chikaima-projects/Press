@@ -86,6 +86,8 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups(['Website', 'Billing', __('message.system_group')])
             ->breadcrumbs(false)
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.sidebar-accordion'))
+            // Custom CSS from Design > Custom CSS, after the theme so it wins. Add ?safe-css to any admin address to skip it.
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => request()->has('safe-css') ? '' : view('filament.custom-css', ['css' => app(SiteDesignService::class)->customCss('admin')]))
             ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_BEFORE, fn (array $scopes = []) => view('filament.page-eyebrow', ['scopes' => $scopes]))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')

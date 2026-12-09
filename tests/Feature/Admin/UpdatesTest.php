@@ -295,3 +295,13 @@ test('a blocked update names the changed files', function () {
     expect($check['ok'])->toBeFalse()
         ->and($check['detail'])->toBe('3 changed files (app/Models/User.php, routes/web.php, +1). Commit or undo them first.');
 });
+
+test('files added to the code outside any release block an update', function () {
+    fakeCommands(['ls-files --others' => [0, "public/shell.php\napp/Backdoor.php\nroutes/extra.php"]]);
+
+    $check = collect(app(UpdateManager::class)->preflight())->firstWhere('label', 'No unknown files');
+
+    expect($check['ok'])->toBeFalse()
+        ->and($check['detail'])->toStartWith('3 files not in any release (public/shell.php, app/Backdoor.php, +1).')
+        ->and(fn () => app(UpdateManager::class)->start($this->admin, 'v2.0.0'))->toThrow(ValidationException::class, 'No unknown files');
+});

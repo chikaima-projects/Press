@@ -3,6 +3,7 @@
 namespace App\Services\Design;
 
 use App\Blocks\Concerns\HasButtons;
+use App\Support\SafeUrl;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -10,7 +11,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The shape of a website design: theme, header, footer and menus. validate()
+ * The shape of a website design: theme, header, footer, menus and custom
+ * CSS. validate()
  * is the only way data gets into a design version; it fills in defaults,
  * drops unknown keys and rejects anything outside the allowed options.
  */
@@ -77,6 +79,8 @@ final class DesignDocument
                 'legal_menu' => null,
                 'show_powered_by' => true,
             ],
+            // Extra CSS printed after everything else, so it can override any style.
+            'custom_css' => ['website' => null, 'admin' => null],
             'menus' => [
                 ['id' => $menuId, 'name' => 'Main menu', 'items' => [
                     ['id' => '00000000-0000-4000-8000-000000000002', 'type' => 'blog', 'label' => 'Blog', 'target' => null, 'url' => null, 'anchor' => null, 'new_tab' => false, 'children' => []],
@@ -143,6 +147,14 @@ final class DesignDocument
             if ($data['header']['announcement']['enabled'] && blank($data['header']['announcement']['text'])) {
                 $validator->errors()->add('header.announcement.text', 'Enter the announcement text.');
             }
+
+            foreach (['website', 'admin'] as $area) {
+                $value = $data['custom_css'][$area];
+
+                if (is_string($value) && ($error = CustomCss::error($value)) !== null) {
+                    $validator->errors()->add("custom_css.{$area}", $error);
+                }
+            }
         });
 
         $validator->validate();
@@ -184,6 +196,7 @@ final class DesignDocument
             'header' => array_replace($defaults['header'], self::arrayAt($input, 'header')),
             'footer' => array_replace($defaults['footer'], self::arrayAt($input, 'footer')),
             'menus' => array_key_exists('menus', $input) && is_array($input['menus']) ? array_values($input['menus']) : $defaults['menus'],
+            'custom_css' => array_replace($defaults['custom_css'], self::arrayAt($input, 'custom_css')),
         ];
 
         foreach (['announcement', 'primary_cta', 'secondary_cta'] as $key) {
@@ -247,6 +260,8 @@ final class DesignDocument
         $url = ['nullable', 'string', 'max:2048', HasButtons::safeUrlRule()];
         $rules = [
             'theme.preset' => ['required', 'string', 'max:80'],
+            'custom_css.website' => ['nullable', 'string', 'max:'.CustomCss::MAX_LENGTH],
+            'custom_css.admin' => ['nullable', 'string', 'max:'.CustomCss::MAX_LENGTH],
             'header.layout' => ['required', Rule::in(array_keys(self::HEADER_LAYOUTS))],
             'header.menu' => ['nullable', 'string'],
             'header.sticky' => ['boolean'],
@@ -321,7 +336,7 @@ final class DesignDocument
             $errors->add("{$path}.target", 'Choose where this link goes.');
         }
 
-        if ($item['type'] === 'url' && (! is_string($item['url']) || mb_strlen($item['url']) > 2048 || ! \App\Support\SafeUrl::isSafe($item['url']))) {
+        if ($item['type'] === 'url' && (! is_string($item['url']) || mb_strlen($item['url']) > 2048 || ! SafeUrl::isSafe($item['url']))) {
             $errors->add("{$path}.url", 'Enter a safe http(s), mailto:, tel:, relative or #anchor link.');
         }
 
@@ -377,6 +392,10 @@ final class DesignDocument
                 'name' => $menu['name'] ?? null,
                 'items' => $menu['items'],
             ], $data['menus']),
+            'custom_css' => [
+                'website' => is_string($data['custom_css']['website']) ? $data['custom_css']['website'] : null,
+                'admin' => is_string($data['custom_css']['admin']) ? $data['custom_css']['admin'] : null,
+            ],
         ];
     }
 

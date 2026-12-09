@@ -25,6 +25,10 @@
             {{-- Website theme tokens (validated; see App\Services\Design\ThemeCss). --}}
             <style id="site-theme">{!! $themeCss !!}</style>
         @endif
+        @if (! empty($customCss))
+            {{-- Custom CSS from Design > Custom CSS; last, so it overrides everything (checked by App\Services\Design\CustomCss). --}}
+            <style id="site-custom-css">{!! $customCss !!}</style>
+        @endif
     </head>
     <body class="font-sans antialiased">
         @inertia

@@ -5,6 +5,7 @@ use App\Http\Middleware\ApplyDesignPreview;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureMemberArea;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RedirectMissingPages;
 use App\Http\Middleware\RequirePasswordChange;
 use App\Http\Middleware\TrackPageView;
 use Illuminate\Foundation\Application;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
             RequirePasswordChange::class,
             TrackPageView::class,
+            RedirectMissingPages::class,
         ]);
 
         $middleware->alias([

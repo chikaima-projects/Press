@@ -88,7 +88,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // The published website theme styles every page (website, sign-in
         // pages and member area); public pages also get its header and footer.
-        View::composer('app', fn ($view) => $view->with('themeCss', app(SiteDesignService::class)->css()));
+        View::composer('app', fn ($view) => $view->with([
+            'themeCss' => app(SiteDesignService::class)->css(),
+            'customCss' => app(SiteDesignService::class)->customCss('website'),
+        ]));
 
         Inertia::share('design', function () {
             $request = request();

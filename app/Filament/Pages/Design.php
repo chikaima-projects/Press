@@ -11,6 +11,7 @@ use App\Models\SiteDesign;
 use App\Models\User;
 use App\Services\Content\Exceptions\ContentConflictException;
 use App\Services\Design\Contrast;
+use App\Services\Design\CustomCss;
 use App\Services\Design\DesignDocument;
 use App\Services\Design\DesignPreview;
 use App\Services\Design\SiteDesignService;
@@ -18,6 +19,8 @@ use App\Services\Design\ThemeOptions;
 use App\Services\Design\ThemePresetLibrary;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\CodeEditor;
+use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -110,6 +113,7 @@ class Design extends Page implements HasForms
                         Tab::make('Header')->icon('heroicon-o-bars-3')->schema($this->headerTab()),
                         Tab::make('Footer')->icon('heroicon-o-bars-3-bottom-left')->schema($this->footerTab()),
                         Tab::make('Menus')->icon('heroicon-o-queue-list')->schema($this->menusTab()),
+                        Tab::make('Custom CSS')->icon('heroicon-o-code-bracket')->schema($this->customCssTab()),
                     ]),
             ]);
     }
@@ -488,6 +492,39 @@ class Design extends Page implements HasForms
                         ->addActionLabel('Add social link')
                         ->reorderable()
                         ->itemLabel(fn (array $state) => DesignDocument::SOCIAL_NETWORKS[$state['network'] ?? ''] ?? null),
+                ]),
+        ];
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private function customCssTab(): array
+    {
+        $editor = fn (string $area): CodeEditor => CodeEditor::make("custom_css.{$area}")
+            ->hiddenLabel()
+            ->language(Language::Css)
+            ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && ($error = CustomCss::error($value)) !== null) {
+                    $fail($error);
+                }
+            });
+
+        return [
+            Section::make('Website')
+                ->icon('heroicon-o-globe-alt')
+                ->description('Loads last on every visitor page. Preview, then publish.')
+                ->collapsible()
+                ->schema([$editor('website')->helperText('Kept with the design, so updates never replace it. Not allowed: "<", @import, javascript: and expression().')]),
+            Section::make('Admin panel')
+                ->icon('heroicon-o-squares-2x2')
+                ->description(fn () => $this->actor()->isSuperAdmin() ? 'Loads last in the admin once published.' : 'Only super admins can change this.')
+                ->collapsible()
+                ->collapsed()
+                ->schema([
+                    $editor('admin')
+                        ->disabled(fn () => ! $this->actor()->isSuperAdmin())
+                        ->helperText('If it ever hides the admin, add ?safe-css to any admin address to load the admin without it.'),
                 ]),
         ];
     }

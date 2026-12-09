@@ -3,19 +3,23 @@
 namespace App\Providers;
 
 use App\Models\AuditEvent;
+use App\Models\BillingPayment;
 use App\Models\Category;
 use App\Models\CustomerSubscription;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Post;
+use App\Models\Redirect;
 use App\Models\SubscriptionPlan;
 use App\Models\Tag;
 use App\Models\User;
 use App\Policies\AuditEventPolicy;
+use App\Policies\BillingPaymentPolicy;
 use App\Policies\MediaPolicy;
 use App\Policies\PagePolicy;
 use App\Policies\PlanPolicy;
 use App\Policies\PostPolicy;
+use App\Policies\RedirectPolicy;
 use App\Policies\SubscriptionPolicy;
 use App\Policies\TaxonomyPolicy;
 use App\Policies\UserPolicy;
@@ -36,7 +40,7 @@ class AuthServiceProvider extends ServiceProvider
     {
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(CustomerSubscription::class, SubscriptionPolicy::class);
-        Gate::policy(\App\Models\BillingPayment::class, \App\Policies\BillingPaymentPolicy::class);
+        Gate::policy(BillingPayment::class, BillingPaymentPolicy::class);
         Gate::policy(SubscriptionPlan::class, PlanPolicy::class);
         Gate::policy(Page::class, PagePolicy::class);
         Gate::policy(Post::class, PostPolicy::class);
@@ -44,6 +48,7 @@ class AuthServiceProvider extends ServiceProvider
         Gate::policy(Category::class, TaxonomyPolicy::class);
         Gate::policy(Tag::class, TaxonomyPolicy::class);
         Gate::policy(AuditEvent::class, AuditEventPolicy::class);
+        Gate::policy(Redirect::class, RedirectPolicy::class);
 
         Gate::before(function ($user, string $ability) {
             if (! config('filament-shield.super_admin.enabled')) {

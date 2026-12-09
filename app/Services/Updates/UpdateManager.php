@@ -197,6 +197,12 @@ class UpdateManager
         $clean = $isRepo && $dirty === '';
         $add('No local code changes', $clean, $clean ? 'Nothing would be overwritten.' : $this->changedFilesDetail((string) $dirty));
 
+        // Files git does not know about, outside .gitignore (uploads, vendor
+        // and the like are ignored). Someone may have placed them on the server.
+        $unknown = $isRepo ? $this->git(['ls-files', '--others', '--exclude-standard']) : null;
+        $noUnknown = $isRepo && $unknown === '';
+        $add('No unknown files', $noUnknown, $noUnknown ? 'Every code file comes from a release.' : $this->unknownFilesDetail((string) $unknown));
+
         $repository = $this->repository();
         $add('Release source', $repository !== null, $repository !== null ? 'github.com/'.$repository : 'Set the GitHub repository below.');
 
@@ -532,6 +538,30 @@ class UpdateManager
 
         return sprintf(
             '%d changed %s (%s%s). Commit or undo them first.',
+            count($files),
+            count($files) === 1 ? 'file' : 'files',
+            implode(', ', $shown),
+            $more > 0 ? ", +{$more}" : '',
+        );
+    }
+
+    /**
+     * "2 files not in any release (public/x.php, +1). Remove them, or add
+     * them to .gitignore if they belong to this site." from `git ls-files`.
+     */
+    private function unknownFilesDetail(string $listing): string
+    {
+        $files = array_values(array_filter(array_map('trim', preg_split('/\R/', trim($listing)) ?: [])));
+
+        if ($files === []) {
+            return 'Could not list the files.';
+        }
+
+        $shown = array_slice($files, 0, 2);
+        $more = count($files) - count($shown);
+
+        return sprintf(
+            '%d %s not in any release (%s%s). Remove them, or add them to .gitignore if they belong to this site.',
             count($files),
             count($files) === 1 ? 'file' : 'files',
             implode(', ', $shown),

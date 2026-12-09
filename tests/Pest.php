@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +45,55 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * A user holding one of the CMS roles created by the roles migration
+ * ("administrator", "editor", "author") or the super admin role ("admin").
+ */
+function cmsUser(string $role): User
 {
-    // ..
+    $user = User::factory()->create();
+    $user->syncRoles([$role]);
+
+    return $user->fresh();
+}
+
+/**
+ * Minimal rich text document containing one paragraph.
+ *
+ * @return array<string, mixed>
+ */
+function richText(string $text): array
+{
+    return [
+        'type' => 'doc',
+        'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]],
+    ];
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function pageInput(array $overrides = []): array
+{
+    return array_replace([
+        'title' => 'About us',
+        'slug' => 'about-us',
+        'blocks' => [
+            ['type' => 'hero', 'data' => ['heading' => 'Welcome']],
+            ['type' => 'rich_text', 'data' => ['content' => richText('Hello world')]],
+        ],
+    ], $overrides);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function postInput(array $overrides = []): array
+{
+    return array_replace([
+        'title' => 'First post',
+        'slug' => 'first-post',
+        'excerpt' => 'A short summary.',
+        'blocks' => [['type' => 'rich_text', 'data' => ['content' => richText('Post body')]]],
+    ], $overrides);
 }

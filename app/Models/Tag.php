@@ -21,6 +21,8 @@ class Tag extends Model
 
     /**
      * Posts whose *published* version carries this tag.
+     *
+     * @return BelongsToMany<Post, $this>
      */
     public function posts(): BelongsToMany
     {

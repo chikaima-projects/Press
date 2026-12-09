@@ -21,6 +21,8 @@ class Category extends Model
 
     /**
      * Posts whose *published* version is in this category.
+     *
+     * @return BelongsToMany<Post, $this>
      */
     public function posts(): BelongsToMany
     {

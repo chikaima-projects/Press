@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Media\PrivateMediaController;
 use App\Http\Middleware\EnsureUserIsVerified;
 use App\Http\Middleware\MaintenanceModeEnabled;
 use App\Http\Middleware\PreventAdminAccessToUserArea;
@@ -13,6 +14,10 @@ use STS\FilamentImpersonate\Facades\Impersonation;
 Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
+
+Route::get('media/private/{media}', PrivateMediaController::class)
+    ->middleware('signed')
+    ->name('media.private');
 
 Route::middleware(['auth'])->group(function () {
     // Dashboard (requires extra checks)

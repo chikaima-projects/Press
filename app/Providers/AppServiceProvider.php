@@ -2,14 +2,19 @@
 
 namespace App\Providers;
 
+use App\Blocks\BlockRegistry;
+use App\Blocks\Types\HeroBlock;
+use App\Blocks\Types\ImageBlock;
+use App\Blocks\Types\RichTextBlock;
+use App\Blocks\Types\SectionBlock;
+use App\Models\Page;
+use App\Models\Post;
 use App\Models\Setting;
 use App\Support\ImpersonationSession;
-use Illuminate\Support\Facades\Event;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
-use SocialiteProviders\Manager\SocialiteWasCalled;
-use SocialiteProviders\Microsoft\Provider;
 use Throwable;
 
 /**
@@ -22,7 +27,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(BlockRegistry::class, function ($app) {
+            $registry = new BlockRegistry;
+
+            foreach ([HeroBlock::class, RichTextBlock::class, ImageBlock::class, SectionBlock::class] as $type) {
+                $registry->register($app->make($type));
+            }
+
+            return $registry;
+        });
     }
 
     /**
@@ -30,14 +43,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // SocialiteProviders for Microsoft and Yahoo
-        Event::listen(function (SocialiteWasCalled $event) {
-            $event->extendSocialite('microsoft', Provider::class);
-        });
-
-        Event::listen(function (SocialiteWasCalled $event) {
-            $event->extendSocialite('yahoo', \SocialiteProviders\Yahoo\Provider::class);
-        });
+        // Stable type names for polymorphic columns (content versions, audit log).
+        Relation::morphMap([
+            Page::contentType() => Page::class,
+            Post::contentType() => Post::class,
+        ]);
 
         // Guard Setting access until table exists
         if (! $this->settingsTableExists()) {
@@ -50,14 +60,6 @@ class AppServiceProvider extends ServiceProvider
             'maintenanceModeEnabled' => fn () => Setting::getBooleanValue('features.maintenance_mode', false),
             'isImpersonating' => fn () => ImpersonationSession::isImpersonating(),
             'impersonator' => fn () => ImpersonationSession::impersonator()?->only(['id', 'name', 'email']),
-
-            'social_ids' => fn () => [
-                'google_id' => Setting::getValue('social.google.client_id', ''),
-                'microsoft_id' => Setting::getValue('social.microsoft.client_id', ''),
-                'yahoo_id' => Setting::getValue('social.yahoo.client_id', ''),
-                'github_id' => Setting::getValue('social.github.client_id', ''),
-                'twitter_id' => Setting::getValue('social.twitter.client_id', ''),
-            ],
         ]);
     }
 

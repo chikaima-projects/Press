@@ -21,8 +21,23 @@ export interface NavItem {
     isActive?: boolean;
 }
 
+export type SocialProvider = 'google' | 'github';
+
+export interface Features {
+    registration: boolean;
+    magic_link: boolean;
+    social_providers: SocialProvider[];
+    billing: boolean;
+    blog: boolean;
+    newsletter: boolean;
+    contact_forms: boolean;
+    public_search: boolean;
+    dark_mode: boolean;
+}
+
 export interface SharedData {
     name: string;
+    features: Features;
     quote: { message: string; author: string };
     auth: Auth;
     modules: {

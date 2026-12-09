@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Features;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -48,9 +49,10 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'features' => fn () => Features::forFrontend(),
             'modules' => [
                 'billing' => [
-                    'enabled' => (bool) config('billing.enabled'),
+                    'enabled' => Features::billing(),
                     'navigation' => [
                         'enabled' => (bool) config('billing.navigation.enabled'),
                         'show_pricing' => (bool) config('billing.navigation.show_pricing'),

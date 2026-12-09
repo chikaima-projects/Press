@@ -4,21 +4,23 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\MagicLinkController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
-use App\Http\Controllers\Auth\VerifyPhoneController;
+use App\Support\Features;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
-    // Social login
-    collect(['google', 'microsoft', 'yahoo', 'github', 'twitter'])
+    // Social login (each provider returns 404 unless enabled and configured)
+    collect(Features::SOCIAL_PROVIDERS)
         ->each(fn ($provider) => [
-            Route::get("login/{$provider}", [AuthenticatedSessionController::class, 'redirectTo'.ucfirst($provider)])
+            Route::get("login/{$provider}", [AuthenticatedSessionController::class, 'redirectToProvider'])
+                ->defaults('provider', $provider)
                 ->name("{$provider}.login"),
-            Route::get("auth/{$provider}/callback", [AuthenticatedSessionController::class, 'handle'.ucfirst($provider).'Callback']),
+            Route::get("auth/{$provider}/callback", [AuthenticatedSessionController::class, 'handleProviderCallback'])
+                ->defaults('provider', $provider),
         ]);
 
     // Magic link
-    Route::prefix('magic')->name('magic.')->group(function () {
+    Route::prefix('magic')->name('magic.')->middleware('feature:magic_link')->group(function () {
         Route::get('/login', fn () => Inertia::render('auth/magic-login'))->name('login');
         Route::post('/send', [MagicLinkController::class, 'send'])->name('send');
         Route::get('/verify', [MagicLinkController::class, 'verify'])->name('verify');
@@ -34,9 +36,4 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [NewPasswordController::class,   'store'])
         ->middleware('throttle:5,1')
         ->name('password.update');
-});
-
-Route::middleware('auth')->prefix('phone')->name('phone.')->group(function () {
-    Route::post('send', [VerifyPhoneController::class, 'send'])->name('send');
-    Route::post('verify', [VerifyPhoneController::class, 'verify'])->name('verify');
 });

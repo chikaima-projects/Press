@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,8 +19,12 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
+        $middleware->alias([
+            'feature' => EnsureFeatureEnabled::class,
+        ]);
+
         $middleware->preventRequestForgery(except: [
-            'billing/webhooks/stripe',
+            'webhooks/stripe',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

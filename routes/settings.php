@@ -26,7 +26,9 @@ Route::prefix('settings')->name('settings.')->middleware([
     Route::get('password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
 
-    Route::get('appearance', fn () => Inertia::render('settings/appearance'))->name('appearance');
+    Route::get('appearance', fn () => Inertia::render('settings/appearance'))
+        ->middleware('feature:dark_mode')
+        ->name('appearance');
 
     Route::get('security', [TwoFactorController::class, 'edit'])->name('security.edit');
     Route::put('security', [TwoFactorController::class, 'update'])->name('security.update');

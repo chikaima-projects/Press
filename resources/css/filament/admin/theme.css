@@ -53,7 +53,6 @@
 
 .fi-sidebar-item-btn {
     @apply gap-x-2.5 rounded-lg px-2.5 py-1.5 transition-colors;
-
 }
 
 .fi-sidebar-item-label {
@@ -189,4 +188,390 @@
 .dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
     color: var(--color-slate-950);
     background-color: var(--chip-dark);
+}
+
+/*
+  One palette for the coloured accents below (tabs, section icons): the nth
+  tab or section takes the nth colour, so related screens line up.
+*/
+.fi-tabs-item:nth-child(8n + 1),
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col:nth-child(8n + 1) {
+    --chip: var(--color-violet-600);
+    --chip-dark: var(--color-violet-300);
+}
+
+.fi-tabs-item:nth-child(8n + 2),
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col:nth-child(8n + 2) {
+    --chip: var(--color-blue-600);
+    --chip-dark: var(--color-blue-300);
+}
+
+.fi-tabs-item:nth-child(8n + 3),
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col:nth-child(8n + 3) {
+    --chip: var(--color-emerald-600);
+    --chip-dark: var(--color-emerald-300);
+}
+
+.fi-tabs-item:nth-child(8n + 4),
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col:nth-child(8n + 4) {
+    --chip: var(--color-amber-600);
+    --chip-dark: var(--color-amber-300);
+}
+
+.fi-tabs-item:nth-child(8n + 5),
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col:nth-child(8n + 5) {
+    --chip: var(--color-rose-600);
+    --chip-dark: var(--color-rose-300);
+}
+
+.fi-tabs-item:nth-child(8n + 6),
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col:nth-child(8n + 6) {
+    --chip: var(--color-cyan-600);
+    --chip-dark: var(--color-cyan-300);
+}
+
+.fi-tabs-item:nth-child(8n + 7),
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col:nth-child(8n + 7) {
+    --chip: var(--color-fuchsia-600);
+    --chip-dark: var(--color-fuchsia-300);
+}
+
+.fi-tabs-item:nth-child(8n),
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col:nth-child(8n) {
+    --chip: var(--color-orange-600);
+    --chip-dark: var(--color-orange-300);
+}
+
+/* Tabs: a compact pill bar with coloured icons; the open tab is tinted. */
+.fi-tabs {
+    @apply gap-x-1 p-1.5;
+}
+
+.fi-tabs.fi-contained {
+    @apply rounded-xl;
+}
+
+.fi-sc-tabs.fi-contained {
+    @apply rounded-xl shadow-none ring-slate-200 dark:ring-white/10;
+
+    & > .fi-tabs {
+        @apply rounded-none border-b border-slate-100 bg-slate-50/60 shadow-none ring-0 dark:border-white/5 dark:bg-white/[0.02];
+    }
+
+    & > .fi-sc-tabs-tab {
+        @apply px-5 pt-3 pb-1;
+    }
+}
+
+.fi-tabs-item {
+    @apply rounded-lg px-3 py-1.5 transition-colors;
+
+    & > .fi-icon {
+        color: var(--chip, var(--color-slate-500));
+    }
+
+    & > .fi-tabs-item-label {
+        @apply text-[0.8125rem] text-slate-600 dark:text-slate-300;
+    }
+
+    &:hover {
+        background-color: color-mix(in oklab, var(--chip, var(--color-slate-500)) 8%, transparent);
+    }
+
+    &.fi-active {
+        @apply bg-white shadow-sm dark:bg-white/10;
+        box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), inset 0 0 0 1px color-mix(in oklab, var(--chip, var(--color-slate-500)) 30%, transparent);
+
+        & > .fi-tabs-item-label {
+            @apply font-semibold;
+            color: var(--chip, var(--color-slate-900));
+        }
+    }
+}
+
+.dark .fi-tabs-item {
+    & > .fi-icon {
+        color: var(--chip-dark, var(--color-slate-400));
+    }
+
+    &.fi-active > .fi-tabs-item-label {
+        color: var(--chip-dark, var(--color-white));
+    }
+}
+
+/* Section icons sit on a small tinted chip in the section's colour. */
+.fi-section-header > .fi-icon {
+    @apply box-content size-4 shrink-0 rounded-lg p-1.5;
+    color: var(--chip, var(--color-violet-600));
+    background-color: color-mix(in oklab, var(--chip, var(--color-violet-600)) 12%, transparent);
+}
+
+.dark .fi-section-header > .fi-icon {
+    color: var(--chip-dark, var(--color-violet-300));
+    background-color: color-mix(in oklab, var(--chip-dark, var(--color-violet-300)) 14%, transparent);
+}
+
+.fi-section-header {
+    @apply gap-x-3 py-3;
+}
+
+.fi-section-header-heading {
+    @apply text-sm;
+}
+
+.fi-section-header-description {
+    @apply text-xs leading-5;
+}
+
+/*
+  Sections inside a tab are rows of one list rather than separate cards:
+  divided by hairlines, no extra gaps, the open one tinted in its colour.
+*/
+.fi-sc-tabs-tab > .fi-sc {
+    @apply gap-y-0;
+}
+
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col {
+    @apply border-b border-slate-100 last:border-b-0 dark:border-white/5;
+}
+
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col > .fi-sc-component > .fi-sc-section > .fi-section {
+    @apply rounded-none bg-transparent shadow-none ring-0 dark:bg-transparent;
+
+    & > .fi-section-header {
+        @apply -mx-2 rounded-lg px-2 py-3;
+    }
+
+    &.fi-collapsible > .fi-section-header {
+        @apply cursor-pointer;
+
+        &:hover {
+            background-color: color-mix(in oklab, var(--chip) 6%, transparent);
+        }
+    }
+
+    &.fi-collapsible:not(.fi-collapsed) > .fi-section-header .fi-section-header-heading {
+        color: var(--chip);
+    }
+
+    & > .fi-section-content-ctn {
+        @apply border-t-0;
+
+        & > .fi-section-content {
+            @apply px-0 pt-1 pb-5;
+        }
+    }
+}
+
+.dark .fi-sc-tabs-tab > .fi-sc > .fi-grid-col > .fi-sc-component > .fi-sc-section > .fi-section.fi-collapsible:not(.fi-collapsed) > .fi-section-header .fi-section-header-heading {
+    color: var(--chip-dark);
+}
+
+/*
+  Page banner: one compact row. An icon chip beside a meta line (group,
+  parent screen, record count) and the heading; actions on the right.
+  The meta line replaces breadcrumbs (resources/views/filament/page-eyebrow.blade.php).
+*/
+.fi-page-header-main-ctn {
+    @apply gap-y-5 py-6;
+}
+
+.fi-page-header-main-ctn > .fi-header {
+    @apply items-center gap-4 rounded-xl bg-white px-5 py-4 ring-1 ring-slate-200 sm:flex-row sm:items-center dark:bg-slate-900 dark:ring-white/10;
+    background-image: linear-gradient(100deg, color-mix(in oklab, var(--color-primary-500) 9%, transparent), transparent 45%);
+
+    & > div:first-child:has(> .cp-page-icon) {
+        @apply grid grid-cols-[auto_1fr] items-center gap-x-3.5;
+
+        & > .cp-page-icon {
+            @apply row-span-2;
+        }
+
+        & > :not(.cp-page-icon) {
+            @apply col-start-2;
+        }
+    }
+
+    & .fi-header-heading {
+        @apply text-xl leading-7 sm:text-2xl sm:leading-8;
+    }
+
+    & .fi-header-subheading {
+        @apply mt-0.5 text-sm;
+    }
+}
+
+.cp-page-icon {
+    @apply inline-flex size-11 items-center justify-center rounded-xl bg-primary-600 text-white shadow-sm shadow-primary-600/30 dark:bg-primary-500;
+
+    & > .fi-icon,
+    & > svg {
+        @apply size-5;
+    }
+}
+
+.cp-page-meta {
+    @apply flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-4 font-medium text-slate-500 dark:text-slate-400;
+
+    & a {
+        @apply hover:text-primary-600 hover:underline dark:hover:text-primary-400;
+    }
+}
+
+.cp-page-meta-sep {
+    @apply text-slate-300 dark:text-slate-600;
+}
+
+.cp-page-meta-count {
+    @apply ms-1 rounded-full bg-primary-50 px-1.5 py-px text-[0.6875rem] font-semibold text-primary-700 ring-1 ring-primary-600/15 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-400/20;
+}
+
+/*
+  Dialogs: a gradient strip and tinted header, a soft footer, a blurred
+  backdrop, so they read as part of Press by C rather than a stock modal.
+*/
+.fi-modal-close-overlay {
+    @apply bg-slate-950/40 backdrop-blur-sm;
+}
+
+.fi-modal-window {
+    @apply overflow-hidden rounded-2xl ring-slate-200 shadow-2xl shadow-slate-900/15 dark:ring-white/10;
+}
+
+.fi-modal-window {
+    @apply relative;
+
+    &::before {
+        @apply pointer-events-none absolute inset-x-0 top-0 z-20 h-1 content-[''];
+        background-image: linear-gradient(90deg, var(--color-primary-600), var(--color-blue-500), var(--color-emerald-500));
+    }
+}
+
+.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window {
+    @apply rounded-none;
+}
+
+/* Form dialogs carry an icon chip beside the title; the body keeps full width. */
+.fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window-has-icon:not(.fi-align-center) {
+    & .fi-modal-content,
+    & .fi-modal-footer:not(.fi-align-center) {
+        @apply ps-6 pe-6;
+    }
+}
+
+.fi-modal-window:not(.fi-align-center) .fi-modal-header {
+    @apply items-center;
+}
+
+.fi-modal-icon-bg {
+    @apply rounded-xl;
+}
+
+.fi-modal-header {
+    @apply border-b border-slate-100 pb-4 dark:border-white/5;
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-primary-500) 7%, transparent), transparent);
+}
+
+.fi-modal-heading {
+    @apply text-lg font-bold tracking-tight text-slate-900 dark:text-white;
+}
+
+.fi-modal-content {
+    @apply pt-5;
+}
+
+.fi-modal-footer {
+    @apply mt-2 border-t border-slate-100 bg-slate-50/80 py-4 dark:border-white/5 dark:bg-white/[0.03];
+}
+
+.fi-modal-window:not(.fi-modal-window-has-footer) .fi-modal-content {
+    @apply pb-6;
+}
+
+/* Tighter forms: less space between fields inside sections. */
+.fi-section-content > .fi-sc.fi-sc-has-gap {
+    @apply gap-4;
+}
+
+/* Settings rows: fields line up with the row title, not the icon. */
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col > .fi-sc-component > .fi-sc-section > .fi-section:has(> .fi-section-header > .fi-icon) > .fi-section-content-ctn > .fi-section-content {
+    @apply sm:ps-10;
+}
+
+/* Compact tables: shorter rows, small uppercase column headings. */
+.fi-ta-ctn {
+    & .fi-ta-header-cell {
+        @apply py-2.5 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400;
+    }
+
+    & .fi-ta-text:not(.fi-inline),
+    & .fi-ta-icon:not(.fi-inline) {
+        @apply py-2.5 sm:py-2.5;
+    }
+
+    & .fi-ta-cell:has(.fi-ta-actions),
+    & .fi-ta-cell:has(.fi-ta-record-checkbox),
+    & .fi-ta-table > tbody > tr > .fi-ta-selection-cell {
+        @apply py-2 sm:py-2;
+    }
+
+    & .fi-ta-header-toolbar {
+        @apply py-2.5;
+    }
+
+    & .fi-ta-table > thead > tr {
+        @apply bg-slate-50/80 dark:bg-white/[0.03];
+    }
+
+    & .fi-ta-row {
+        @apply transition-colors hover:bg-primary-50/40 dark:hover:bg-primary-500/5;
+    }
+}
+
+.fi-pagination {
+    @apply py-2.5;
+}
+
+/*
+  Switches in settings are tiles: the switch and its label on top, the help
+  text below, tinted in the row's colour while switched on.
+*/
+.fi-sc-tabs-tab .fi-section-content .fi-sc-component:has(> .fi-fo-field .fi-fo-toggle) {
+    @apply h-full;
+}
+
+.fi-sc-tabs-tab .fi-section-content .fi-fo-field:has(.fi-fo-toggle) {
+    @apply h-full content-start gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-3 transition-colors dark:border-white/10 dark:bg-white/[0.02];
+
+    & .fi-fo-field-label-content {
+        @apply font-semibold text-slate-800 dark:text-slate-100;
+    }
+
+    & .fi-fo-field-content-col .fi-sc-text {
+        @apply text-xs leading-5 text-slate-500 sm:ps-14 dark:text-slate-400;
+    }
+
+    &:has(.fi-fo-toggle.fi-toggle-on) {
+        border-color: color-mix(in oklab, var(--chip, var(--color-primary-600)) 35%, transparent);
+        background-color: color-mix(in oklab, var(--chip, var(--color-primary-600)) 5%, transparent);
+    }
+}
+
+.fi-sc-tabs-tab .fi-section-content > .fi-sc.fi-sc-has-gap:has(> .fi-grid-col > .fi-sc-component > .fi-fo-field .fi-fo-toggle) {
+    @apply gap-3;
+}
+
+/* Fields placed straight in a tab (not in a section) get the same row spacing. */
+.fi-sc-tabs-tab > .fi-sc > .fi-grid-col > .fi-sc-component > .fi-fo-field {
+    @apply py-3;
+}
+
+/* Descriptions in settings stay on one line. */
+.fi-sc-tabs-tab .fi-section-header-description,
+.fi-sc-tabs-tab .fi-fo-field-content-col .fi-sc-text {
+    @apply block truncate;
+}
+
+.fi-sc-tabs-tab .fi-section-header-text-ctn {
+    @apply min-w-0;
 }

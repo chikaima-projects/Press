@@ -35,3 +35,35 @@
         openOnly(active?.dataset.groupLabel ?? firstOpen ?? null);
     });
 </script>
+{{--
+    Collapsible sections side by side (Site Settings tabs, for example) act
+    as an accordion too: opening one closes its open siblings.
+--}}
+<script>
+    document.addEventListener('click', (event) => {
+        const header = event.target.closest('.fi-section.fi-collapsible > .fi-section-header');
+
+        const onToggle = event.target.closest('.fi-section-collapse-btn') || ! event.target.closest('.fi-section-header-after-ctn');
+
+        if (! header || ! onToggle || ! window.Alpine) {
+            return;
+        }
+
+        const section = header.parentElement;
+
+        // Filament toggles the section in its own click handler; act after it.
+        setTimeout(() => {
+            if (window.Alpine.$data(section).isCollapsed) {
+                return;
+            }
+
+            const container = section.closest('.fi-sc');
+
+            container?.querySelectorAll(':scope > * > .fi-sc-component > .fi-sc-section > .fi-section.fi-collapsible, :scope > * > .fi-sc-component > .fi-section.fi-collapsible').forEach((sibling) => {
+                if (sibling !== section) {
+                    window.Alpine.$data(sibling).isCollapsed = true;
+                }
+            });
+        });
+    }, true);
+</script>

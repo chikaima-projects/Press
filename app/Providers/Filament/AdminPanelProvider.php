@@ -9,6 +9,8 @@ use App\Models\Setting;
 use App\Services\Design\AdminPalette;
 use App\Services\Design\SiteDesignService;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
+use Filament\Actions\CreateAction;
+use Filament\Actions\EditAction;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -18,8 +20,8 @@ use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -38,6 +40,10 @@ class AdminPanelProvider extends PanelProvider
 
     public function boot(): void
     {
+        // Form dialogs show an icon chip beside their title.
+        CreateAction::configureUsing(fn (CreateAction $action) => $action->modalIcon(Heroicon::OutlinedPlusCircle));
+        EditAction::configureUsing(fn (EditAction $action) => $action->modalIcon(Heroicon::OutlinedPencilSquare));
+
         if ($this->settingsTableExists()) {
             $this->brandName = Setting::getValue('site.name', 'Admin Panel');
         }
@@ -77,7 +83,9 @@ class AdminPanelProvider extends PanelProvider
             ->font(fn () => app(SiteDesignService::class)->brand()['font'], provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarWidth('16rem')
+            ->breadcrumbs(false)
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.sidebar-accordion'))
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_BEFORE, fn (array $scopes = []) => view('filament.page-eyebrow', ['scopes' => $scopes]))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([

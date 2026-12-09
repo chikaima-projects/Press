@@ -27,7 +27,7 @@ class AuthorizationPolicyTest extends TestCase
 
         Setting::create([
             'key' => 'site.url',
-            'value' => 'saasphp.com',
+            'value' => 'press.chikaima.com',
             'type' => 'string',
             'group' => 'site',
         ]);
@@ -41,7 +41,7 @@ class AuthorizationPolicyTest extends TestCase
     {
         Permission::findOrCreate('modify_settings_role', 'web');
 
-        $user = User::factory()->create(['email' => 'staff@saasphp.com']);
+        $user = User::factory()->create(['email' => 'staff@example.com']);
         $user->assignRole('staff');
         $user->givePermissionTo('modify_settings_role');
 
@@ -52,11 +52,11 @@ class AuthorizationPolicyTest extends TestCase
     {
         Permission::findOrCreate('update_user', 'web');
 
-        $editor = User::factory()->create(['email' => 'editor@saasphp.com']);
+        $editor = User::factory()->create(['email' => 'editor@example.com']);
         $editor->assignRole('staff');
         $editor->givePermissionTo('update_user');
 
-        $admin = User::factory()->create(['email' => 'admin@saasphp.com']);
+        $admin = User::factory()->create(['email' => 'admin@example.com']);
         $admin->syncRoles(['admin']);
 
         $this->assertFalse($editor->can('update', $admin));
@@ -80,7 +80,7 @@ class AuthorizationPolicyTest extends TestCase
     {
         Permission::findOrCreate('view_no_role_role', 'web');
 
-        $user = User::factory()->create(['email' => 'staff2@saasphp.com']);
+        $user = User::factory()->create(['email' => 'staff2@example.com']);
         $user->assignRole('staff');
         $user->givePermissionTo('view_no_role_role');
 
@@ -107,7 +107,7 @@ class AuthorizationPolicyTest extends TestCase
         );
 
         $user = User::factory()->create([
-            'email' => 'subscriber@saasphp.com',
+            'email' => 'subscriber@example.com',
             'email_verified_at' => null,
         ]);
 

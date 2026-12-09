@@ -1,5 +1,6 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useAppearance } from '@/hooks/use-appearance';
+import { exactTitle } from '@/lib/document-title';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
@@ -28,13 +29,13 @@ import { type ReactNode, useEffect, useState } from 'react';
  */
 
 const FOCUS_RING =
-    'focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:focus-visible:ring-offset-slate-950';
+    'focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:focus-visible:ring-offset-slate-950';
 
 function PrimaryButton({ href, children }: { href: string; children: ReactNode }) {
     return (
         <Link
             href={href}
-            className={`inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 ${FOCUS_RING}`}
+            className={`inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-500 ${FOCUS_RING}`}
         >
             {children}
             <ArrowRight className="size-4" aria-hidden="true" />
@@ -55,8 +56,8 @@ function SecondaryButton({ href, children }: { href: string; children: ReactNode
 
 function Eyebrow({ children }: { children: ReactNode }) {
     return (
-        <p className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400">
-            <span className="size-1.5 rounded-full bg-lime-500" aria-hidden="true" />
+        <p className="inline-flex items-center gap-2 text-sm font-semibold text-violet-600 dark:text-violet-400">
+            <span className="size-1.5 rounded-full bg-blue-500" aria-hidden="true" />
             {children}
         </p>
     );
@@ -95,7 +96,7 @@ function BlockTag({ children }: { children: ReactNode }) {
 function BlockCanvas({ url }: { url: string }) {
     return (
         <div aria-hidden="true" className="relative">
-            <div className="absolute -inset-4 -z-10 rounded-3xl bg-indigo-100/70 blur-2xl dark:bg-indigo-500/10" />
+            <div className="absolute -inset-4 -z-10 rounded-3xl bg-violet-100/70 blur-2xl dark:bg-violet-500/10" />
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10 dark:border-white/10 dark:bg-slate-900">
                 <div className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-slate-800/60">
                     <div className="flex gap-1.5">
@@ -109,14 +110,14 @@ function BlockCanvas({ url }: { url: string }) {
                 </div>
 
                 <div className="space-y-5 p-5">
-                    <div className="relative rounded-lg bg-indigo-50 p-5 dark:bg-indigo-500/10">
+                    <div className="relative rounded-lg bg-violet-50 p-5 dark:bg-violet-500/10">
                         <BlockTag>Hero</BlockTag>
-                        <div className="h-3 w-2/3 rounded-full bg-indigo-600 dark:bg-indigo-400" />
-                        <div className="mt-2.5 h-2 w-1/2 rounded-full bg-indigo-200 dark:bg-indigo-400/30" />
-                        <div className="mt-4 h-6 w-20 rounded-md bg-indigo-600 dark:bg-indigo-400" />
+                        <div className="h-3 w-2/3 rounded-full bg-violet-600 dark:bg-violet-400" />
+                        <div className="mt-2.5 h-2 w-1/2 rounded-full bg-violet-200 dark:bg-violet-400/30" />
+                        <div className="mt-4 h-6 w-20 rounded-md bg-violet-600 dark:bg-violet-400" />
                     </div>
 
-                    <div className="relative rounded-lg p-1 ring-2 ring-indigo-500 ring-offset-4 ring-offset-white dark:ring-offset-slate-900">
+                    <div className="relative rounded-lg p-1 ring-2 ring-violet-500 ring-offset-4 ring-offset-white dark:ring-offset-slate-900">
                         <BlockTag>Columns</BlockTag>
                         <div className="absolute -top-4 right-2 flex items-center gap-0.5 rounded-md bg-slate-900 p-1 text-white shadow-lg dark:bg-white dark:text-slate-900">
                             <GripVertical className="size-3.5" />
@@ -126,7 +127,7 @@ function BlockCanvas({ url }: { url: string }) {
                         <div className="grid grid-cols-3 gap-3">
                             {[0, 1, 2].map((column) => (
                                 <div key={column} className="rounded-lg border border-slate-200 p-3 dark:border-white/10">
-                                    <div className="size-5 rounded bg-lime-300 dark:bg-lime-400/70" />
+                                    <div className="size-5 rounded bg-blue-300 dark:bg-blue-400/70" />
                                     <div className="mt-3 h-2 w-4/5 rounded-full bg-slate-300 dark:bg-white/20" />
                                     <div className="mt-1.5 h-2 w-3/5 rounded-full bg-slate-200 dark:bg-white/10" />
                                 </div>
@@ -153,7 +154,7 @@ type Capability = { icon: LucideIcon; title: string; body: string; enabled?: boo
 
 export default function Welcome() {
     const { auth, features, site } = usePage<SharedData>().props;
-    const siteName = site?.name || 'Chikaima Press';
+    const siteName = site?.name || 'Press by C';
     const description = site?.description || 'A flexible website for businesses, portfolios, products and personal brands.';
     const siteUrl = (site?.url || 'yoursite.com').replace(/^https?:\/\//, '');
     const year = new Date().getFullYear();
@@ -203,9 +204,7 @@ export default function Welcome() {
 
     return (
         <>
-            <Head title="Welcome">
-                <meta name="description" content={description} />
-            </Head>
+            <Head title={exactTitle(siteName)} />
 
             <div className="min-h-screen bg-white font-sans text-slate-900 antialiased dark:bg-slate-950 dark:text-white">
                 <a
@@ -269,7 +268,7 @@ export default function Welcome() {
                                     <span className="relative whitespace-nowrap">
                                         <span
                                             aria-hidden="true"
-                                            className="absolute inset-x-0 bottom-1 -z-10 h-4 -rotate-1 rounded-sm bg-lime-300 sm:h-5 dark:bg-lime-400/40"
+                                            className="absolute inset-x-0 bottom-1 -z-10 h-4 -rotate-1 rounded-sm bg-blue-300 sm:h-5 dark:bg-blue-400/40"
                                         />
                                         everything
                                     </span>{' '}
@@ -317,7 +316,7 @@ export default function Welcome() {
                                     { title: 'People first', body: 'Every decision starts with the people it is for.' },
                                 ].map((value) => (
                                     <li key={value.title} className="flex gap-4 rounded-xl border border-slate-200 p-5 dark:border-white/10">
-                                        <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-lime-300 text-slate-900">
+                                        <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-300 text-slate-900">
                                             <Check className="size-4" aria-hidden="true" />
                                         </span>
                                         <span>
@@ -353,7 +352,7 @@ export default function Welcome() {
                                                 key={block}
                                                 className={`rounded-md border px-3 py-1.5 font-mono text-xs ${
                                                     index === 3
-                                                        ? 'border-indigo-500 bg-indigo-600 text-white'
+                                                        ? 'border-violet-500 bg-violet-600 text-white'
                                                         : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                                                 }`}
                                             >
@@ -363,20 +362,20 @@ export default function Welcome() {
                                     </div>
                                 </article>
 
-                                <article className="flex flex-col overflow-hidden rounded-2xl bg-indigo-600 p-8 text-white lg:row-span-2">
+                                <article className="flex flex-col overflow-hidden rounded-2xl bg-violet-600 p-8 text-white lg:row-span-2">
                                     <h3 className="text-xl font-bold">Right on every screen</h3>
-                                    <p className="mt-2 text-indigo-100">Phones, tablets and desktops all get a layout made for them.</p>
+                                    <p className="mt-2 text-violet-100">Phones, tablets and desktops all get a layout made for them.</p>
                                     <div
                                         aria-hidden="true"
-                                        className="mx-auto mt-10 w-40 flex-1 rounded-t-[2rem] border-4 border-b-0 border-indigo-300/60 bg-indigo-500/40 p-3 pt-6"
+                                        className="mx-auto mt-10 w-40 flex-1 rounded-t-[2rem] border-4 border-b-0 border-violet-300/60 bg-violet-500/40 p-3 pt-6"
                                     >
                                         <div className="h-2.5 w-3/4 rounded-full bg-white" />
-                                        <div className="mt-2 h-2 w-1/2 rounded-full bg-indigo-200/70" />
-                                        <div className="mt-4 h-16 rounded-lg bg-lime-300/90" />
+                                        <div className="mt-2 h-2 w-1/2 rounded-full bg-violet-200/70" />
+                                        <div className="mt-4 h-16 rounded-lg bg-blue-300/90" />
                                         <div className="mt-3 space-y-1.5">
-                                            <div className="h-2 rounded-full bg-indigo-200/60" />
-                                            <div className="h-2 w-5/6 rounded-full bg-indigo-200/60" />
-                                            <div className="h-2 w-4/6 rounded-full bg-indigo-200/60" />
+                                            <div className="h-2 rounded-full bg-violet-200/60" />
+                                            <div className="h-2 w-5/6 rounded-full bg-violet-200/60" />
+                                            <div className="h-2 w-4/6 rounded-full bg-violet-200/60" />
                                         </div>
                                     </div>
                                 </article>
@@ -388,7 +387,7 @@ export default function Welcome() {
                                             key={title}
                                             className="rounded-2xl border border-slate-200 bg-white p-7 dark:border-white/10 dark:bg-slate-900"
                                         >
-                                            <Icon className="size-6 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                                            <Icon className="size-6 text-violet-600 dark:text-violet-400" aria-hidden="true" />
                                             <h3 className="mt-4 text-lg font-bold">{title}</h3>
                                             <p className="mt-1.5 text-slate-600 dark:text-slate-400">{body}</p>
                                         </article>
@@ -397,7 +396,7 @@ export default function Welcome() {
 
                             {third && (
                                 <article className="mt-5 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-7 sm:flex-row sm:items-center dark:border-white/10 dark:bg-slate-900">
-                                    <third.icon className="size-6 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                                    <third.icon className="size-6 shrink-0 text-violet-600 dark:text-violet-400" aria-hidden="true" />
                                     <div>
                                         <h3 className="text-lg font-bold">{third.title}</h3>
                                         <p className="text-slate-600 dark:text-slate-400">{third.body}</p>
@@ -423,7 +422,7 @@ export default function Welcome() {
                             <ol className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-white/10 dark:border-white/10">
                                 {uses.map((use, index) => (
                                     <li key={use.title} className="flex gap-6 py-6">
-                                        <span className="font-mono text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+                                        <span className="font-mono text-sm font-semibold text-violet-600 dark:text-violet-400">
                                             {String(index + 1).padStart(2, '0')}
                                         </span>
                                         <span>
@@ -446,7 +445,7 @@ export default function Welcome() {
                             <div className="relative flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
                                 <div className="max-w-xl">
                                     <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                                        Ready when you are<span className="text-lime-400">.</span>
+                                        Ready when you are<span className="text-blue-400">.</span>
                                     </h2>
                                     <p className="mt-3 text-lg text-slate-300">
                                         Create an account in a minute, or sign in if you have been here before.
@@ -455,7 +454,7 @@ export default function Welcome() {
                                 <div className="flex flex-wrap gap-3">
                                     <Link
                                         href={startHref}
-                                        className="inline-flex items-center gap-2 rounded-lg bg-lime-400 px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-lime-300 focus-visible:ring-2 focus-visible:ring-lime-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 focus-visible:outline-none"
+                                        className="inline-flex items-center gap-2 rounded-lg bg-blue-400 px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-blue-300 focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 focus-visible:outline-none"
                                     >
                                         {startLabel}
                                         <ArrowRight className="size-4" aria-hidden="true" />
@@ -501,9 +500,9 @@ export default function Welcome() {
                                 href="https://press.chikaima.com"
                                 target="_blank"
                                 rel="noopener"
-                                className="inline-flex items-center gap-0.5 font-semibold text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-indigo-600 hover:decoration-indigo-400 dark:text-slate-200 dark:decoration-white/20 dark:hover:text-indigo-300"
+                                className="inline-flex items-center gap-0.5 font-semibold text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-violet-600 hover:decoration-violet-400 dark:text-slate-200 dark:decoration-white/20 dark:hover:text-violet-300"
                             >
-                                Chikaima Press
+                                Press by C
                                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
                             </a>
                         </p>

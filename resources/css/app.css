@@ -1,7 +1,12 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/source-serif-4';
 
 @plugin 'tailwindcss-animate';
+@plugin '@tailwindcss/typography';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -9,8 +14,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-sans:
-        'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    /* The whole app (auth pages, member area) uses the website theme's body font. */
+    --font-sans: var(--site-font-body), 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --animate-float: float 7s ease-in-out infinite;
 
@@ -25,8 +30,8 @@
     }
 
     --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: max(0px, calc(var(--radius) - 2px));
+    --radius-sm: max(0px, calc(var(--radius) - 4px));
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -73,6 +78,125 @@
 }
 
 /*
+  Public website design tokens. The values below are the defaults; the
+  published theme overrides them at runtime with a small <style> block, so
+  changing the theme never needs a rebuild. Blocks only ever use these
+  tokens, never raw colours.
+*/
+@theme inline {
+    --color-site-background: var(--site-background);
+    --color-site-surface: var(--site-surface);
+    --color-site-muted: var(--site-muted);
+    --color-site-text: var(--site-text);
+    --color-site-text-muted: var(--site-text-muted);
+    --color-site-border: var(--site-border);
+    --color-site-primary: var(--site-primary);
+    --color-site-primary-contrast: var(--site-primary-contrast);
+    --color-site-secondary: var(--site-secondary);
+    --color-site-secondary-contrast: var(--site-secondary-contrast);
+    --color-site-accent: var(--site-accent);
+    --color-site-accent-contrast: var(--site-accent-contrast);
+    --color-site-dark: var(--site-dark);
+    --font-site-heading: var(--site-font-heading);
+    --font-site-body: var(--site-font-body);
+    --radius-site: var(--site-radius);
+    --radius-site-button: var(--site-button-radius);
+    --color-site-success: var(--site-success);
+    --color-site-warning: var(--site-warning);
+    --color-site-error: var(--site-error);
+    --container-site: var(--site-container);
+    --container-site-wide: calc(var(--site-container) + 8rem);
+    --container-site-content: var(--site-content);
+    --spacing-site-section: var(--site-section);
+    --spacing-site-card: var(--site-card-padding);
+    --spacing-site-gap: var(--site-gap);
+    --shadow-site: var(--site-shadow);
+}
+
+:root {
+    /* Defaults (the Clean theme). The published website theme overrides these in a <style> element. */
+    --site-background: #ffffff;
+    --site-surface: #f8fafc;
+    --site-muted: color-mix(in srgb, #0f172a 6%, #ffffff);
+    --site-text: #0f172a;
+    --site-text-muted: #475569;
+    --site-border: #e2e8f0;
+    --site-primary: #7c3aed;
+    --site-primary-contrast: #ffffff;
+    --site-secondary: #0f172a;
+    --site-secondary-contrast: #ffffff;
+    --site-accent: #60a5fa;
+    --site-accent-contrast: #0f172a;
+    --site-success: #15803d;
+    --site-warning: #b45309;
+    --site-error: #b91c1c;
+    --site-dark: #0f172a;
+    --site-font-heading: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --site-font-body: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --site-heading-weight: 700;
+    --site-body-weight: 400;
+    --site-leading: 1.6;
+    --site-container: 72rem;
+    --site-content: 46rem;
+    --site-section: 4rem;
+    --site-card-padding: 1.5rem;
+    --site-gap: 1.5rem;
+    --site-radius: 0.75rem;
+    --site-button-radius: 0.75rem;
+    --site-border-width: 1px;
+    --site-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 16px rgb(15 23 42 / 0.06);
+    --site-card-background: var(--site-background);
+    --site-card-border: 1px;
+    --site-card-shadow: none;
+}
+
+.dark {
+    --site-background: #020617;
+    --site-surface: #0f172a;
+    --site-muted: color-mix(in srgb, #f8fafc 6%, #020617);
+    --site-text: #f8fafc;
+    --site-text-muted: #94a3b8;
+    --site-border: #1e293b;
+    --site-primary: #a78bfa;
+    --site-primary-contrast: #0f172a;
+    --site-secondary: #e2e8f0;
+    --site-secondary-contrast: #0f172a;
+    --site-success: #4ade80;
+    --site-warning: #fbbf24;
+    --site-error: #f87171;
+    --site-dark: color-mix(in srgb, #020617 55%, #000000);
+}
+
+/* Public website: theme typography. */
+.site-root {
+    font-weight: var(--site-body-weight);
+    line-height: var(--site-leading);
+}
+
+.site-root .font-site-heading,
+.site-prose :where(h2, h3, h4, h5, h6) {
+    font-weight: var(--site-heading-weight);
+}
+
+/* Cards follow the theme's card style (flat, bordered or elevated). */
+.site-card {
+    background: var(--site-card-background);
+    border: var(--site-card-border) solid var(--site-border);
+    box-shadow: var(--site-card-shadow);
+    border-radius: var(--site-radius);
+    padding: var(--site-card-padding);
+}
+
+/* Blocks on a strong background: text and borders follow the block's colour. */
+.site-inverse {
+    --site-text: currentColor;
+    --site-text-muted: color-mix(in srgb, currentColor 78%, transparent);
+    --site-border: color-mix(in srgb, currentColor 22%, transparent);
+    --site-surface: color-mix(in srgb, currentColor 8%, transparent);
+    --site-muted: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
   looks the same as it did with Tailwind CSS v3.
@@ -91,74 +215,52 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
+    /*
+      The app (sign-in pages, member area, settings) shares the website
+      theme: these tokens follow the --site-* variables, including in dark
+      mode, so publishing a new theme restyles everything at once.
+    */
+    --background: var(--site-background);
+    --foreground: var(--site-text);
+    --card: var(--site-background);
+    --card-foreground: var(--site-text);
+    --popover: var(--site-background);
+    --popover-foreground: var(--site-text);
+    --primary: var(--site-primary);
+    --primary-foreground: var(--site-primary-contrast);
+    --secondary: var(--site-muted);
+    --secondary-foreground: var(--site-text);
+    --muted: var(--site-muted);
+    --muted-foreground: var(--site-text-muted);
+    --accent: var(--site-muted);
+    --accent-foreground: var(--site-text);
+    --destructive: var(--site-error);
+    --destructive-foreground: var(--site-error);
+    --border: var(--site-border);
+    --input: var(--site-border);
+    --ring: color-mix(in srgb, var(--site-primary) 55%, transparent);
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --radius: var(--site-radius);
+    --sidebar: var(--site-surface);
+    --sidebar-foreground: var(--site-text);
+    --sidebar-primary: var(--site-primary);
+    --sidebar-primary-foreground: var(--site-primary-contrast);
+    --sidebar-accent: var(--site-muted);
+    --sidebar-accent-foreground: var(--site-text);
+    --sidebar-border: var(--site-border);
+    --sidebar-ring: color-mix(in srgb, var(--site-primary) 55%, transparent);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
     --chart-4: oklch(0.627 0.265 303.9);
     --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
 }
 
 @layer base {
@@ -169,4 +271,30 @@
     body {
         @apply bg-background text-foreground;
     }
+}
+
+/* Rich text on the public website follows the site theme tokens. */
+.site-prose {
+    --tw-prose-body: var(--site-text);
+    --tw-prose-headings: var(--site-text);
+    --tw-prose-lead: var(--site-text-muted);
+    --tw-prose-links: var(--site-primary);
+    --tw-prose-bold: var(--site-text);
+    --tw-prose-counters: var(--site-text-muted);
+    --tw-prose-bullets: var(--site-text-muted);
+    --tw-prose-hr: var(--site-border);
+    --tw-prose-quotes: var(--site-text);
+    --tw-prose-quote-borders: var(--site-primary);
+    --tw-prose-captions: var(--site-text-muted);
+    --tw-prose-code: var(--site-text);
+    --tw-prose-pre-code: #e2e8f0;
+    --tw-prose-pre-bg: #0f172a;
+    --tw-prose-th-borders: var(--site-border);
+    --tw-prose-td-borders: var(--site-border);
+    font-family: var(--site-font-body);
+}
+
+.site-prose :where(h2, h3, h4, h5, h6) {
+    font-family: var(--site-font-heading);
+    scroll-margin-top: 6rem;
 }

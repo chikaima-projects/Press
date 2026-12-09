@@ -48,6 +48,10 @@ return [
     'redirect_uri' => 'Redirect URI',
 
     // Feature Toggles
+    'enable_member_accounts' => 'Member accounts',
+    'member_accounts_helper' => 'Lets visitors sign in to a member area to manage their account and subscriptions. When off, only staff can sign in (through the admin panel), and registration and billing are unavailable.',
+    'enable_analytics' => 'Website analytics',
+    'analytics_helper' => 'Counts page views without cookies or personal data. Visitors who send Do Not Track or Global Privacy Control are never counted.',
     'enable_registration' => 'Enable Registration',
     'enable_social_login' => 'Enable Social Login',
     'social_login_helper' => 'A provider only appears on the login page once its client ID and client secret are saved.',
@@ -81,6 +85,16 @@ return [
     'postmark_api_key' => 'Postmark API Key',
 
     // Stripe
+    'billing_currency_section' => 'Billing currency',
+    'billing_currency_helper' => 'Plan prices are charged in this currency by every gateway. Paystack accepts NGN, GHS, KES, ZAR, XOF and USD, depending on your Paystack account.',
+    'billing_currency' => 'Currency',
+    'stripe_section_helper' => 'Card payments worldwide. Keys are in the Stripe dashboard under Developers > API keys.',
+    'enable_stripe' => 'Accept payments with Stripe',
+    'paystack_section_helper' => 'Cards, bank transfer, USSD and mobile money, mainly in Africa. Keys are in the Paystack dashboard under Settings > API Keys & Webhooks.',
+    'enable_paystack' => 'Accept payments with Paystack',
+    'paystack_public_key' => 'Public key',
+    'paystack_secret_key' => 'Secret key',
+    'webhook_url_helper' => 'Set the webhook URL in the gateway dashboard to :url',
     'stripe_public_key' => 'Stripe Public Key',
     'stripe_secret_key' => 'Stripe Secret Key',
     'stripe_webhook_secret' => 'Stripe Webhook Secret',
@@ -106,6 +120,19 @@ return [
 
     // Titles
     'configuration_group' => 'Configuration',
+    'system_group' => 'System',
     'site_settings_title' => 'Site Settings',
+
+    // Website
+    'website_tab' => 'Website',
+    'homepage_section' => 'Homepage',
+    'homepage_page' => 'Homepage',
+    'homepage_page_help' => 'Only published, public pages with content can be the homepage. If the page is later unpublished, the starter homepage is shown instead.',
+    'homepage_starter' => 'Starter homepage',
+    'blog_section' => 'Blog',
+    'blog_layout' => 'Blog layout',
+    'blog_layout_grid' => 'Grid of cards',
+    'blog_layout_list' => 'List',
+    'blog_posts_per_page' => 'Posts per page',
 
 ];

@@ -16,6 +16,25 @@ return [
 
     'revisions' => [
         'keep' => (int) env('CMS_REVISIONS_KEEP', 50),
+        // Website design (theme, header, footer and menus) versions kept.
+        // The live and draft designs are always kept.
+        'design_keep' => (int) env('CMS_DESIGN_REVISIONS_KEEP', 10),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Analytics
+    |--------------------------------------------------------------------------
+    |
+    | Cookieless page view counts. Views older than this are deleted daily.
+    | A visitor counts as "live" when they viewed a page in the last few
+    | minutes.
+    |
+    */
+
+    'analytics' => [
+        'retention_days' => (int) env('CMS_ANALYTICS_RETENTION_DAYS', 395),
+        'live_minutes' => 5,
     ],
 
     /*
@@ -71,6 +90,19 @@ return [
         'default_ttl_hours' => 24,
         'max_ttl_hours' => 24 * 14,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Password-protected content
+    |--------------------------------------------------------------------------
+    |
+    | How long a visitor who entered the right password can keep reading the
+    | page or post without entering it again. Access ends sooner if the
+    | session expires or the password changes.
+    |
+    */
+
+    'password_access_minutes' => (int) env('CMS_PASSWORD_ACCESS_MINUTES', 120),
 
     /*
     |--------------------------------------------------------------------------

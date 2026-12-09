@@ -4,10 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Actions\Settings\UpdateSettings;
 use App\Models\Setting;
+use App\Services\Website\Homepage;
 use App\Support\Features;
 use DateTimeZone;
 use Filament\Actions\Action as FormAction;
 use Filament\Forms\Components\FileUpload;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -57,7 +59,7 @@ class SiteSettings extends Page implements HasForms
 
     public static function getNavigationGroup(): ?string
     {
-        return __('message.configuration_group');
+        return __('message.system_group');
     }
 
     public static function getNavigationLabel(): string
@@ -217,6 +219,41 @@ class SiteSettings extends Page implements HasForms
                                         ->label(__('message.site_time_format')),
                                 ]),
                         ])->icon('heroicon-o-clipboard-document-check'),
+                    Tab::make('Website')->label(__('message.website_tab'))
+                        ->schema([
+                            Section::make(__('message.homepage_section'))
+                                ->icon('heroicon-o-home')
+                                ->schema([
+                                    Select::make('site.homepage_page_id')
+                                        ->label(__('message.homepage_page'))
+                                        ->helperText(__('message.homepage_page_help'))
+                                        ->placeholder(__('message.homepage_starter'))
+                                        ->options(fn () => app(Homepage::class)->options())
+                                        ->in(fn () => array_keys(app(Homepage::class)->options()))
+                                        ->searchable()
+                                        ->nullable(),
+                                ]),
+                            Section::make(__('message.blog_section'))
+                                ->icon('heroicon-o-newspaper')
+                                ->columns(2)
+                                ->schema([
+                                    Select::make('blog.layout')
+                                        ->label(__('message.blog_layout'))
+                                        ->options([
+                                            'grid' => __('message.blog_layout_grid'),
+                                            'list' => __('message.blog_layout_list'),
+                                        ])
+                                        ->default('grid')
+                                        ->selectablePlaceholder(false),
+                                    TextInput::make('blog.posts_per_page')
+                                        ->label(__('message.blog_posts_per_page'))
+                                        ->numeric()
+                                        ->integer()
+                                        ->minValue(1)
+                                        ->maxValue(48)
+                                        ->default(9),
+                                ]),
+                        ])->icon('heroicon-o-globe-alt'),
                     Tab::make('Social Login')->label(__('message.social_login_tab'))
                         ->schema([
                             Toggle::make('features.social_login')
@@ -285,8 +322,13 @@ class SiteSettings extends Page implements HasForms
                                 ->collapsed()
                                 ->columns(1)
                                 ->schema([
+                                    Toggle::make('features.member_accounts')
+                                        ->label(__('message.enable_member_accounts'))
+                                        ->helperText(__('message.member_accounts_helper'))
+                                        ->live(),
                                     Toggle::make('features.enable_registration')
-                                        ->label(__('message.enable_registration')),
+                                        ->label(__('message.enable_registration'))
+                                        ->disabled(fn (Get $get) => ! $get('features.member_accounts')),
                                     Toggle::make('features.magic_link')
                                         ->label(__('message.enable_magic_link')),
                                 ]),
@@ -309,6 +351,9 @@ class SiteSettings extends Page implements HasForms
                                         ->label(__('message.enable_public_search')),
                                     Toggle::make('features.dark_mode')
                                         ->label(__('message.enable_dark_mode')),
+                                    Toggle::make('features.analytics')
+                                        ->label(__('message.enable_analytics'))
+                                        ->helperText(__('message.analytics_helper')),
                                 ]),
 
                         ])->icon('heroicon-o-battery-50'),
@@ -371,19 +416,63 @@ class SiteSettings extends Page implements HasForms
                     Tab::make('Payment Gateways')
                         ->label(__('message.payment_gateways_tab'))
                         ->schema([
+                            Section::make(__('message.billing_currency_section'))
+                                ->icon('heroicon-o-currency-dollar')
+                                ->description(__('message.billing_currency_helper'))
+                                ->schema([
+                                    Select::make('payments.currency')
+                                        ->label(__('message.billing_currency'))
+                                        ->options([
+                                            'USD' => 'USD: US dollar',
+                                            'NGN' => 'NGN: Nigerian naira',
+                                            'GHS' => 'GHS: Ghanaian cedi',
+                                            'KES' => 'KES: Kenyan shilling',
+                                            'ZAR' => 'ZAR: South African rand',
+                                            'XOF' => 'XOF: West African CFA franc',
+                                            'EUR' => 'EUR: Euro',
+                                            'GBP' => 'GBP: Pound sterling',
+                                            'CAD' => 'CAD: Canadian dollar',
+                                            'AUD' => 'AUD: Australian dollar',
+                                        ])
+                                        ->default('USD')
+                                        ->selectablePlaceholder(false),
+                                ]),
                             Section::make('Stripe')
                                 ->icon('heroicon-o-credit-card')
+                                ->description(__('message.stripe_section_helper'))
                                 ->collapsible()
-                                ->collapsed()
                                 ->schema([
+                                    Toggle::make('payments.stripe.enabled')
+                                        ->label(__('message.enable_stripe')),
                                     TextInput::make('payments.stripe.public_key')
-                                        ->label(__('message.stripe_public_key')),
+                                        ->label(__('message.stripe_public_key'))
+                                        ->placeholder('pk_live_…'),
                                     TextInput::make('payments.stripe.secret_key')
                                         ->label(__('message.stripe_secret_key'))
+                                        ->placeholder('sk_live_…')
                                         ->password()
                                         ->revealable(),
                                     TextInput::make('payments.stripe.webhook_secret')
                                         ->label(__('message.stripe_webhook_secret'))
+                                        ->placeholder('whsec_…')
+                                        ->helperText(fn () => __('message.webhook_url_helper', ['url' => url('/webhooks/stripe')]))
+                                        ->password()
+                                        ->revealable(),
+                                ]),
+                            Section::make('Paystack')
+                                ->icon('heroicon-o-building-library')
+                                ->description(__('message.paystack_section_helper'))
+                                ->collapsible()
+                                ->schema([
+                                    Toggle::make('payments.paystack.enabled')
+                                        ->label(__('message.enable_paystack')),
+                                    TextInput::make('payments.paystack.public_key')
+                                        ->label(__('message.paystack_public_key'))
+                                        ->placeholder('pk_live_…'),
+                                    TextInput::make('payments.paystack.secret_key')
+                                        ->label(__('message.paystack_secret_key'))
+                                        ->placeholder('sk_live_…')
+                                        ->helperText(fn () => __('message.webhook_url_helper', ['url' => url('/webhooks/paystack')]))
                                         ->password()
                                         ->revealable(),
                                 ]),

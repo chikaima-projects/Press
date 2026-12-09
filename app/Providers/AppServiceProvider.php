@@ -8,6 +8,7 @@ use App\Blocks\Types\CallToActionBlock;
 use App\Blocks\Types\FaqBlock;
 use App\Blocks\Types\FeatureGridBlock;
 use App\Blocks\Types\FilesBlock;
+use App\Blocks\Types\FormBlock;
 use App\Blocks\Types\GalleryBlock;
 use App\Blocks\Types\HeroBlock;
 use App\Blocks\Types\ImageBlock;
@@ -17,11 +18,20 @@ use App\Blocks\Types\SectionBlock;
 use App\Blocks\Types\SpacerBlock;
 use App\Blocks\Types\TestimonialsBlock;
 use App\Blocks\Types\VideoBlock;
+use App\Blocks\Types\ReusableSectionBlock;
+use App\Models\Category;
 use App\Models\Page;
 use App\Models\Post;
+use App\Models\Redirect;
+use App\Models\ReusableSection;
 use App\Models\Setting;
+use App\Models\Tag;
 use App\Services\Design\Navigation;
 use App\Services\Design\SiteDesignService;
+use App\Services\Search\DatabaseSearch;
+use App\Services\Search\SearchEngine;
+use App\Services\Search\SearchIndex;
+use App\Services\Website\PublicCache;
 use App\Support\ImpersonationSession;
 use App\Support\Ssr\MonitoredSsrGateway;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -61,6 +71,8 @@ class AppServiceProvider extends ServiceProvider
         VideoBlock::class,
         SpacerBlock::class,
         FilesBlock::class,
+        FormBlock::class,
+        ReusableSectionBlock::class,
     ];
 
     /**
@@ -68,6 +80,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Public site search. Bind another SearchEngine to use a search service.
+        $this->app->bindIf(SearchEngine::class, DatabaseSearch::class);
+
         $this->app->singleton(BlockRegistry::class, function ($app) {
             $registry = new BlockRegistry;
 
@@ -112,10 +127,32 @@ class AppServiceProvider extends ServiceProvider
             ? [...request()->attributes->get('design.preview_banner'), 'exit_url' => route('design.preview.exit')]
             : null);
 
+        // Public website data (sitemap, feed) is rebuilt when what it shows changes.
+        foreach ([Setting::class, Category::class, Tag::class, Redirect::class] as $model) {
+            $model::saved(fn () => app(PublicCache::class)->flush());
+            $model::deleted(fn () => app(PublicCache::class)->flush());
+        }
+
+        // Search shows category and tag names, so renaming one updates its posts.
+        foreach ([Category::class, Tag::class] as $model) {
+            $model::saved(function (Category|Tag $term): void {
+                if ($term->wasChanged('name')) {
+                    $term->posts()->lazyById(200)->each(fn (Post $post) => app(SearchIndex::class)->sync($post));
+                }
+            });
+        }
+
         // Stable type names for polymorphic columns (content versions, audit log).
         Relation::morphMap([
             Page::contentType() => Page::class,
             Post::contentType() => Post::class,
+            ReusableSection::MORPH => ReusableSection::class,
+        ]);
+
+        // Website forms: a few tries a minute per visitor and form, and a cap per hour.
+        RateLimiter::for('form-submissions', fn (Request $request) => [
+            Limit::perMinute(5)->by('form:'.$request->route('form').'|'.$request->ip()),
+            Limit::perHour(30)->by('forms:'.$request->ip()),
         ]);
 
         // Unlocking password-protected content: a few tries per minute for

@@ -5,8 +5,13 @@ use App\Http\Controllers\Media\PrivateMediaController;
 use App\Http\Controllers\Website\BlogController;
 use App\Http\Controllers\Website\ContentPasswordController;
 use App\Http\Controllers\Website\DesignPreviewController;
+use App\Http\Controllers\Website\FormSubmissionController;
+use App\Http\Controllers\Website\NewsletterController;
 use App\Http\Controllers\Website\PageController;
 use App\Http\Controllers\Website\PreviewController;
+use App\Http\Controllers\Website\SearchController;
+use App\Http\Controllers\Website\SectionPreviewController;
+use App\Http\Controllers\Website\SeoFilesController;
 use App\Http\Middleware\EnsureUserIsVerified;
 use App\Http\Middleware\MaintenanceModeEnabled;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +21,28 @@ use Illuminate\Support\Facades\Session;
 use STS\FilamentImpersonate\Facades\Impersonation;
 
 Route::get('/', [PageController::class, 'home'])->name('home');
+
+// Files for search engines and feed readers.
+Route::get('sitemap.xml', [SeoFilesController::class, 'sitemap'])->name('website.sitemap');
+Route::get('robots.txt', [SeoFilesController::class, 'robots'])->name('website.robots');
+Route::get('feed.xml', [SeoFilesController::class, 'feed'])->middleware('feature:blog')->name('website.feed');
+
+Route::post('forms/{form}', FormSubmissionController::class)
+    ->whereNumber('form')
+    ->middleware('throttle:form-submissions')
+    ->name('website.forms.submit');
+
+Route::prefix('newsletter')->name('website.newsletter.')->middleware(['signed', 'throttle:30,1'])->group(function () {
+    Route::get('confirm/{subscriber}', [NewsletterController::class, 'confirm'])->name('confirm');
+    Route::get('unsubscribe/{subscriber}', [NewsletterController::class, 'unsubscribeForm'])->name('unsubscribe');
+    Route::post('unsubscribe/{subscriber}', [NewsletterController::class, 'unsubscribe'])->name('unsubscribe.confirm');
+});
+
+Route::get('section-preview/{section}', SectionPreviewController::class)
+    ->middleware(['auth', 'throttle:60,1'])
+    ->name('website.section-preview');
+
+Route::get('search', SearchController::class)->middleware('throttle:60,1')->name('website.search');
 
 // Public website: blog, preview links and unlocking protected content.
 Route::middleware('feature:blog')->prefix('blog')->name('blog.')->group(function () {

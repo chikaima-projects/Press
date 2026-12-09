@@ -21,6 +21,12 @@ Schedule::command('billing:webhooks:retry')->everyFiveMinutes()->withoutOverlapp
 Schedule::command('content:publish-scheduled')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('content:prune-revisions')->daily()->onOneServer();
 
+// Rebuild the site search index nightly, in case anything slipped past the events.
+Schedule::command('cms:search-index')->dailyAt('03:30')->withoutOverlapping()->onOneServer();
+
+// Delete form submissions older than each form keeps them.
+Schedule::command('forms:prune-submissions')->dailyAt('03:45')->onOneServer();
+
 Artisan::command('analytics:prune', function (AnalyticsReport $report) {
     $this->info($report->prune().' old page views deleted.');
 })->purpose('Delete page views older than the analytics retention period');

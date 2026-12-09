@@ -16,8 +16,6 @@ class EnsureUserIsVerified
 {
     private const EMAIL_SENT_SESSION_KEY = 'verification.email_prompt_sent';
 
-    private const PHONE_SENT_SESSION_KEY = 'verification.phone_prompt_sent';
-
     /**
      * Handle an incoming request.
      *
@@ -31,35 +29,17 @@ class EnsureUserIsVerified
             return redirect()->route('login');
         }
 
-        $emailVerified = $user->hasVerifiedEmail();
-        $phoneVerified = $user->hasVerifiedPhone();
-
-        if ($emailVerified && $phoneVerified) {
-            $request->session()->forget([
-                self::EMAIL_SENT_SESSION_KEY,
-                self::PHONE_SENT_SESSION_KEY,
-            ]);
+        // Accounts without an email address (legacy phone-only accounts) have
+        // nothing to verify since SMS verification was removed.
+        if (! $user->email || $user->hasVerifiedEmail()) {
+            $request->session()->forget(self::EMAIL_SENT_SESSION_KEY);
 
             return $next($request);
         }
 
-        if ($user->email && ! $emailVerified) {
-            $this->sendVerificationEmailOnce($request, $user);
-        }
+        $this->sendVerificationEmailOnce($request, $user);
 
-        if ($user->phone && ! $phoneVerified) {
-            $this->sendPhoneVerificationOnce($request, $user);
-        }
-
-        if ($user->phone && ! $phoneVerified) {
-            return Inertia::render('auth/verify-phone');
-        }
-
-        if ($user->email && ! $emailVerified) {
-            return Inertia::render('auth/verify-email');
-        }
-
-        return $next($request);
+        return Inertia::render('auth/verify-email');
     }
 
     private function sendVerificationEmailOnce(Request $request, $user): void
@@ -70,15 +50,5 @@ class EnsureUserIsVerified
 
         $user->sendVerificationEmailWithRateLimit();
         $request->session()->put(self::EMAIL_SENT_SESSION_KEY, true);
-    }
-
-    private function sendPhoneVerificationOnce(Request $request, $user): void
-    {
-        if ($request->session()->has(self::PHONE_SENT_SESSION_KEY)) {
-            return;
-        }
-
-        $user->sendPhoneVerificationCodeWithRateLimit();
-        $request->session()->put(self::PHONE_SENT_SESSION_KEY, true);
     }
 }

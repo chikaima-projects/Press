@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Features;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,56 +33,23 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Social authentication
+     * Redirect to a social authentication provider.
      */
-    public function redirectToGoogle(): RedirectResponse
+    public function redirectToProvider(string $provider): RedirectResponse
     {
-        return Socialite::driver('google')->redirect();
+        abort_unless(Features::socialProviderAvailable($provider), 404);
+
+        return Socialite::driver($provider)->redirect();
     }
 
-    public function handleGoogleCallback(): RedirectResponse
+    /**
+     * Handle the callback from a social authentication provider.
+     */
+    public function handleProviderCallback(string $provider): RedirectResponse
     {
-        return $this->socialLoginCallback('google');
-    }
+        abort_unless(Features::socialProviderAvailable($provider), 404);
 
-    public function redirectToMicrosoft(): RedirectResponse
-    {
-        return Socialite::driver('microsoft')->redirect();
-    }
-
-    public function handleMicrosoftCallback(): RedirectResponse
-    {
-        return $this->socialLoginCallback('microsoft');
-    }
-
-    public function redirectToYahoo(): RedirectResponse
-    {
-        return Socialite::driver('yahoo')->redirect();
-    }
-
-    public function handleYahooCallback(): RedirectResponse
-    {
-        return $this->socialLoginCallback('yahoo');
-    }
-
-    public function redirectToGithub(): RedirectResponse
-    {
-        return Socialite::driver('github')->redirect();
-    }
-
-    public function handleGithubCallback(): RedirectResponse
-    {
-        return $this->socialLoginCallback('github');
-    }
-
-    public function redirectToTwitter(): RedirectResponse
-    {
-        return Socialite::driver('twitter')->redirect();
-    }
-
-    public function handleTwitterCallback(): RedirectResponse
-    {
-        return $this->socialLoginCallback('twitter');
+        return $this->socialLoginCallback($provider);
     }
 
     private function socialLoginCallback(string $provider): RedirectResponse
@@ -184,23 +152,10 @@ class AuthenticatedSessionController extends Controller
             return filled($this->providerEmail($providerUser));
         }
 
-        if ($provider === 'twitter') {
-            return filled($this->providerEmail($providerUser));
-        }
-
         $verificationFlags = match ($provider) {
             'google' => [
                 data_get($rawUser, 'verified_email'),
                 data_get($rawUser, 'email_verified'),
-            ],
-            'microsoft' => [
-                data_get($rawUser, 'email_verified'),
-                data_get($rawUser, 'verified_email'),
-                data_get($rawUser, 'verified'),
-            ],
-            'yahoo' => [
-                data_get($rawUser, 'email_verified'),
-                data_get($rawUser, 'verified'),
             ],
             default => [
                 data_get($rawUser, 'verified_email'),

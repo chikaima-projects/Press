@@ -31,53 +31,24 @@ class CreateNewUser implements CreatesNewUsers
             ]);
         }
 
-        $requireBoth = Setting::getBooleanValue('features.phone_email_at_registration', false);
-
         $rules = [
             'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'email',
+                'max:255',
+                Rule::unique(User::class, 'email'),
+            ],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ];
-
-        if ($requireBoth) {
-            $rules['email'] = [
-                'required',
-                'string',
-                'lowercase',
-                'email',
-                'max:255',
-                Rule::unique(User::class, 'email'),
-            ];
-            $rules['phone'] = [
-                'required',
-                'string',
-                'regex:/^\+?[0-9]{1,15}$/',
-                Rule::unique(User::class, 'phone'),
-            ];
-        } else {
-            $rules['email'] = [
-                'nullable',
-                'required_without:phone',
-                'string',
-                'lowercase',
-                'email',
-                'max:255',
-                Rule::unique(User::class, 'email'),
-            ];
-            $rules['phone'] = [
-                'nullable',
-                'required_without:email',
-                'string',
-                'regex:/^\+?[0-9]{1,15}$/',
-                Rule::unique(User::class, 'phone'),
-            ];
-        }
 
         $validated = Validator::make($input, $rules)->validate();
 
         return User::create([
             'name' => $validated['name'],
-            'email' => $validated['email'] ?? null,
-            'phone' => isset($validated['phone']) ? preg_replace('/\s+/', '', $validated['phone']) : null,
+            'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
         ]);
     }

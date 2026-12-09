@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\LoadEmailConfig;
-use App\Services\LoadSmsConfig;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,7 +20,7 @@ use Inertia\Response;
  */
 class PasswordResetLinkController extends Controller
 {
-    use LoadEmailConfig, LoadSmsConfig;
+    use LoadEmailConfig;
 
     /**
      * Show the password reset link request page.
@@ -49,33 +49,28 @@ class PasswordResetLinkController extends Controller
             return back()->with('status', __('A reset link will be sent if the account exists.'));
         }
 
-        // Generate a new token
+        // Reset links are only delivered by email. Legacy phone-only accounts
+        // must have an email address added by an administrator first.
+        if (blank($user->email)) {
+            Log::notice('Password reset requested for an account without an email address.', [
+                'user_id' => $user->id,
+            ]);
+
+            return back()->with('status', __('A reset link will be sent if the account exists.'));
+        }
+
         $token = Str::random(64);
 
-        // Store the token in the database
         DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $user->email ?? "phone:{$user->phone}"], // distinguish phone from email
+            ['email' => $user->email],
             [
                 'token' => Hash::make($token),
                 'created_at' => now(),
             ]
         );
 
-        // Create the reset URL
-        $resetUrl = url(route('password.reset', [
-            'token' => $token,
-            'email' => $user->email ? $user->email : "phone:{$user->phone}",
-        ], false));
-
-        // Send email if email is available
-        if ($user->email) {
-            $this->loadEmailConfig();
-            $user->notify(new ResetPassword($token));
-        }
-        // Or send SMS if only phone exists
-        elseif ($user->phone) {
-            $this->loadDynamicSmsConfig(message: "Reset your password: {$resetUrl}", phone: $user->phone);
-        }
+        $this->loadEmailConfig();
+        $user->notify(new ResetPassword($token));
 
         return back()->with('status', __('A reset link will be sent if the account exists.'));
     }

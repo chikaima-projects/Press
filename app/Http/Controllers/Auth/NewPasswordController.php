@@ -48,14 +48,8 @@ class NewPasswordController extends Controller
 
         $login = $request->email;
 
-        if (str_starts_with($login, 'phone:')) {
-            $phone = str_replace('phone:', '', $login);
-            $user = User::where('phone', $phone)->first();
-            $tokenOwner = DB::table('password_reset_tokens')->where('email', $login)->first();
-        } else {
-            $user = User::where('email', $login)->first();
-            $tokenOwner = DB::table('password_reset_tokens')->where('email', $login)->first();
-        }
+        $user = User::where('email', $login)->first();
+        $tokenOwner = DB::table('password_reset_tokens')->where('email', $login)->first();
 
         if (
             ! $user
@@ -74,11 +68,7 @@ class NewPasswordController extends Controller
             'remember_token' => Str::random(60),
         ])->save();
 
-        if (str_starts_with($login, 'phone:')) {
-            $user->markPhoneAsVerified();
-        } else {
-            $user->markEmailAsVerified();
-        }
+        $user->markEmailAsVerified();
 
         event(new PasswordReset($user));
 

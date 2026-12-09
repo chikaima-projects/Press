@@ -2,9 +2,9 @@
 
 return [
     'siteSettings' => [
-        'site.name' => ['value' => 'SaaS PHP', 'type' => 'string'],
-        'site.url' => ['value' => 'saasphp.com', 'type' => 'string'],
-        'site.description' => ['value' => 'SaaS PHP is a powerful SaaS application framework.', 'type' => 'string'],
+        'site.name' => ['value' => 'Chikaima Press', 'type' => 'string'],
+        'site.url' => ['value' => 'press.chikaima.com', 'type' => 'string'],
+        'site.description' => ['value' => 'Chikaima Press is a self-hosted publishing platform for websites and blogs.', 'type' => 'string'],
         'site.logo' => ['value' => 'logos/logo.png', 'type' => 'string'],
         'site.theme' => ['value' => 'default', 'type' => 'string'],
         'site.timezone' => ['value' => 'UTC', 'type' => 'string'],

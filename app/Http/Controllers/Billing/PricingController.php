@@ -8,6 +8,7 @@ use App\Models\CustomerSubscription;
 use App\Models\PlanPrice;
 use App\Models\SubscriptionPlan;
 use App\Services\Billing\PaymentGateways;
+use App\Services\Billing\PricingContent;
 use App\Services\Billing\SubscriptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +25,7 @@ class PricingController extends Controller
         private SubscriptionService $subscriptionService,
         private SubscribeToPlan $subscribeToPlan,
         private PaymentGateways $gateways,
+        private PricingContent $content,
     ) {}
 
     public function show()
@@ -41,8 +43,9 @@ class PricingController extends Controller
         return Inertia::render('Billing/Pricing', [
             'plans' => $plans,
             'userSubscription' => $userSubscription,
-            'paymentsAvailable' => $this->gateways->any(),
+            'paymentsAvailable' => $this->gateways->forCheckout() !== [],
             'currency' => $this->gateways->currency(),
+            'content' => $this->content->get(),
         ]);
     }
 
@@ -54,6 +57,7 @@ class PricingController extends Controller
                 Rule::exists('subscription_plans', 'id')->where('is_active', true),
             ],
             'interval' => 'required|in:monthly,annually',
+            'renew' => ['nullable', 'integer'],
         ]);
 
         $plan = SubscriptionPlan::active()->findOrFail($request->plan_id);
@@ -62,7 +66,15 @@ class PricingController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        $gateways = $this->gateways->available();
+        $renewing = $request->filled('renew')
+            ? CustomerSubscription::query()->where('user_id', $request->user()->id)->findOrFail((int) $request->renew)
+            : null;
+
+        if ($renewing !== null && ($renewing->renewsAutomatically() || ! app(\App\Services\Billing\PrepaidSubscriptions::class)->canExtend($renewing))) {
+            return redirect()->route('subscriptions.show', $renewing)->with('error', 'This subscription cannot be renewed here.');
+        }
+
+        $gateways = $this->gateways->forCheckout(prepaid: $renewing !== null);
 
         if ($gateways === [] && PlanPrice::query()->whereKey($price->getKey())->where('amount', '>', 0)->exists()) {
             return redirect()->route('pricing.show')->with('error', 'Online payments are not available at the moment.');
@@ -75,6 +87,12 @@ class PricingController extends Controller
             'currency' => $this->gateways->currency(),
             'gateways' => array_map(fn (string $key) => ['key' => $key, 'label' => PaymentGateways::LABELS[$key]], $gateways),
             'publishableKey' => in_array(PaymentGateways::STRIPE, $gateways, true) ? config('services.stripe.public') : null,
+            'renewing' => $renewing === null ? null : [
+                'id' => $renewing->id,
+                'plan' => $renewing->plan?->name,
+                'ends_at' => $renewing->current_period_end->toIso8601String(),
+            ],
+            'eachPeriod' => $renewing !== null || app(\App\Services\Billing\ManualPaymentMethods::class)->chargesEachPeriod(),
         ]);
     }
 
@@ -109,7 +127,7 @@ class PricingController extends Controller
                     $request->interval,
                     null
                 );
-            } elseif ($paymentMethod && $this->gateways->stripe()) {
+            } elseif ($paymentMethod && in_array(PaymentGateways::STRIPE, $this->gateways->forCheckout(), true)) {
                 $result = $this->subscribeToPlan->handle(
                     $user,
                     $plan,

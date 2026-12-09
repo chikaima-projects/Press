@@ -6,6 +6,9 @@
 @if (! empty($seo['canonical']))
 <link rel="canonical" href="{{ $seo['canonical'] }}">
 @endif
+@if (\App\Support\Features::module('blog'))
+<link rel="alternate" type="application/rss+xml" title="{{ app(\App\Services\Website\SiteInfo::class)->name() }}" href="{{ route('website.feed') }}">
+@endif
 @foreach ($seo['og'] ?? [] as $property => $content)
 <meta property="og:{{ $property }}" content="{{ $content }}">
 @endforeach

@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use App\Models\User;
+use Filament\Facades\Filament;
 
 /**
  * Central source of truth for optional modules.
@@ -32,6 +34,11 @@ final class Features
 
     public const DARK_MODE = 'features.dark_mode';
 
+    public const ANALYTICS = 'features.analytics';
+
+    /** Visitors may sign in to the member area (subscriptions, profile). */
+    public const MEMBER_ACCOUNTS = 'features.member_accounts';
+
     /**
      * Social login providers supported by the application.
      */
@@ -53,6 +60,8 @@ final class Features
         self::CONTACT_FORMS => true,
         self::PUBLIC_SEARCH => true,
         self::DARK_MODE => true,
+        self::ANALYTICS => true,
+        self::MEMBER_ACCOUNTS => true,
     ];
 
     /**
@@ -70,6 +79,8 @@ final class Features
         'contact_forms' => self::CONTACT_FORMS,
         'public_search' => self::PUBLIC_SEARCH,
         'dark_mode' => self::DARK_MODE,
+        'analytics' => self::ANALYTICS,
+        'member_accounts' => self::MEMBER_ACCOUNTS,
     ];
 
     /**
@@ -87,7 +98,26 @@ final class Features
      */
     public static function enabled(string $key): bool
     {
+        // Without member accounts nobody outside the staff can sign up.
+        if ($key === self::REGISTRATION && ! self::enabled(self::MEMBER_ACCOUNTS)) {
+            return false;
+        }
+
         return Setting::getBooleanValue($key, self::DEFAULTS[$key] ?? false);
+    }
+
+    /**
+     * Whether visitors may have accounts and use the member area. When off,
+     * only staff (users who can open the admin panel) can sign in.
+     */
+    public static function memberAccounts(): bool
+    {
+        return self::enabled(self::MEMBER_ACCOUNTS);
+    }
+
+    public static function canSignIn(User $user): bool
+    {
+        return self::memberAccounts() || $user->canAccessPanel(Filament::getPanel('admin'));
     }
 
     /**
@@ -111,12 +141,13 @@ final class Features
     }
 
     /**
-     * Customer-facing billing requires both the install-level switch
-     * (BILLING_ENABLED) and the administrator toggle.
+     * Customer-facing billing requires the install-level switch
+     * (BILLING_ENABLED, on unless turned off), the administrator toggle and
+     * member accounts (subscriptions belong to members).
      */
     public static function billing(): bool
     {
-        return (bool) config('billing.enabled') && self::enabled(self::BILLING);
+        return (bool) config('billing.enabled') && self::enabled(self::BILLING) && self::memberAccounts();
     }
 
     /**
@@ -164,6 +195,7 @@ final class Features
             'contact_forms' => self::enabled(self::CONTACT_FORMS),
             'public_search' => self::enabled(self::PUBLIC_SEARCH),
             'dark_mode' => self::enabled(self::DARK_MODE),
+            'member_accounts' => self::memberAccounts(),
         ];
     }
 }

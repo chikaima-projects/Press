@@ -84,6 +84,10 @@ class AuthenticatedSessionController extends Controller
             ->where('oauth_provider_id', $providerId)
             ->first();
 
+        if (! $socialUser && ! Features::memberAccounts()) {
+            return redirect()->route('login')->withErrors(['login' => 'Member sign-in is not available on this site.']);
+        }
+
         if (! $socialUser) {
             $existingUser = User::query()->where('email', $email)->first();
 
@@ -129,6 +133,10 @@ class AuthenticatedSessionController extends Controller
             // forceFill: email_verified_at is intentionally excluded from $fillable
             // so it can never be mass-assigned from request input elsewhere.
             $socialUser->forceFill($updates)->save();
+        }
+
+        if (! Features::canSignIn($socialUser)) {
+            return redirect()->route('login')->withErrors(['login' => 'Member sign-in is not available on this site.']);
         }
 
         Auth::login($socialUser, true);

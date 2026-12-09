@@ -11,6 +11,7 @@ use Inertia\Inertia;
 
 Route::prefix('settings')->name('settings.')->middleware([
     'auth',
+    'members',
     EnsureUserIsVerified::class,
     MaintenanceModeEnabled::class,
     BlockImpersonatedAccess::class,

@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use App\Support\Features;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -133,6 +134,10 @@ class MagicLinkController extends Controller
 
         if (! $magicLink || ! Hash::check($request->code, $magicLink->code)) {
             return redirect()->route('login')->withErrors(['code' => 'Invalid or expired magic link.']);
+        }
+
+        if (! Features::canSignIn($user)) {
+            return redirect()->route('login')->withErrors(['code' => 'Member sign-in is not available on this site.']);
         }
 
         // Mark the magic link as used

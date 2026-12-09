@@ -11,6 +11,8 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use App\Support\Features;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -116,6 +118,12 @@ class FortifyServiceProvider extends ServiceProvider
                 ->first();
 
             if ($user && Hash::check($password, $user->password)) {
+                if (! Features::canSignIn($user)) {
+                    throw ValidationException::withMessages([
+                        'login' => 'Member sign-in is not available on this site.',
+                    ]);
+                }
+
                 return $user;
             }
 

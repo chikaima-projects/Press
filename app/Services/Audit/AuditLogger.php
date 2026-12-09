@@ -37,8 +37,8 @@ class AuditLogger
     }
 
     /**
-     * @param  array<string, mixed>  $values
-     * @return array<string, mixed>
+     * @param  array<array-key, mixed>  $values
+     * @return array<array-key, mixed>
      */
     private function redact(array $values): array
     {

@@ -1,23 +1,9 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 import { cn } from '@/lib/utils';
 import type { SiteFooter as SiteFooterConfig } from '@/types/website';
-import { ArrowUpRight, Dribbble, Facebook, Github, Globe, Instagram, Linkedin, Mail, MapPin, Phone, Twitter, Youtube, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
 import { FOCUS_RING, SmartLink } from './links';
-
-const SOCIAL: Record<string, { label: string; icon: LucideIcon }> = {
-    x: { label: 'X', icon: Twitter },
-    facebook: { label: 'Facebook', icon: Facebook },
-    instagram: { label: 'Instagram', icon: Instagram },
-    linkedin: { label: 'LinkedIn', icon: Linkedin },
-    youtube: { label: 'YouTube', icon: Youtube },
-    github: { label: 'GitHub', icon: Github },
-    dribbble: { label: 'Dribbble', icon: Dribbble },
-    tiktok: { label: 'TikTok', icon: Globe },
-    mastodon: { label: 'Mastodon', icon: Globe },
-    bluesky: { label: 'Bluesky', icon: Globe },
-    threads: { label: 'Threads', icon: Globe },
-    website: { label: 'Website', icon: Globe },
-};
+import { socialNetwork } from './social';
 
 const LINK = cn('text-site-text-muted hover:text-site-text rounded-sm text-sm transition', FOCUS_RING);
 
@@ -80,7 +66,7 @@ export function SiteFooter({ footer, name }: { footer: SiteFooterConfig; name: s
                         {footer.social.length > 0 && (
                             <ul className="flex flex-wrap gap-1" aria-label="Social media">
                                 {footer.social.map((link, index) => {
-                                    const network = SOCIAL[link.network] ?? SOCIAL.website;
+                                    const network = socialNetwork(link.network);
                                     const Icon = network.icon;
 
                                     return (
@@ -105,16 +91,27 @@ export function SiteFooter({ footer, name }: { footer: SiteFooterConfig; name: s
                     </div>
 
                     {footer.columns.length > 0 && (
-                        <div className={cn('grid gap-8 sm:grid-cols-2 md:col-span-8', footer.columns.length >= 3 && 'lg:grid-cols-3', footer.columns.length === 4 && 'lg:grid-cols-4')}>
+                        <div
+                            className={cn(
+                                'grid gap-8 sm:grid-cols-2 md:col-span-8',
+                                footer.columns.length >= 3 && 'lg:grid-cols-3',
+                                footer.columns.length === 4 && 'lg:grid-cols-4',
+                            )}
+                        >
                             {footer.columns.map((column, index) => (
                                 <nav key={index} aria-label={column.heading ?? `Footer ${index + 1}`}>
-                                    {column.heading && <h2 className="font-site-heading text-site-text mb-3 text-sm font-semibold">{column.heading}</h2>}
+                                    {column.heading && (
+                                        <h2 className="font-site-heading text-site-text mb-3 text-sm font-semibold">{column.heading}</h2>
+                                    )}
                                     <ul className="space-y-2">
-                                        {column.items.flatMap((item) => [item, ...(item.children ?? [])]).filter((item) => item.url).map((item, itemIndex) => (
-                                            <li key={itemIndex}>
-                                                <FooterLink url={item.url} label={item.label} newTab={item.new_tab} />
-                                            </li>
-                                        ))}
+                                        {column.items
+                                            .flatMap((item) => [item, ...(item.children ?? [])])
+                                            .filter((item) => item.url)
+                                            .map((item, itemIndex) => (
+                                                <li key={itemIndex}>
+                                                    <FooterLink url={item.url} label={item.label} newTab={item.new_tab} />
+                                                </li>
+                                            ))}
                                     </ul>
                                 </nav>
                             ))}
@@ -130,11 +127,13 @@ export function SiteFooter({ footer, name }: { footer: SiteFooterConfig; name: s
                         {footer.legal.length > 0 && (
                             <nav aria-label="Legal">
                                 <ul className="flex flex-wrap gap-x-4 gap-y-1">
-                                    {footer.legal.filter((item) => item.url).map((item, index) => (
-                                        <li key={index}>
-                                            <FooterLink url={item.url} label={item.label} newTab={item.new_tab} />
-                                        </li>
-                                    ))}
+                                    {footer.legal
+                                        .filter((item) => item.url)
+                                        .map((item, index) => (
+                                            <li key={index}>
+                                                <FooterLink url={item.url} label={item.label} newTab={item.new_tab} />
+                                            </li>
+                                        ))}
                                 </ul>
                             </nav>
                         )}

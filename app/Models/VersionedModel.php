@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $scheduled_version_id
  * @property DraftStatus $draft_status
  * @property string|null $draft_slug
+ * @property string|null $draft_title
  * @property string|null $published_slug
  * @property ContentVisibility|null $published_visibility
  * @property Carbon|null $published_at
@@ -59,6 +60,17 @@ abstract class VersionedModel extends Model
      * the newly published version (e.g. taxonomy pivots).
      */
     abstract public function syncPublishedRelations(?ContentVersion $version): void;
+
+    /**
+     * Extra denormalised columns derived from the published version (or
+     * reset when nothing is published), saved with the publication pointer.
+     *
+     * @return array<string, mixed>
+     */
+    public function publishedColumns(?ContentVersion $version): array
+    {
+        return [];
+    }
 
     protected function casts(): array
     {

@@ -37,13 +37,6 @@ class UserTest extends TestCase
             'group' => 'features',
         ]);
 
-        Setting::create([
-            'key' => 'features.enable_phone_verification',
-            'value' => 'true',
-            'type' => 'boolean',
-            'group' => 'features',
-        ]);
-
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'staff', 'guard_name' => 'web']);
@@ -123,19 +116,6 @@ class UserTest extends TestCase
         $this->assertTrue($user->hasVerifiedEmail());
     }
 
-    public function test_phone_verification_status()
-    {
-        $user = User::factory()->create([
-            'phone_verified_at' => null,
-        ]);
-
-        $this->assertFalse($user->hasVerifiedPhone());
-
-        $user->markPhoneAsVerified();
-
-        $this->assertTrue($user->hasVerifiedPhone());
-    }
-
     public function test_email_verification_rate_limiting()
     {
         $user = User::factory()->create();
@@ -153,23 +133,6 @@ class UserTest extends TestCase
         $this->assertFalse($user->sendVerificationEmailWithRateLimit());
     }
 
-    public function test_phone_verification_rate_limiting()
-    {
-        $user = User::factory()->create();
-
-        // First attempt should succeed
-        $this->assertTrue($user->sendPhoneVerificationCodeWithRateLimit());
-
-        // Second attempt should succeed
-        $this->assertTrue($user->sendPhoneVerificationCodeWithRateLimit());
-
-        // Third attempt should succeed
-        $this->assertTrue($user->sendPhoneVerificationCodeWithRateLimit());
-
-        // Fourth attempt should fail due to rate limiting
-        $this->assertFalse($user->sendPhoneVerificationCodeWithRateLimit());
-    }
-
     public function test_email_verification_disabled_setting()
     {
         // Update setting to disable email verification
@@ -181,18 +144,5 @@ class UserTest extends TestCase
         ]);
 
         $this->assertTrue($user->hasVerifiedEmail());
-    }
-
-    public function test_phone_verification_disabled_setting()
-    {
-        // Update setting to disable phone verification
-        Setting::where('key', 'features.enable_phone_verification')
-            ->update(['value' => encrypt('false')]);
-
-        $user = User::factory()->create([
-            'phone_verified_at' => null,
-        ]);
-
-        $this->assertTrue($user->hasVerifiedPhone());
     }
 }

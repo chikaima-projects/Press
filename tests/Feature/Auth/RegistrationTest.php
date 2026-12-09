@@ -25,7 +25,6 @@ test('new users can register', function () {
     $response = $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@saasphp.com',
-        'phone' => '1234567890',
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);
@@ -43,7 +42,6 @@ test('new users cannot register when registration is disabled', function () {
     $response = $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@saasphp.com',
-        'phone' => '1234567890',
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);
@@ -53,4 +51,22 @@ test('new users cannot register when registration is disabled', function () {
     $this->assertDatabaseMissing('users', [
         'email' => 'test@saasphp.com',
     ]);
+});
+
+test('registration requires an email address', function () {
+    Setting::updateOrCreate(
+        ['key' => 'features.enable_registration'],
+        ['value' => true, 'type' => 'boolean', 'group' => 'features']
+    );
+
+    $response = $this->post('/register', [
+        'name' => 'Phone Only',
+        'phone' => '1234567890',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    $this->assertGuest();
+    $response->assertSessionHasErrors('email');
+    $this->assertDatabaseMissing('users', ['name' => 'Phone Only']);
 });

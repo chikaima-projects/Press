@@ -65,21 +65,29 @@ test('requesting a password reset link does not verify an email address', functi
     expect($user->fresh()->email_verified_at)->toBeNull();
 });
 
-test('requesting a password reset link does not verify a phone number', function () {
-    Setting::updateOrCreate(
-        ['key' => 'features.enable_phone_verification'],
-        ['value' => true, 'type' => 'boolean', 'group' => 'features']
-    );
+test('phone-only accounts do not receive a reset token', function () {
+    Notification::fake();
 
     $user = User::factory()->create([
         'email' => null,
         'phone' => '+15555550123',
-        'phone_verified_at' => null,
     ]);
+
+    $this->post('/forgot-password', ['login' => $user->phone])
+        ->assertSessionHas('status', __('A reset link will be sent if the account exists.'));
+
+    Notification::assertNothingSent();
+    expect(DB::table('password_reset_tokens')->count())->toBe(0);
+});
+
+test('a reset link is emailed when an account is looked up by phone number', function () {
+    Notification::fake();
+
+    $user = User::factory()->create(['phone' => '+15555550126']);
 
     $this->post('/forgot-password', ['login' => $user->phone]);
 
-    expect($user->fresh()->phone_verified_at)->toBeNull();
+    Notification::assertSentTo($user, ResetPassword::class);
 });
 
 test('reset password screen can be rendered', function () {
@@ -125,18 +133,13 @@ test('email is verified only after password reset token is accepted', function (
     });
 });
 
-test('phone is verified only after password reset token is accepted', function () {
-    Setting::updateOrCreate(
-        ['key' => 'features.enable_phone_verification'],
-        ['value' => true, 'type' => 'boolean', 'group' => 'features']
-    );
-
-    $token = 'valid-phone-reset-token';
+test('legacy phone reset tokens are rejected', function () {
+    $token = 'legacy-phone-reset-token';
     $phoneLogin = 'phone:+15555550124';
     $user = User::factory()->create([
         'email' => null,
         'phone' => '+15555550124',
-        'phone_verified_at' => null,
+        'password' => 'old-password',
     ]);
 
     DB::table('password_reset_tokens')->insert([
@@ -148,11 +151,11 @@ test('phone is verified only after password reset token is accepted', function (
     $this->post('/reset-password', [
         'token' => $token,
         'email' => $phoneLogin,
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ])->assertSessionHasNoErrors();
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertSessionHasErrors('email');
 
-    expect($user->fresh()->phone_verified_at)->not->toBeNull();
+    expect(Hash::check('old-password', $user->fresh()->password))->toBeTrue();
 });
 
 test('password cannot be reset with an expired email token', function () {
@@ -170,31 +173,6 @@ test('password cannot be reset with an expired email token', function () {
     $this->post('/reset-password', [
         'token' => $token,
         'email' => $user->email,
-        'password' => 'new-password',
-        'password_confirmation' => 'new-password',
-    ])->assertSessionHasErrors('email');
-
-    expect(Hash::check('old-password', $user->fresh()->password))->toBeTrue();
-});
-
-test('password cannot be reset with an expired phone token', function () {
-    $token = 'expired-phone-reset-token';
-    $phoneLogin = 'phone:+15555550125';
-    $user = User::factory()->create([
-        'email' => null,
-        'phone' => '+15555550125',
-        'password' => 'old-password',
-    ]);
-
-    DB::table('password_reset_tokens')->insert([
-        'email' => $phoneLogin,
-        'token' => Hash::make($token),
-        'created_at' => now()->subMinutes(config('auth.passwords.users.expire') + 1),
-    ]);
-
-    $this->post('/reset-password', [
-        'token' => $token,
-        'email' => $phoneLogin,
         'password' => 'new-password',
         'password_confirmation' => 'new-password',
     ])->assertSessionHasErrors('email');

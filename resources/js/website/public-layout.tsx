@@ -1,0 +1,83 @@
+import { exactTitle } from '@/lib/document-title';
+import type { SharedData } from '@/types';
+import type { SiteDesign } from '@/types/website';
+import { Head, usePage } from '@inertiajs/react';
+import { Eye } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { SiteFooter } from './site-footer';
+import { SiteHeader } from './site-header';
+
+/** Used when no design was shared (pages outside the website routes, such as some error pages). */
+function fallbackDesign(blog: boolean): SiteDesign {
+    return {
+        header: {
+            layout: 'logo_left',
+            sticky: true,
+            menu: blog ? [{ label: 'Blog', url: '/blog', new_tab: false, children: [] }] : [],
+            announcement: null,
+            primary_cta: null,
+            secondary_cta: null,
+            show_login: true,
+            show_register: false,
+            show_theme_toggle: true,
+            mobile_navigation: 'dropdown',
+        },
+        footer: { columns: [], show_logo: false, description: null, contact: {}, social: [], copyright: null, legal: [], show_powered_by: true },
+    };
+}
+
+/**
+ * Header, footer and frame for every public page, built from the published
+ * website design (or the draft, in a design preview). Pages may hide the
+ * header or footer (page settings) and previews get a banner.
+ */
+export default function PublicLayout({
+    title,
+    children,
+    showHeader = true,
+    showFooter = true,
+    preview = false,
+}: {
+    title: string;
+    children: ReactNode;
+    showHeader?: boolean;
+    showFooter?: boolean;
+    preview?: boolean;
+}) {
+    const { features, site, design: shared } = usePage<SharedData & { design?: SiteDesign | null }>().props;
+    const siteName = site?.name || 'Press by C';
+    const design = shared ?? fallbackDesign(!!features?.blog);
+
+    return (
+        <>
+            <Head title={exactTitle(title)} />
+
+            <div className="site-root bg-site-background font-site-body text-site-text flex min-h-screen flex-col antialiased">
+                <a
+                    href="#main"
+                    className="bg-site-dark sr-only rounded-lg px-4 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
+                >
+                    Skip to content
+                </a>
+
+                {preview && (
+                    <div
+                        className="flex items-center justify-center gap-2 bg-amber-400 px-4 py-2 text-center text-sm font-medium text-amber-950"
+                        role="status"
+                    >
+                        <Eye className="size-4" aria-hidden="true" />
+                        Preview: this version is not live. Search engines never see preview links.
+                    </div>
+                )}
+
+                {showHeader && <SiteHeader header={design.header} name={siteName} />}
+
+                <main id="main" className="flex-1">
+                    {children}
+                </main>
+
+                {showFooter && <SiteFooter footer={design.footer} name={siteName} />}
+            </div>
+        </>
+    );
+}

@@ -1,0 +1,92 @@
+import { cn } from '@/lib/utils';
+import type { BlockSettings } from '@/types/website';
+import type { ReactNode } from 'react';
+
+const BACKGROUNDS: Record<NonNullable<BlockSettings['background']>, string> = {
+    none: '',
+    surface: 'bg-site-surface',
+    muted: 'bg-site-muted',
+    primary: 'site-inverse bg-site-primary text-site-primary-contrast',
+    secondary: 'site-inverse bg-site-secondary text-site-secondary-contrast',
+    accent: 'site-inverse bg-site-accent text-site-accent-contrast',
+    dark: 'site-inverse bg-site-dark text-white',
+};
+
+const TEXT_COLORS: Record<NonNullable<BlockSettings['text_color']>, string> = {
+    default: '',
+    muted: 'text-site-text-muted',
+    primary: 'text-site-primary',
+    inverse: 'site-inverse text-white',
+};
+
+const PADDING: Record<NonNullable<BlockSettings['padding']>, string> = {
+    none: 'py-0',
+    sm: 'py-8',
+    md: 'py-14 md:py-16',
+    lg: 'py-20 md:py-24',
+    xl: 'py-28 md:py-36',
+};
+
+const WIDTHS: Record<NonNullable<BlockSettings['width']>, string> = {
+    narrow: 'max-w-3xl',
+    default: 'max-w-6xl',
+    wide: 'max-w-7xl',
+    full: 'max-w-none',
+};
+
+const ALIGNMENT: Record<NonNullable<BlockSettings['alignment']>, string> = {
+    left: 'text-left',
+    center: 'text-center',
+    right: 'text-right',
+};
+
+const VISIBILITY: Record<NonNullable<BlockSettings['visibility']>, string> = {
+    all: '',
+    desktop: 'hidden md:block',
+    mobile: 'md:hidden',
+};
+
+/**
+ * Applies a block's shared presentation settings (design tokens only) and
+ * the page container. Blocks nested in a section column skip the container
+ * and outer spacing.
+ */
+export function BlockShell({
+    settings,
+    nested = false,
+    defaultPadding = 'md',
+    defaultWidth = 'default',
+    className,
+    children,
+}: {
+    settings: BlockSettings;
+    nested?: boolean;
+    defaultPadding?: NonNullable<BlockSettings['padding']>;
+    defaultWidth?: NonNullable<BlockSettings['width']>;
+    className?: string;
+    children: ReactNode;
+}) {
+    const width = settings.width ?? defaultWidth;
+    const hasBackground = !!settings.background && settings.background !== 'none';
+
+    return (
+        <section
+            id={settings.anchor || undefined}
+            className={cn(
+                'scroll-mt-24',
+                BACKGROUNDS[settings.background ?? 'none'],
+                TEXT_COLORS[settings.text_color ?? 'default'],
+                ALIGNMENT[settings.alignment ?? 'left'],
+                VISIBILITY[settings.visibility ?? 'all'],
+                nested ? (hasBackground ? 'rounded-site p-6' : '') : PADDING[settings.padding ?? defaultPadding],
+                className,
+            )}
+        >
+            {nested ? children : <div className={cn('mx-auto', WIDTHS[width], width === 'full' ? '' : 'px-6')}>{children}</div>}
+        </section>
+    );
+}
+
+export function BlockHeading({ children, className, as: Tag = 'h2' }: { children: ReactNode; className?: string; as?: 'h1' | 'h2' | 'h3' }) {
+    return <Tag className={cn('font-site-heading text-3xl font-bold tracking-tight text-balance md:text-4xl', className)}>{children}</Tag>;
+}

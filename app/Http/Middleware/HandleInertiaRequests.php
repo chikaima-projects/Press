@@ -64,6 +64,7 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             'status' => fn () => session('status'),
+            'error' => fn () => session('error'),
             // Route list for ziggy's route() during server-side rendering.
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),

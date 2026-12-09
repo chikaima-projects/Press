@@ -16,3 +16,6 @@ Artisan::command('billing:webhooks:retry {--max-retries=3}', function (WebhookSe
 })->purpose('Retry failed billing webhook logs');
 
 Schedule::command('billing:webhooks:retry')->everyFiveMinutes()->withoutOverlapping();
+
+Schedule::command('content:publish-scheduled')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('content:prune-revisions')->daily()->onOneServer();

@@ -14,6 +14,7 @@ use App\Services\Design\DesignDocument;
 use App\Support\Features;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -130,15 +131,21 @@ final class SiteBlockFields
             'opening_hours' => [
                 TextInput::make('heading')->maxLength(160)->placeholder('e.g. Opening hours'),
                 Repeater::make('days')
+                    ->table([
+                        TableColumn::make('Day'),
+                        TableColumn::make('Closed')->width('6rem'),
+                        TableColumn::make('Opens'),
+                        TableColumn::make('Closes'),
+                    ])
                     ->schema([
+                        Text::make(fn (Get $get) => Str::headline((string) $get('day'))),
+                        Toggle::make('closed')->live(),
+                        TextInput::make('opens')->type('time')->disabled(fn (Get $get) => (bool) $get('closed'))->dehydrated(),
+                        TextInput::make('closes')->type('time')->disabled(fn (Get $get) => (bool) $get('closed'))->dehydrated(),
                         Hidden::make('day'),
-                        Toggle::make('closed')->live()->inline(false),
-                        TextInput::make('opens')->type('time')->hidden(fn (Get $get) => (bool) $get('closed'))->dehydratedWhenHidden(),
-                        TextInput::make('closes')->type('time')->hidden(fn (Get $get) => (bool) $get('closed'))->dehydratedWhenHidden(),
                     ])
                     ->default($type->defaults()['days'])
-                    ->columns(3)->addable(false)->deletable(false)->reorderable(false)
-                    ->itemLabel(fn (array $state) => Str::headline((string) ($state['day'] ?? ''))),
+                    ->addable(false)->deletable(false)->reorderable(false),
                 TextInput::make('note')->maxLength(300)->placeholder('e.g. Closed on bank holidays'),
             ],
             'social_links' => [

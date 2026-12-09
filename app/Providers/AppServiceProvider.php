@@ -33,6 +33,7 @@ use App\Blocks\Types\TeamBlock;
 use App\Blocks\Types\TestimonialsBlock;
 use App\Blocks\Types\VideoBlock;
 use App\Models\Category;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Redirect;
@@ -153,8 +154,8 @@ class AppServiceProvider extends ServiceProvider
             ? [...request()->attributes->get('design.preview_banner'), 'exit_url' => route('design.preview.exit')]
             : null);
 
-        // Public website data (sitemap, feed) is rebuilt when what it shows changes.
-        foreach ([Setting::class, Category::class, Tag::class, Redirect::class] as $model) {
+        // Public website data (sitemap, feed, sections) is rebuilt when what it shows changes.
+        foreach ([Setting::class, Category::class, Tag::class, Redirect::class, Media::class] as $model) {
             $model::saved(fn () => app(PublicCache::class)->flush());
             $model::deleted(fn () => app(PublicCache::class)->flush());
         }

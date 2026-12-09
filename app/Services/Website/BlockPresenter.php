@@ -366,7 +366,8 @@ class BlockPresenter
             return null;
         }
 
-        $blocks = ReusableSection::query()->with('publishedVersion')->find($id)?->publishedVersion?->get('blocks');
+        // Cached under the website version, which every section publish replaces.
+        $blocks = app(PublicCache::class)->remember("section.{$id}", fn () => ReusableSection::query()->with('publishedVersion')->find($id)?->publishedVersion?->get('blocks') ?? []);
 
         if (! is_array($blocks) || $blocks === []) {
             return null;

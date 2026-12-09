@@ -33,9 +33,14 @@ class Redirects
         private readonly AuditLogger $audit,
     ) {}
 
+    /**
+     * Drop the cached table now and again once the transaction commits, so
+     * a request in between cannot keep the old table cached for good.
+     */
     public static function flush(): void
     {
         Cache::forget(self::CACHE);
+        DB::afterCommit(fn () => Cache::forget(self::CACHE));
     }
 
     // ---------------------------------------------------------------------

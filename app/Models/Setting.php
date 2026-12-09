@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\FireImageUpdatedEvent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Stores encrypted application settings with cached lookups.
@@ -83,8 +84,10 @@ class Setting extends Model
             $this->getOriginal('key'),
         ]);
 
+        // Again after the commit, so a request in between cannot re-cache the old value.
         foreach (array_unique($keys) as $key) {
             cache()->forget("setting.{$key}");
+            DB::afterCommit(fn () => cache()->forget("setting.{$key}"));
         }
     }
 }

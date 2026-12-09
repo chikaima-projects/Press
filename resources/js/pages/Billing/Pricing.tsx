@@ -50,7 +50,16 @@ interface Subscription {
     status: string;
 }
 
+interface PricingPageContent {
+    heading: string;
+    intro: string | null;
+    faq_enabled: boolean;
+    faq_heading: string;
+    faq: { question: string; answer: string }[];
+}
+
 interface Props {
+    content: PricingPageContent;
     plans: Plan[];
     userSubscription: Subscription | null;
     paymentsAvailable: boolean;
@@ -68,7 +77,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Pricing', href: '/billing/pricing' },
 ];
 
-export default function PricingPage({ plans, userSubscription, paymentsAvailable, currency }: Props) {
+export default function PricingPage({ content, plans, userSubscription, paymentsAvailable, currency }: Props) {
     const { auth } = usePage<SharedData>().props;
     const isAuthenticated = Boolean(auth?.user);
     const [billingInterval, setBillingInterval] = React.useState<'monthly' | 'annually'>('monthly');
@@ -135,11 +144,11 @@ export default function PricingPage({ plans, userSubscription, paymentsAvailable
             <div className={isAuthenticated ? '' : 'mx-auto max-w-7xl'}>
                 <div className={isAuthenticated ? '' : 'mb-12 text-center'}>
                     {isAuthenticated ? (
-                        <BillingPageHeader title="Simple, Transparent Pricing" description="Choose the perfect plan for your needs." />
+                        <BillingPageHeader title={content.heading} description={content.intro ?? ''} />
                     ) : (
                         <>
-                            <h1 className="mb-4 text-4xl font-bold text-gray-900">Simple, Transparent Pricing</h1>
-                            <p className="mb-8 text-xl text-gray-600">Choose the perfect plan for your needs</p>
+                            <h1 className="mb-4 text-4xl font-bold text-gray-900">{content.heading}</h1>
+                            {content.intro && <p className="mb-8 text-xl text-gray-600">{content.intro}</p>}
                         </>
                     )}
 
@@ -265,26 +274,19 @@ export default function PricingPage({ plans, userSubscription, paymentsAvailable
                     <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{subscribeError}</div>
                 )}
 
-                <div className={`${isAuthenticated ? '' : 'mx-auto mt-16 max-w-4xl'} bg-card mt-6 rounded-xl border p-8`}>
-                    <h2 className="mb-4 text-2xl font-bold">Frequently Asked Questions</h2>
-                    <div className="space-y-6">
-                        <div>
-                            <h3 className="mb-2 text-lg font-semibold">Can I change plans?</h3>
-                            <p className="text-gray-600">Yes, you can upgrade or downgrade your plan at any time. Changes take effect immediately.</p>
-                        </div>
-                        <div>
-                            <h3 className="mb-2 text-lg font-semibold">Is there a contract?</h3>
-                            <p className="text-gray-600">No, there is no long-term contract. You can cancel your subscription at any time.</p>
-                        </div>
-                        <div>
-                            <h3 className="mb-2 text-lg font-semibold">What payment methods do you accept?</h3>
-                            <p className="text-gray-600">
-                                Cards everywhere, plus bank transfer, USSD and mobile money where Paystack is offered. Payments are handled by our
-                                payment providers; we never store card numbers.
-                            </p>
+                {content.faq_enabled && content.faq.length > 0 && (
+                    <div className={`${isAuthenticated ? '' : 'mx-auto mt-16 max-w-4xl'} bg-card mt-6 rounded-xl border p-8`}>
+                        <h2 className="mb-4 text-2xl font-bold">{content.faq_heading}</h2>
+                        <div className="space-y-6">
+                            {content.faq.map((item, index) => (
+                                <div key={index}>
+                                    <h3 className="mb-2 text-lg font-semibold">{item.question}</h3>
+                                    <p className="whitespace-pre-line text-gray-600">{item.answer}</p>
+                                </div>
+                            ))}
                         </div>
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );

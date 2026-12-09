@@ -33,8 +33,7 @@ class MediaResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-photo';
 
-    /** A top-level item under Dashboard, outside the Website group. */
-    protected static string|\UnitEnum|null $navigationGroup = null;
+    protected static string|\UnitEnum|null $navigationGroup = 'Components';
 
     protected static ?int $navigationSort = 1;
 

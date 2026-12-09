@@ -83,7 +83,7 @@ class AdminPanelProvider extends PanelProvider
             ->font(fn () => app(SiteDesignService::class)->brand()['font'], provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarWidth('16rem')
-            ->navigationGroups(['Website', 'Billing', __('message.system_group')])
+            ->navigationGroups(['Website', 'Components', 'Billing', __('message.system_group')])
             ->breadcrumbs(false)
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.sidebar-accordion'))
             // Custom CSS from Design > Custom CSS, after the theme so it wins. Add ?safe-css to any admin address to skip it.

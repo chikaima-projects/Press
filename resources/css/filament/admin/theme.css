@@ -750,6 +750,32 @@
     @apply mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-white/5 dark:text-slate-400;
 }
 
+/* Reusable sections */
+.cp-section-usage {
+    @apply divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 dark:divide-white/5 dark:border-white/10;
+
+    & > li { @apply flex items-center gap-2 px-3 py-2 text-sm; }
+}
+
+.cp-section-usage-title {
+    @apply min-w-0 flex-1 truncate font-medium text-slate-800 dark:text-slate-100;
+
+    a& { @apply hover:text-primary-600 hover:underline; }
+}
+
+/* Form submissions */
+.cp-submission-answers {
+    @apply divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 dark:divide-white/5 dark:border-white/10;
+
+    & > div { @apply grid gap-1 px-3 py-2.5 sm:grid-cols-[11rem_1fr] sm:gap-4; }
+    & dt { @apply text-sm font-medium text-slate-500 dark:text-slate-400; }
+    & dd { @apply text-sm break-words whitespace-pre-wrap text-slate-900 dark:text-white; }
+}
+
+.cp-submission-meta {
+    @apply mt-3 space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-white/5 dark:text-slate-400;
+}
+
 /*
   A waiting update glows red: the Status card, the Updates tab and Site
   Settings in the menu (both carry a red badge then).

@@ -3,10 +3,9 @@
 namespace App\Services\Content;
 
 use App\Enums\DraftStatus;
-use App\Models\Contracts\VersionedContent;
 use App\Models\User;
+use App\Models\VersionedModel;
 use App\Services\Content\Exceptions\InvalidWorkflowTransition;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ContentWorkflowService extends ContentService
 {
-    public function submitForReview(User $actor, VersionedContent&Model $content, ?int $expectedLockVersion = null): void
+    public function submitForReview(User $actor, VersionedModel $content, ?int $expectedLockVersion = null): void
     {
         $this->authorize($actor, 'update', $content);
         $this->assertStatus($content, [DraftStatus::Draft], 'Only drafts can be submitted for review.');
@@ -27,7 +26,7 @@ class ContentWorkflowService extends ContentService
         $this->transition($actor, $content, DraftStatus::InReview, 'content.submitted_for_review', $expectedLockVersion);
     }
 
-    public function approve(User $actor, VersionedContent&Model $content, ?int $expectedLockVersion = null): void
+    public function approve(User $actor, VersionedModel $content, ?int $expectedLockVersion = null): void
     {
         $this->authorize($actor, 'review', $content);
         $this->assertStatus($content, [DraftStatus::InReview], 'Only content in review can be approved.');
@@ -37,7 +36,7 @@ class ContentWorkflowService extends ContentService
 
     public function returnToDraft(
         User $actor,
-        VersionedContent&Model $content,
+        VersionedModel $content,
         ?string $note = null,
         ?int $expectedLockVersion = null,
     ): void {
@@ -50,7 +49,7 @@ class ContentWorkflowService extends ContentService
     /**
      * @param  list<DraftStatus>  $allowed
      */
-    private function assertStatus(VersionedContent&Model $content, array $allowed, string $message): void
+    private function assertStatus(VersionedModel $content, array $allowed, string $message): void
     {
         if (! in_array($content->draft_status, $allowed, true)) {
             throw new InvalidWorkflowTransition($message);
@@ -62,7 +61,7 @@ class ContentWorkflowService extends ContentService
      */
     private function transition(
         User $actor,
-        VersionedContent&Model $content,
+        VersionedModel $content,
         DraftStatus $status,
         string $action,
         ?int $expectedLockVersion,

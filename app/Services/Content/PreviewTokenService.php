@@ -3,11 +3,10 @@
 namespace App\Services\Content;
 
 use App\Models\ContentVersion;
-use App\Models\Contracts\VersionedContent;
 use App\Models\PreviewToken;
 use App\Models\User;
+use App\Models\VersionedModel;
 use App\Services\Audit\AuditLogger;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -24,7 +23,7 @@ class PreviewTokenService
     /**
      * @return array{token: string, preview: PreviewToken}
      */
-    public function create(User $actor, VersionedContent&Model $content, ?ContentVersion $version = null, ?int $ttlHours = null): array
+    public function create(User $actor, VersionedModel $content, ?ContentVersion $version = null, ?int $ttlHours = null): array
     {
         Gate::forUser($actor)->authorize('update', $content);
 

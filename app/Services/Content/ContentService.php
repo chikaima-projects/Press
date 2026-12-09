@@ -3,11 +3,10 @@
 namespace App\Services\Content;
 
 use App\Models\ContentVersion;
-use App\Models\Contracts\VersionedContent;
 use App\Models\User;
+use App\Models\VersionedModel;
 use App\Services\Audit\AuditLogger;
 use App\Services\Content\Exceptions\ContentConflictException;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -35,7 +34,7 @@ abstract class ContentService
      *
      * @throws ContentConflictException
      */
-    protected function claim(VersionedContent&Model $content, ?int $expectedLockVersion): void
+    protected function claim(VersionedModel $content, ?int $expectedLockVersion): void
     {
         $expected = $expectedLockVersion ?? $content->lock_version;
 
@@ -55,7 +54,7 @@ abstract class ContentService
      * @param  array<string, mixed>  $snapshot
      */
     protected function createVersion(
-        VersionedContent&Model $content,
+        VersionedModel $content,
         array $snapshot,
         ?User $actor,
         ?string $changeDescription = null,
@@ -85,7 +84,7 @@ abstract class ContentService
     /**
      * @return array<string, mixed>
      */
-    protected function describe(VersionedContent&Model $content, ?ContentVersion $version = null): array
+    protected function describe(VersionedModel $content, ?ContentVersion $version = null): array
     {
         return array_filter([
             'title' => $version?->get('title'),

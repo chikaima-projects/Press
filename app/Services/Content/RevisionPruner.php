@@ -5,7 +5,7 @@ namespace App\Services\Content;
 use App\Models\AuditEvent;
 use App\Models\ContentVersion;
 use App\Models\PreviewToken;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\VersionedModel;
 
 /**
  * Deletes old revisions beyond the configured retention. Never deletes:
@@ -38,7 +38,7 @@ class RevisionPruner
         return $deleted;
     }
 
-    private function pruneItem(Model $content, int $keep): int
+    private function pruneItem(VersionedModel $content, int $keep): int
     {
         $versionIds = ContentVersion::query()
             ->where('versionable_type', $content->getMorphClass())

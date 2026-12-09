@@ -5,9 +5,8 @@ namespace App\Services\Content;
 use App\Blocks\BlockRegistry;
 use App\Enums\DraftStatus;
 use App\Models\ContentVersion;
-use App\Models\Contracts\VersionedContent;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\VersionedModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -19,11 +18,10 @@ use InvalidArgumentException;
 class ContentDraftService extends ContentService
 {
     /**
-     * @param  class-string<VersionedContent&Model>  $class
+     * @param  class-string<VersionedModel>  $class
      * @param  array<string, mixed>  $input
-     * @return VersionedContent&Model
      */
-    public function create(User $actor, string $class, array $input, ?string $changeDescription = null): Model
+    public function create(User $actor, string $class, array $input, ?string $changeDescription = null): VersionedModel
     {
         $this->authorize($actor, 'create', $class);
 
@@ -31,17 +29,16 @@ class ContentDraftService extends ContentService
     }
 
     /**
-     * @param  class-string<VersionedContent&Model>  $class
+     * @param  class-string<VersionedModel>  $class
      * @param  array<string, mixed>  $input
      * @param  array<string, mixed>|null  $previous  Snapshot whose password hash may be kept.
-     * @return VersionedContent&Model
      */
-    private function store(User $actor, string $class, array $input, ?array $previous, string $changeDescription): Model
+    private function store(User $actor, string $class, array $input, ?array $previous, string $changeDescription): VersionedModel
     {
         $snapshot = $this->validator->validate($class, $input, null, $previous, $actor);
 
         return DB::transaction(function () use ($actor, $class, $snapshot, $changeDescription) {
-            /** @var VersionedContent&Model $content */
+            /** @var VersionedModel $content */
             $content = new $class;
             $content->forceFill([
                 'author_id' => $actor->getKey(),
@@ -70,7 +67,7 @@ class ContentDraftService extends ContentService
      */
     public function saveDraft(
         User $actor,
-        VersionedContent&Model $content,
+        VersionedModel $content,
         array $input,
         int $expectedLockVersion,
         ?string $changeDescription = null,
@@ -106,7 +103,7 @@ class ContentDraftService extends ContentService
      */
     public function restoreRevision(
         User $actor,
-        VersionedContent&Model $content,
+        VersionedModel $content,
         ContentVersion $revision,
         int $expectedLockVersion,
     ): ContentVersion {
@@ -147,10 +144,8 @@ class ContentDraftService extends ContentService
 
     /**
      * Create an unpublished copy of the current draft with a free slug.
-     *
-     * @return VersionedContent&Model
      */
-    public function duplicate(User $actor, VersionedContent&Model $content): Model
+    public function duplicate(User $actor, VersionedModel $content): VersionedModel
     {
         $this->authorize($actor, 'view', $content);
         $this->authorize($actor, 'create', $content::class);
@@ -186,7 +181,7 @@ class ContentDraftService extends ContentService
     }
 
     /**
-     * @param  class-string<Model>  $class
+     * @param  class-string<VersionedModel>  $class
      */
     private function freeSlug(string $class, string $base): string
     {

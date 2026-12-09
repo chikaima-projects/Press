@@ -2,32 +2,30 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasContentVersions;
-use App\Models\Contracts\VersionedContent;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * A blog post served at /blog/{slug}. The categories and tags relations
  * reflect the published version only.
  */
-class Post extends Model implements VersionedContent
+class Post extends VersionedModel
 {
-    use HasContentVersions, SoftDeletes;
-
-    protected $guarded = ['*'];
-
     public static function contentType(): string
     {
         return 'post';
     }
 
+    /**
+     * @return BelongsToMany<Category, $this>
+     */
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class);
     }
 
+    /**
+     * @return BelongsToMany<Tag, $this>
+     */
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);

@@ -6,13 +6,12 @@ use App\Enums\DraftStatus;
 use App\Events\Content\ContentPublished;
 use App\Events\Content\ContentUnpublished;
 use App\Models\ContentVersion;
-use App\Models\Contracts\VersionedContent;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\User;
+use App\Models\VersionedModel;
 use App\Services\Content\Exceptions\InvalidWorkflowTransition;
 use DateTimeInterface;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,14 +29,14 @@ use Throwable;
  */
 class ContentPublisher extends ContentService
 {
-    /** @var list<class-string<VersionedContent&Model>> */
+    /** @var list<class-string<VersionedModel>> */
     public const CONTENT_TYPES = [Page::class, Post::class];
 
     /**
      * Publish the current draft immediately. Any pending schedule is
      * cancelled so an older scheduled version cannot overwrite it later.
      */
-    public function publish(User $actor, VersionedContent&Model $content, ?int $expectedLockVersion = null): ContentVersion
+    public function publish(User $actor, VersionedModel $content, ?int $expectedLockVersion = null): ContentVersion
     {
         $this->authorize($actor, 'publish', $content);
         $this->assertNotTrashed($content);
@@ -59,7 +58,7 @@ class ContentPublisher extends ContentService
      */
     public function schedule(
         User $actor,
-        VersionedContent&Model $content,
+        VersionedModel $content,
         DateTimeInterface $publishAt,
         ?int $expectedLockVersion = null,
     ): ContentVersion {
@@ -91,7 +90,7 @@ class ContentPublisher extends ContentService
         });
     }
 
-    public function cancelSchedule(User $actor, VersionedContent&Model $content, ?int $expectedLockVersion = null): void
+    public function cancelSchedule(User $actor, VersionedModel $content, ?int $expectedLockVersion = null): void
     {
         $this->authorize($actor, 'publish', $content);
 
@@ -112,7 +111,7 @@ class ContentPublisher extends ContentService
     /**
      * Remove content from the public website. Revision history is kept.
      */
-    public function unpublish(User $actor, VersionedContent&Model $content, ?int $expectedLockVersion = null): void
+    public function unpublish(User $actor, VersionedModel $content, ?int $expectedLockVersion = null): void
     {
         $this->authorize($actor, 'publish', $content);
 
@@ -129,7 +128,7 @@ class ContentPublisher extends ContentService
     /**
      * Take content offline and cancel any schedule, keeping it for reference.
      */
-    public function archive(User $actor, VersionedContent&Model $content, ?int $expectedLockVersion = null): void
+    public function archive(User $actor, VersionedModel $content, ?int $expectedLockVersion = null): void
     {
         $this->authorize($actor, 'publish', $content);
 
@@ -147,7 +146,7 @@ class ContentPublisher extends ContentService
     /**
      * Bring archived content back as an unpublished draft.
      */
-    public function unarchive(User $actor, VersionedContent&Model $content, ?int $expectedLockVersion = null): void
+    public function unarchive(User $actor, VersionedModel $content, ?int $expectedLockVersion = null): void
     {
         $this->authorize($actor, 'publish', $content);
 
@@ -166,7 +165,7 @@ class ContentPublisher extends ContentService
      * Soft-delete content. It is taken offline first; versions are kept so
      * it can be restored.
      */
-    public function trash(User $actor, VersionedContent&Model $content): void
+    public function trash(User $actor, VersionedModel $content): void
     {
         $this->authorize($actor, 'delete', $content);
         $this->assertNotTrashed($content);
@@ -181,7 +180,7 @@ class ContentPublisher extends ContentService
     /**
      * Restore soft-deleted content as an unpublished draft.
      */
-    public function restoreTrashed(User $actor, VersionedContent&Model $content): void
+    public function restoreTrashed(User $actor, VersionedModel $content): void
     {
         $this->authorize($actor, 'restore', $content);
 
@@ -227,14 +226,14 @@ class ContentPublisher extends ContentService
     }
 
     /**
-     * @param  class-string<VersionedContent&Model>  $class
+     * @param  class-string<VersionedModel>  $class
      * @return 'published'|'failed'|null Null when there was nothing to do.
      */
     private function publishScheduledItem(string $class, int $id, Carbon $now): ?string
     {
         try {
             return $this->guardSlug(fn () => DB::transaction(function () use ($class, $id, $now) {
-                /** @var (VersionedContent&Model)|null $content */
+                /** @var VersionedModel|null $content */
                 $content = $class::query()->lockForUpdate()->find($id);
 
                 // Another worker got here first, or the schedule changed.
@@ -271,7 +270,7 @@ class ContentPublisher extends ContentService
      * was taken). Clear the schedule so it is not retried every minute, and
      * record why. The previous live version stays online.
      *
-     * @param  class-string<VersionedContent&Model>  $class
+     * @param  class-string<VersionedModel>  $class
      * @param  array<string, list<string>>  $errors
      */
     private function recordScheduleFailure(string $class, int $id, array $errors): void
@@ -297,7 +296,7 @@ class ContentPublisher extends ContentService
         ]);
     }
 
-    private function makeLive(VersionedContent&Model $content, ContentVersion $version, ?User $actor, string $action): void
+    private function makeLive(VersionedModel $content, ContentVersion $version, ?User $actor, string $action): void
     {
         $previousSlug = $content->published_slug;
         $cancelledSchedule = $content->scheduled_version_id !== null && $content->scheduled_version_id !== $version->getKey()
@@ -336,7 +335,7 @@ class ContentPublisher extends ContentService
         );
     }
 
-    private function takeOffline(VersionedContent&Model $content, User $actor, string $action): void
+    private function takeOffline(VersionedModel $content, User $actor, string $action): void
     {
         $slug = $content->published_slug;
         $wasLive = $content->published_version_id !== null;
@@ -359,7 +358,7 @@ class ContentPublisher extends ContentService
         }
     }
 
-    private function assertNotTrashed(VersionedContent&Model $content): void
+    private function assertNotTrashed(VersionedModel $content): void
     {
         if (method_exists($content, 'trashed') && $content->trashed()) {
             throw new InvalidWorkflowTransition('Deleted content must be restored first.');

@@ -7,12 +7,12 @@ use App\Enums\ContentVisibility;
 use App\Enums\PageTemplate;
 use App\Models\Category;
 use App\Models\ContentVersion;
-use App\Models\Contracts\VersionedContent;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
+use App\Models\VersionedModel;
 use App\Support\ReservedSlugs;
 use App\Support\SafeUrl;
 use Closure;
@@ -43,14 +43,14 @@ class ContentValidator
     /**
      * Validate editor input and build the snapshot to store.
      *
-     * @param  class-string<VersionedContent&Model>  $class
+     * @param  class-string<VersionedModel>  $class
      * @param  array<string, mixed>  $input
      * @param  array<string, mixed>|null  $previous  Snapshot whose password hash may be kept.
      * @return array<string, mixed>
      *
      * @throws ValidationException
      */
-    public function validate(string $class, array $input, ?Model $content, ?array $previous, User $actor): array
+    public function validate(string $class, array $input, ?VersionedModel $content, ?array $previous, User $actor): array
     {
         $isPost = $class === Post::class;
 
@@ -102,7 +102,7 @@ class ContentValidator
      *
      * @throws ValidationException
      */
-    public function validateForPublication(VersionedContent&Model $content, ContentVersion $version): void
+    public function validateForPublication(VersionedModel $content, ContentVersion $version): void
     {
         $snapshot = $version->content;
         $errors = [];
@@ -171,11 +171,11 @@ class ContentValidator
     }
 
     /**
-     * @param  class-string<Model>  $class
+     * @param  class-string<VersionedModel>  $class
      * @param  array<string, mixed>|null  $previous
      * @return array<string, mixed>
      */
-    private function rules(string $class, ?Model $content, ?array $previous, User $actor): array
+    private function rules(string $class, ?VersionedModel $content, ?array $previous, User $actor): array
     {
         $hasPreviousPassword = ($previous['visibility'] ?? null) === ContentVisibility::Password->value
             && filled($previous['password_hash'] ?? null);
@@ -220,9 +220,9 @@ class ContentValidator
     }
 
     /**
-     * @param  class-string<Model>  $class
+     * @param  class-string<VersionedModel>  $class
      */
-    private function slugRule(string $class, ?Model $content): Closure
+    private function slugRule(string $class, ?VersionedModel $content): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($class, $content): void {
             if (! is_string($value)) {
@@ -265,9 +265,9 @@ class ContentValidator
     }
 
     /**
-     * @param  class-string<Model>  $class
+     * @param  class-string<VersionedModel>  $class
      */
-    private function publishedSlugTaken(string $class, string $slug, Model $content): bool
+    private function publishedSlugTaken(string $class, string $slug, VersionedModel $content): bool
     {
         return $class::query()
             ->whereKeyNot($content->getKey())

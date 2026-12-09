@@ -195,7 +195,7 @@ class BlockRegistry
             }
         }
 
-        return trim(implode(' ', array_filter($parts, 'strlen')));
+        return trim(implode(' ', array_filter($parts, fn (string $part): bool => $part !== '')));
     }
 
     /**

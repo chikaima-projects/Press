@@ -103,7 +103,7 @@ final class RichTextValidator
             $document['content'] ?? [],
         );
 
-        return trim(implode(' ', array_filter($parts, 'strlen')));
+        return trim(implode(' ', array_filter($parts, fn (string $part): bool => $part !== '')));
     }
 
     private function node(mixed $node, string $path, int $depth): void

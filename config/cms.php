@@ -121,7 +121,7 @@ return [
         'media', 'preview', 'design-preview', 'feed.xml', 'sitemap.xml', 'robots.txt',
         'forgot-password', 'reset-password', 'verify-email', 'two-factor-challenge',
         'confirm-password', 'magic', 'auth', 'impersonate', 'webhooks', 'livewire',
-        'filament', 'up', 'build', 'vendor', 'favicon.ico',
+        'filament', 'up', 'build', 'vendor', 'favicon.ico', 'forms', 'newsletter', 'section-preview',
     ],
 
 ];

@@ -6,20 +6,26 @@ use App\Models\AuditEvent;
 use App\Models\BillingPayment;
 use App\Models\Category;
 use App\Models\CustomerSubscription;
+use App\Models\Form;
+use App\Models\FormSubmission;
 use App\Models\Media;
+use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Redirect;
+use App\Models\ReusableSection;
 use App\Models\SubscriptionPlan;
 use App\Models\Tag;
 use App\Models\User;
 use App\Policies\AuditEventPolicy;
 use App\Policies\BillingPaymentPolicy;
+use App\Policies\FormPolicy;
 use App\Policies\MediaPolicy;
 use App\Policies\PagePolicy;
 use App\Policies\PlanPolicy;
 use App\Policies\PostPolicy;
 use App\Policies\RedirectPolicy;
+use App\Policies\ReusableSectionPolicy;
 use App\Policies\SubscriptionPolicy;
 use App\Policies\TaxonomyPolicy;
 use App\Policies\UserPolicy;
@@ -49,6 +55,10 @@ class AuthServiceProvider extends ServiceProvider
         Gate::policy(Tag::class, TaxonomyPolicy::class);
         Gate::policy(AuditEvent::class, AuditEventPolicy::class);
         Gate::policy(Redirect::class, RedirectPolicy::class);
+        Gate::policy(ReusableSection::class, ReusableSectionPolicy::class);
+        Gate::policy(Form::class, FormPolicy::class);
+        Gate::policy(FormSubmission::class, FormPolicy::class);
+        Gate::policy(NewsletterSubscriber::class, FormPolicy::class);
 
         Gate::before(function ($user, string $ability) {
             if (! config('filament-shield.super_admin.enabled')) {

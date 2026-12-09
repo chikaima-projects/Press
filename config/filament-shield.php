@@ -125,6 +125,9 @@ return [
         'manage_taxonomy' => 'Manage categories and tags',
         'view_audit_log' => 'View the activity log',
         'manage_design' => 'Manage the website design',
+        'manage_redirects' => 'Manage redirects',
+        'manage_forms' => 'Manage forms and submissions',
+        'manage_sections' => 'Manage reusable sections',
     ],
 
     'discovery' => [

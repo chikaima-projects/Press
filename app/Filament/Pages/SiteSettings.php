@@ -6,6 +6,7 @@ use App\Actions\Settings\UpdateSettings;
 use App\Livewire\Admin\UpdatesPanel;
 use App\Models\Setting;
 use App\Services\Media\MediaStorage;
+use App\Services\Newsletter\NewsletterSubscriptions;
 use App\Services\Updates\UpdateManager;
 use App\Services\Website\Homepage;
 use App\Support\Features;
@@ -114,6 +115,11 @@ class SiteSettings extends Page implements HasForms
             if (! Arr::has($payload, $key)) {
                 Arr::set($payload, $key, $default);
             }
+        }
+
+        // Settings that default to on must show as on until first saved.
+        if (! Arr::has($payload, NewsletterSubscriptions::DOUBLE_OPT_IN)) {
+            Arr::set($payload, NewsletterSubscriptions::DOUBLE_OPT_IN, true);
         }
 
         // Storage and payment settings added after the site was installed
@@ -262,6 +268,33 @@ class SiteSettings extends Page implements HasForms
                                         ->minValue(1)
                                         ->maxValue(48)
                                         ->default(9),
+                                ]),
+                            Section::make('Newsletter')
+                                ->icon('heroicon-o-at-symbol')
+                                ->description('Sign-ups from newsletter forms, listed under Website › Subscribers.')
+                                ->collapsible()
+                                ->collapsed()
+                                ->schema([
+                                    Toggle::make(NewsletterSubscriptions::DOUBLE_OPT_IN)
+                                        ->label('Ask new subscribers to confirm by email')
+                                        ->helperText('Recommended: only confirmed addresses count as subscribed.')
+                                        ->default(true),
+                                ]),
+                            Section::make('Spam protection')
+                                ->icon('heroicon-o-shield-check')
+                                ->description('Optional Cloudflare Turnstile check for forms that turn it on.')
+                                ->columns(2)
+                                ->collapsible()
+                                ->collapsed()
+                                ->schema([
+                                    TextInput::make('captcha.turnstile.site_key')
+                                        ->label('Turnstile site key')
+                                        ->maxLength(200),
+                                    TextInput::make('captcha.turnstile.secret_key')
+                                        ->label('Turnstile secret key')
+                                        ->password()
+                                        ->revealable()
+                                        ->maxLength(200),
                                 ]),
                         ])->icon('heroicon-o-globe-alt'),
                     Tab::make('Social Login')->label(__('message.social_login_tab'))

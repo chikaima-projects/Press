@@ -28,7 +28,7 @@ trait LoadEmailConfig
         // Retrieve common settings
         $client = Setting::getValue('email.client_name');
         $from = Setting::getValue('email.from.address', 'no-reply@example.com');
-        $siteName = Setting::getValue('site.name', 'Built with SaaS PHP');
+        $siteName = Setting::getValue('site.name', 'Chikaima Press');
         $domain = $this->mailDomainFromAddress($from);
 
         // Silent warning message

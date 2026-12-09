@@ -124,7 +124,7 @@ class SiteSettings extends Page implements HasForms
                                             'not_regex:/http[s]?:\/\//',
                                             'not_regex:/\//',
                                         ])
-                                        ->placeholder('saasphp.com')
+                                        ->placeholder('press.chikaima.com')
                                         ->label(__('message.site_url')),
 
                                     TextInput::make('site.description')

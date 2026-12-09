@@ -45,8 +45,8 @@ class SettingsServiceProvider extends ServiceProvider
 
             // Share core site settings with Inertia views
             Inertia::share('site', [
-                'name' => Setting::getValue('site.name', 'SaaS PHP'),
-                'url' => Setting::getValue('site.url', 'https://saasphp.com'),
+                'name' => Setting::getValue('site.name', 'Chikaima Press'),
+                'url' => Setting::getValue('site.url', 'https://press.chikaima.com'),
                 'description' => Setting::getValue('site.description', ''),
                 'logo' => Setting::getValue('site.logo', '/logos/logo.png'),
                 'favicon' => Setting::getValue('site.favicon', '/favicon.ico'),

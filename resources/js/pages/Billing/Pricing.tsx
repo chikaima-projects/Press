@@ -53,6 +53,8 @@ interface Subscription {
 interface Props {
     plans: Plan[];
     userSubscription: Subscription | null;
+    paymentsAvailable: boolean;
+    currency: string;
 }
 
 interface SubscribeResponse {
@@ -66,7 +68,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Pricing', href: '/billing/pricing' },
 ];
 
-export default function PricingPage({ plans, userSubscription }: Props) {
+export default function PricingPage({ plans, userSubscription, paymentsAvailable, currency }: Props) {
     const { auth } = usePage<SharedData>().props;
     const isAuthenticated = Boolean(auth?.user);
     const [billingInterval, setBillingInterval] = React.useState<'monthly' | 'annually'>('monthly');
@@ -208,7 +210,9 @@ export default function PricingPage({ plans, userSubscription }: Props) {
                                         ) : price ? (
                                             <>
                                                 <div className="mb-2 flex items-end gap-2">
-                                                    <span className="text-4xl font-bold tracking-tight">{formatBillingPrice(price.amount)}</span>
+                                                    <span className="text-4xl font-bold tracking-tight">
+                                                        {formatBillingPrice(price.amount, currency)}
+                                                    </span>
                                                     <span className="mb-1 text-sm text-gray-600">
                                                         /{price.interval === 'monthly' ? 'month' : 'year'}
                                                     </span>
@@ -234,7 +238,7 @@ export default function PricingPage({ plans, userSubscription }: Props) {
                                     ) : (
                                         <Button
                                             onClick={() => void handleSubscribe(plan)}
-                                            disabled={isCurrentPlan || subscribingPlanId === plan.id}
+                                            disabled={isCurrentPlan || subscribingPlanId === plan.id || (!isFreePlan && !paymentsAvailable)}
                                             className="w-full"
                                             variant={isCurrentPlan ? 'outline' : isHighlighted ? 'default' : 'secondary'}
                                         >
@@ -246,7 +250,9 @@ export default function PricingPage({ plans, userSubscription }: Props) {
                                                       : 'Loading...'
                                                   : isFreePlan
                                                     ? 'Start Free'
-                                                    : 'Subscribe Now'}
+                                                    : paymentsAvailable
+                                                      ? 'Subscribe Now'
+                                                      : 'Payments unavailable'}
                                         </Button>
                                     )}
                                 </CardContent>
@@ -272,7 +278,10 @@ export default function PricingPage({ plans, userSubscription }: Props) {
                         </div>
                         <div>
                             <h3 className="mb-2 text-lg font-semibold">What payment methods do you accept?</h3>
-                            <p className="text-gray-600">We accept all major credit and debit cards through Stripe.</p>
+                            <p className="text-gray-600">
+                                Cards everywhere, plus bank transfer, USSD and mobile money where Paystack is offered. Payments are handled by our
+                                payment providers; we never store card numbers.
+                            </p>
                         </div>
                     </div>
                 </div>

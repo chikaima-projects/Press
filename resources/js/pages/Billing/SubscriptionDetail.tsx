@@ -86,6 +86,8 @@ export default function SubscriptionDetailPage({ subscription, availablePlans }:
     const [isUpdating, setIsUpdating] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
     const isFreeSubscription = subscription.metadata?.provider === 'free';
+    // Paystack cannot move a subscription to another plan; members cancel and subscribe again.
+    const isPaystack = subscription.metadata?.provider === 'paystack';
     const selectedPlanRecord = availablePlans.find((plan) => plan.id === selectedPlan);
     const selectedPlanPrice = selectedPlanRecord?.prices.find((price) => price.interval === selectedInterval);
     const upgradingFromFreeToPaid = isFreeSubscription && (selectedPlanPrice?.amount ?? 0) > 0;
@@ -232,7 +234,19 @@ export default function SubscriptionDetailPage({ subscription, availablePlans }:
                     </div>
 
                     <div>
-                        {availablePlans.length > 0 && subscription.status !== 'canceled' && (
+                        {isPaystack && subscription.status !== 'canceled' && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="text-lg">Change plan</CardTitle>
+                                    <CardDescription>
+                                        Plans paid through Paystack cannot be switched in place. Cancel this subscription (you keep access until the
+                                        end of the period), then subscribe to the new plan from the pricing page.
+                                    </CardDescription>
+                                </CardHeader>
+                            </Card>
+                        )}
+
+                        {!isPaystack && availablePlans.length > 0 && subscription.status !== 'canceled' && (
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="text-lg">Change Plan</CardTitle>

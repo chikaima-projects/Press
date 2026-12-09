@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Billing;
 use App\Actions\Billing\SubscribeToPlan;
 use App\Http\Controllers\Controller;
 use App\Models\CustomerSubscription;
+use App\Models\PlanPrice;
 use App\Models\SubscriptionPlan;
+use App\Services\Billing\PaymentGateways;
 use App\Services\Billing\SubscriptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +22,8 @@ class PricingController extends Controller
 {
     public function __construct(
         private SubscriptionService $subscriptionService,
-        private SubscribeToPlan $subscribeToPlan
+        private SubscribeToPlan $subscribeToPlan,
+        private PaymentGateways $gateways,
     ) {}
 
     public function show()
@@ -38,6 +41,8 @@ class PricingController extends Controller
         return Inertia::render('Billing/Pricing', [
             'plans' => $plans,
             'userSubscription' => $userSubscription,
+            'paymentsAvailable' => $this->gateways->any(),
+            'currency' => $this->gateways->currency(),
         ]);
     }
 
@@ -57,11 +62,19 @@ class PricingController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
+        $gateways = $this->gateways->available();
+
+        if ($gateways === [] && PlanPrice::query()->whereKey($price->getKey())->where('amount', '>', 0)->exists()) {
+            return redirect()->route('pricing.show')->with('error', 'Online payments are not available at the moment.');
+        }
+
         return Inertia::render('Billing/Checkout', [
             'plan' => $plan,
             'price' => $price,
             'interval' => $request->interval,
-            'publishableKey' => config('services.stripe.public'),
+            'currency' => $this->gateways->currency(),
+            'gateways' => array_map(fn (string $key) => ['key' => $key, 'label' => PaymentGateways::LABELS[$key]], $gateways),
+            'publishableKey' => in_array(PaymentGateways::STRIPE, $gateways, true) ? config('services.stripe.public') : null,
         ]);
     }
 
@@ -96,7 +109,7 @@ class PricingController extends Controller
                     $request->interval,
                     null
                 );
-            } elseif ($paymentMethod) {
+            } elseif ($paymentMethod && $this->gateways->stripe()) {
                 $result = $this->subscribeToPlan->handle(
                     $user,
                     $plan,

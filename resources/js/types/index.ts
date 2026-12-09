@@ -57,13 +57,9 @@ export interface SharedData {
         description: string;
         logo: string;
         favicon: string;
-        theme: string;
         timezone: string;
         locale: string;
-        currency: string;
         language: string;
-        date_format: string;
-        time_format: string;
     };
     [key: string]: unknown;
 }

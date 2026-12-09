@@ -1,16 +1,20 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
+import { formatBillingPrice } from '@/modules/billing/lib/format';
 import { billingJsonRequest } from '@/modules/billing/lib/request';
+import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 import { CardElement, Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
+import { CreditCard, Landmark, Lock } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 
 interface Plan {
     id: number;
     name: string;
     description: string;
-    stripe_product_id: string;
 }
 
 interface Price {
@@ -20,18 +24,15 @@ interface Price {
     trial_days: number;
 }
 
+type GatewayKey = 'stripe' | 'paystack';
+
 interface Props {
     plan: Plan;
     price: Price;
     interval: string;
-    publishableKey: string;
-}
-
-interface CheckoutFormProps {
-    plan: Plan;
-    price: Price;
-    interval: string;
-    publishableKey: string;
+    currency: string;
+    gateways: { key: GatewayKey; label: string }[];
+    publishableKey: string | null;
 }
 
 interface SubscribeResponse {
@@ -45,272 +46,314 @@ interface SubscribeResponse {
     paymentIntentStatus?: string;
 }
 
-function CheckoutForm({ plan, price, interval, publishableKey }: CheckoutFormProps) {
+const GATEWAY_ICONS: Record<GatewayKey, typeof CreditCard> = { stripe: CreditCard, paystack: Landmark };
+
+function errorText(data: SubscribeResponse, fallback: string) {
+    return data.error || data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : null) || fallback;
+}
+
+/** Card entry for Stripe; must render inside <Elements>. */
+function StripeCardPayment({
+    plan,
+    interval,
+    label,
+    onError,
+}: {
+    plan: Plan;
+    interval: string;
+    label: string;
+    onError: (message: string | null) => void;
+}) {
     const stripe = useStripe();
     const elements = useElements();
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [cardholderName, setCardholderName] = useState('');
-    const isFreePlan = price.amount === 0;
+    const [name, setName] = useState('');
+    const [busy, setBusy] = useState(false);
 
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        setIsLoading(true);
-        setError(null);
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        onError(null);
+
+        const card = elements?.getElement(CardElement);
+
+        if (!stripe || !card) {
+            onError('The card form is still loading. Please try again in a moment.');
+            return;
+        }
+
+        setBusy(true);
 
         try {
-            if (isFreePlan) {
-                const data = await billingJsonRequest<SubscribeResponse>(route('subscribe'), {
-                    method: 'POST',
-                    body: {
-                        plan_id: plan.id,
-                        interval,
-                    },
-                });
+            const result = await stripe.createPaymentMethod({ type: 'card', card, billing_details: { name } });
 
-                if (!data.success) {
-                    setError(data.error || 'Unable to start the free plan.');
-                    return;
-                }
-
-                if (!data.redirect) {
-                    setError('Subscription completed, but no redirect was provided. Please refresh the page.');
-                    return;
-                }
-
-                window.location.href = data.redirect;
-                return;
-            }
-
-            if (!stripe || !elements) {
-                setError('Stripe has not loaded yet. Please wait a moment and try again.');
-                return;
-            }
-
-            if (!publishableKey) {
-                setError('Payment processing is not configured. Please contact support.');
-                return;
-            }
-
-            const cardElement = elements.getElement(CardElement);
-
-            if (!cardElement) {
-                setError('Card form is not ready. Please refresh and try again.');
-                return;
-            }
-
-            const paymentMethodResult = await stripe.createPaymentMethod({
-                type: 'card',
-                card: cardElement,
-                billing_details: {
-                    name: cardholderName,
-                },
-            });
-
-            if (paymentMethodResult.error || !paymentMethodResult.paymentMethod) {
-                setError(paymentMethodResult.error?.message || 'Unable to verify card details.');
+            if (result.error || !result.paymentMethod) {
+                onError(result.error?.message || 'We could not verify the card details.');
                 return;
             }
 
             const data = await billingJsonRequest<SubscribeResponse>(route('subscribe'), {
                 method: 'POST',
-                body: {
-                    plan_id: plan.id,
-                    interval: interval,
-                    payment_method: paymentMethodResult.paymentMethod.id,
-                },
+                body: { plan_id: plan.id, interval, payment_method: result.paymentMethod.id },
             });
 
-            if (data.success) {
-                const requiresConfirmation =
-                    Boolean(data.requiresAction) || ['requires_action', 'requires_confirmation'].includes(data.paymentIntentStatus ?? '');
+            if (!data.success) {
+                onError(errorText(data, 'The payment could not be processed.'));
+                return;
+            }
 
-                if (requiresConfirmation && data.clientSecret) {
-                    const confirmation = await stripe.confirmCardPayment(data.clientSecret);
+            const needsConfirmation =
+                Boolean(data.requiresAction) || ['requires_action', 'requires_confirmation'].includes(data.paymentIntentStatus ?? '');
 
-                    if (confirmation.error) {
-                        setError(confirmation.error.message || 'Payment confirmation failed.');
-                        return;
-                    }
+            if (needsConfirmation && data.clientSecret) {
+                const confirmation = await stripe.confirmCardPayment(data.clientSecret);
 
-                    const paymentIntentStatus = confirmation.paymentIntent?.status;
-
-                    if (paymentIntentStatus && !['succeeded', 'processing', 'requires_capture'].includes(paymentIntentStatus)) {
-                        setError(`Payment requires attention. Current status: ${paymentIntentStatus}.`);
-                        return;
-                    }
-                }
-
-                if (!data.redirect) {
-                    setError('Subscription completed, but no redirect was provided. Please refresh the page.');
+                if (confirmation.error) {
+                    onError(confirmation.error.message || 'Payment confirmation failed.');
                     return;
                 }
-
-                window.location.href = data.redirect;
-            } else {
-                const backendError = data.error || data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : null);
-
-                setError(backendError || 'An error occurred during payment processing');
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'An error occurred');
+
+            window.location.href = data.redirect ?? route('subscriptions.index');
+        } catch (error) {
+            onError(error instanceof Error ? error.message : 'Something went wrong.');
         } finally {
-            setIsLoading(false);
+            setBusy(false);
         }
     };
 
-    const formatPrice = (amount: number) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-        }).format(amount / 100);
+    return (
+        <form onSubmit={submit} className="space-y-5">
+            <div className="space-y-2">
+                <label htmlFor="cardholder" className="text-sm font-medium">
+                    Name on card
+                </label>
+                <input
+                    id="cardholder"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    autoComplete="cc-name"
+                    required
+                    className="border-input bg-background focus-visible:ring-ring h-10 w-full rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                />
+            </div>
+            <div className="space-y-2">
+                <span className="text-sm font-medium">Card details</span>
+                <div className="border-input bg-background focus-within:ring-ring rounded-md border px-3 py-3 focus-within:ring-2">
+                    <CardElement options={{ hidePostalCode: true, style: { base: { fontSize: '15px' } } }} />
+                </div>
+            </div>
+            <Button type="submit" className="w-full" size="lg" disabled={busy || !stripe}>
+                <Lock className="size-4" aria-hidden="true" />
+                {busy ? 'Processing…' : label}
+            </Button>
+        </form>
+    );
+}
+
+function PaystackPayment({
+    plan,
+    interval,
+    label,
+    onError,
+}: {
+    plan: Plan;
+    interval: string;
+    label: string;
+    onError: (message: string | null) => void;
+}) {
+    const [busy, setBusy] = useState(false);
+
+    const start = async () => {
+        onError(null);
+        setBusy(true);
+
+        try {
+            const data = await billingJsonRequest<SubscribeResponse>(route('billing.paystack.initialize'), {
+                method: 'POST',
+                body: { plan_id: plan.id, interval },
+            });
+
+            if (!data.success || !data.redirect) {
+                onError(errorText(data, 'We could not start the payment.'));
+                setBusy(false);
+                return;
+            }
+
+            window.location.href = data.redirect;
+        } catch (error) {
+            onError(error instanceof Error ? error.message : 'Something went wrong.');
+            setBusy(false);
+        }
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 px-4 py-12">
-            <div className="mx-auto max-w-2xl">
-                <div className="mb-8">
-                    <h1 className="mb-2 text-3xl font-bold text-gray-900">{isFreePlan ? 'Start Your Free Plan' : 'Complete Your Subscription'}</h1>
-                    <p className="text-gray-600">{isFreePlan ? 'No card required for this plan.' : 'Secure payment powered by Stripe'}</p>
-                </div>
-
-                <div className="grid gap-8 md:grid-cols-3">
-                    <div className="md:col-span-2">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>{isFreePlan ? 'Free Activation' : 'Payment Method'}</CardTitle>
-                                <CardDescription>
-                                    {isFreePlan
-                                        ? 'Confirm your free plan and activate it instantly.'
-                                        : 'Enter your card details to complete the subscription'}
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <form onSubmit={handleSubmit} className="space-y-6">
-                                    {error && (
-                                        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-                                            <p className="text-red-800">{error}</p>
-                                        </div>
-                                    )}
-
-                                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                                        <div className="mb-2 flex justify-between">
-                                            <span className="text-gray-600">{plan.name}</span>
-                                            <span className="font-semibold">{formatPrice(price.amount)}</span>
-                                        </div>
-                                        <p className="text-sm text-gray-500">
-                                            Billed {interval === 'monthly' ? 'monthly' : 'annually'}
-                                            {price.trial_days > 0 && ` • ${price.trial_days} days free`}
-                                        </p>
-                                    </div>
-
-                                    {!isFreePlan && (
-                                        <>
-                                            <div>
-                                                <label className="mb-2 block text-sm font-medium text-gray-700">Cardholder Name</label>
-                                                <input
-                                                    type="text"
-                                                    value={cardholderName}
-                                                    onChange={(e) => setCardholderName(e.target.value)}
-                                                    placeholder="John Doe"
-                                                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                                                    required
-                                                />
-                                            </div>
-
-                                            <div>
-                                                <label className="mb-2 block text-sm font-medium text-gray-700">Card Details</label>
-                                                <div className="w-full rounded-lg border border-gray-300 px-4 py-3 focus-within:border-transparent focus-within:ring-2 focus-within:ring-blue-500">
-                                                    <CardElement
-                                                        options={{
-                                                            hidePostalCode: true,
-                                                            style: {
-                                                                base: {
-                                                                    fontSize: '16px',
-                                                                    color: '#111827',
-                                                                    '::placeholder': {
-                                                                        color: '#6B7280',
-                                                                    },
-                                                                },
-                                                                invalid: {
-                                                                    color: '#DC2626',
-                                                                },
-                                                            },
-                                                        }}
-                                                    />
-                                                </div>
-                                                <p className="mt-1 text-xs text-gray-500">Test: 4242 4242 4242 4242</p>
-                                            </div>
-                                        </>
-                                    )}
-
-                                    <Button type="submit" disabled={isLoading || (!isFreePlan && (!stripe || !elements))} className="w-full">
-                                        {isLoading
-                                            ? isFreePlan
-                                                ? 'Starting...'
-                                                : 'Processing...'
-                                            : isFreePlan
-                                              ? 'Start Free Plan'
-                                              : `Subscribe - ${formatPrice(price.amount)}/${interval === 'monthly' ? 'mo' : 'yr'}`}
-                                    </Button>
-                                </form>
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    <div>
-                        <Card className="sticky top-4">
-                            <CardHeader>
-                                <CardTitle>Order Summary</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div>
-                                    <h3 className="mb-2 font-semibold">{plan.name}</h3>
-                                    <p className="text-sm text-gray-600">{plan.description}</p>
-                                </div>
-
-                                <div className="space-y-2 border-t border-gray-200 pt-4">
-                                    <div className="flex justify-between text-sm">
-                                        <span>Price</span>
-                                        <span>{formatPrice(price.amount)}</span>
-                                    </div>
-                                    {price.trial_days > 0 && (
-                                        <div className="flex justify-between text-sm text-green-600">
-                                            <span>Trial period</span>
-                                            <span>{price.trial_days} days free</span>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="border-t border-gray-200 pt-4">
-                                    <div className="flex justify-between font-semibold">
-                                        <span>Total</span>
-                                        <span>{formatPrice(price.amount)}</span>
-                                    </div>
-                                    <p className="mt-2 text-xs text-gray-500">Billed {interval === 'monthly' ? 'monthly' : 'annually'}</p>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                </div>
-            </div>
+        <div className="space-y-5">
+            <p className="text-muted-foreground text-sm">
+                You will continue to Paystack to pay by card, bank transfer, USSD or mobile money, then come straight back here.
+            </p>
+            <Button type="button" className="w-full" size="lg" disabled={busy} onClick={start}>
+                <Lock className="size-4" aria-hidden="true" />
+                {busy ? 'Opening Paystack…' : label}
+            </Button>
         </div>
     );
 }
 
-export default function CheckoutPage({ plan, price, interval, publishableKey }: Props) {
-    const stripePromise = useMemo(() => (publishableKey ? loadStripe(publishableKey) : null), [publishableKey]);
+function FreePlan({ plan, interval, onError }: { plan: Plan; interval: string; onError: (message: string | null) => void }) {
+    const [busy, setBusy] = useState(false);
+
+    const start = async () => {
+        onError(null);
+        setBusy(true);
+
+        try {
+            const data = await billingJsonRequest<SubscribeResponse>(route('subscribe'), { method: 'POST', body: { plan_id: plan.id, interval } });
+
+            if (!data.success) {
+                onError(errorText(data, 'We could not start the free plan.'));
+                return;
+            }
+
+            window.location.href = data.redirect ?? route('subscriptions.index');
+        } catch (error) {
+            onError(error instanceof Error ? error.message : 'Something went wrong.');
+        } finally {
+            setBusy(false);
+        }
+    };
 
     return (
-        <>
+        <Button type="button" className="w-full" size="lg" disabled={busy} onClick={start}>
+            {busy ? 'Starting…' : 'Start free plan'}
+        </Button>
+    );
+}
+
+export default function CheckoutPage({ plan, price, interval, currency, gateways, publishableKey }: Props) {
+    const stripePromise = useMemo(() => (publishableKey ? loadStripe(publishableKey) : null), [publishableKey]);
+    const [gateway, setGateway] = useState<GatewayKey | null>(gateways[0]?.key ?? null);
+    const [error, setError] = useState<string | null>(null);
+    const isFree = price.amount === 0;
+    const amount = formatBillingPrice(price.amount, currency);
+    const per = interval === 'annually' ? 'year' : 'month';
+    const payLabel = `Pay ${amount} per ${per}`;
+
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Pricing', href: route('pricing.show') },
+        { title: 'Checkout', href: '#' },
+    ];
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Checkout" />
-            {stripePromise ? (
-                <Elements stripe={stripePromise}>
-                    <CheckoutForm plan={plan} price={price} interval={interval} publishableKey={publishableKey} />
-                </Elements>
-            ) : (
-                <CheckoutForm plan={plan} price={price} interval={interval} publishableKey={publishableKey} />
-            )}
-        </>
+
+            <div className="mx-auto grid w-full max-w-5xl gap-6 p-4 md:p-6 lg:grid-cols-5">
+                <div className="space-y-6 lg:col-span-3">
+                    <div>
+                        <h1 className="font-site-heading text-2xl font-bold tracking-tight">
+                            {isFree ? 'Start your free plan' : 'Complete your subscription'}
+                        </h1>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            {isFree ? 'No payment details needed.' : 'Payments are processed securely. We never see or store your card number.'}
+                        </p>
+                    </div>
+
+                    {error && (
+                        <div role="alert" className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border p-4 text-sm">
+                            {error}
+                        </div>
+                    )}
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{isFree ? 'Confirm' : 'Payment method'}</CardTitle>
+                            {!isFree && gateways.length > 1 && <CardDescription>Choose how you would like to pay.</CardDescription>}
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            {isFree ? (
+                                <FreePlan plan={plan} interval={interval} onError={setError} />
+                            ) : (
+                                <>
+                                    {gateways.length > 1 && (
+                                        <div role="radiogroup" aria-label="Payment method" className="grid gap-3 sm:grid-cols-2">
+                                            {gateways.map((option) => {
+                                                const Icon = GATEWAY_ICONS[option.key];
+
+                                                return (
+                                                    <button
+                                                        key={option.key}
+                                                        type="button"
+                                                        role="radio"
+                                                        aria-checked={gateway === option.key}
+                                                        onClick={() => setGateway(option.key)}
+                                                        className={cn(
+                                                            'focus-visible:ring-ring flex items-start gap-3 rounded-lg border p-4 text-left text-sm transition focus-visible:ring-2 focus-visible:outline-none',
+                                                            gateway === option.key
+                                                                ? 'border-primary bg-primary/5 ring-primary/20 ring-2'
+                                                                : 'hover:bg-muted',
+                                                        )}
+                                                    >
+                                                        <Icon
+                                                            className={cn('mt-0.5 size-5 shrink-0', gateway === option.key && 'text-primary')}
+                                                            aria-hidden="true"
+                                                        />
+                                                        <span className="font-medium">{option.label}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+
+                                    {gateway === 'stripe' && stripePromise && (
+                                        <Elements stripe={stripePromise}>
+                                            <StripeCardPayment plan={plan} interval={interval} label={payLabel} onError={setError} />
+                                        </Elements>
+                                    )}
+                                    {gateway === 'paystack' && (
+                                        <PaystackPayment plan={plan} interval={interval} label={payLabel} onError={setError} />
+                                    )}
+                                    {gateway === null && (
+                                        <p className="text-muted-foreground text-sm">Online payments are not available at the moment.</p>
+                                    )}
+                                </>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <Card className="h-fit lg:col-span-2">
+                    <CardHeader>
+                        <CardTitle>Summary</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-sm">
+                        <div>
+                            <p className="font-semibold">{plan.name}</p>
+                            {plan.description && <p className="text-muted-foreground mt-1">{plan.description}</p>}
+                        </div>
+                        <dl className="space-y-2 border-t pt-4">
+                            <div className="flex justify-between">
+                                <dt className="text-muted-foreground">Billed</dt>
+                                <dd>{interval === 'annually' ? 'Every year' : 'Every month'}</dd>
+                            </div>
+                            {price.trial_days > 0 && gateway === 'stripe' && (
+                                <div className="flex justify-between">
+                                    <dt className="text-muted-foreground">Free trial</dt>
+                                    <dd>{price.trial_days} days</dd>
+                                </div>
+                            )}
+                            <div className="flex justify-between border-t pt-3 text-base font-semibold">
+                                <dt>Total</dt>
+                                <dd>
+                                    {amount}
+                                    <span className="text-muted-foreground text-sm font-normal"> / {per}</span>
+                                </dd>
+                            </div>
+                        </dl>
+                        <p className="text-muted-foreground text-xs">
+                            Cancel any time from your dashboard. You keep access until the end of the period you paid for.
+                        </p>
+                    </CardContent>
+                </Card>
+            </div>
+        </AppLayout>
     );
 }

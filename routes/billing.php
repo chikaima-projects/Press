@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Billing\ManualPaymentController;
 use App\Http\Controllers\Billing\PaystackController;
 use App\Http\Controllers\Billing\PricingController;
 use App\Http\Controllers\Billing\SubscriptionController;
@@ -21,6 +22,15 @@ Route::middleware(['auth', 'members', 'verified', 'feature:billing'])->prefix('b
     Route::post('subscribe', [PricingController::class, 'subscribe'])->name('subscribe');
     Route::post('paystack/initialize', [PaystackController::class, 'initialize'])->middleware('throttle:10,1')->name('billing.paystack.initialize');
     Route::get('paystack/callback', [PaystackController::class, 'callback'])->name('billing.paystack.callback');
+    Route::post('manual', [ManualPaymentController::class, 'store'])->middleware('throttle:10,1')->name('billing.payments.store');
+});
+
+// A member's bank or crypto payment stays reachable if billing is switched
+// off later, so open requests can still be followed up.
+Route::middleware(['auth', 'members', 'verified'])->prefix('billing/payments')->group(function () {
+    Route::get('{payment}', [ManualPaymentController::class, 'show'])->name('billing.payments.show');
+    Route::post('{payment}/sent', [ManualPaymentController::class, 'sent'])->middleware('throttle:10,1')->name('billing.payments.sent');
+    Route::post('{payment}/cancel', [ManualPaymentController::class, 'cancel'])->name('billing.payments.cancel');
 });
 
 Route::post('webhooks/stripe', [WebhookController::class, 'handleStripeWebhook'])->name('webhooks.stripe');

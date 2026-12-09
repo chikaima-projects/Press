@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Billing;
 
 use App\Http\Controllers\Controller;
+use App\Models\BillingPayment;
 use App\Models\CustomerSubscription;
 use App\Models\SubscriptionPlan;
+use App\Services\Billing\ManualPaymentMethods;
+use App\Services\Billing\PrepaidSubscriptions;
 use App\Services\Billing\SubscriptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -43,12 +46,35 @@ class SubscriptionController extends Controller
 
         $subscription->load('plan.prices', 'plan.features', 'billingEvents');
 
+        $prepaid = ! $subscription->renewsAutomatically();
+
         return Inertia::render('Billing/SubscriptionDetail', [
             'subscription' => $subscription,
             'availablePlans' => SubscriptionPlan::active()
-                ->where('id', '!=', $subscription->plan_id)
+                ->when(! $prepaid, fn ($q) => $q->where('id', '!=', $subscription->plan_id))
                 ->with(['prices' => fn ($q) => $q->active(), 'features'])
                 ->get(),
+            'prepaid' => $prepaid ? [
+                'can_renew' => app(PrepaidSubscriptions::class)->canExtend($subscription),
+                'grace_days' => app(ManualPaymentMethods::class)->graceDays(),
+                'payments' => BillingPayment::query()
+                    ->where('subscription_id', $subscription->id)
+                    ->orWhere(fn ($q) => $q->where('user_id', $subscription->user_id)->where('reference', data_get($subscription->metadata, 'last_payment')))
+                    ->latest('id')
+                    ->limit(6)
+                    ->get()
+                    ->map(fn (BillingPayment $payment) => [
+                        'id' => $payment->id,
+                        'reference' => $payment->reference,
+                        'method' => ManualPaymentMethods::LABELS[$payment->method] ?? 'Card (Paystack)',
+                        'status' => $payment->status,
+                        'status_label' => BillingPayment::STATUS_LABELS[$payment->status] ?? $payment->status,
+                        'amount' => $payment->amount,
+                        'currency' => $payment->currency,
+                        'created_at' => $payment->created_at?->toIso8601String(),
+                        'url' => $payment->method === 'paystack' ? null : route('billing.payments.show', $payment),
+                    ]),
+            ] : null,
         ]);
     }
 
@@ -203,7 +229,7 @@ class SubscriptionController extends Controller
             $hasStripeCustomer = ! empty($subscription->user?->stripe_id);
             $hasStripeSubscription = ! empty($subscription->stripe_subscription_id);
 
-            if ($provider !== 'local' && $hasStripeCustomer && $hasStripeSubscription) {
+            if ($provider !== 'local' && $subscription->renewsAutomatically() && $hasStripeCustomer && $hasStripeSubscription) {
                 $invoices = collect($this->subscriptionService->getStripeInvoices($subscription));
                 $upcomingInvoice = $this->subscriptionService->getUpcomingStripeInvoice($subscription);
             }

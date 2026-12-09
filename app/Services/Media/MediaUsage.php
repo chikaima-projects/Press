@@ -5,9 +5,11 @@ namespace App\Services\Media;
 use App\Blocks\BlockRegistry;
 use App\Filament\Resources\PageResource;
 use App\Filament\Resources\PostResource;
+use App\Filament\Resources\ReusableSectionResource;
 use App\Models\ContentVersion;
 use App\Models\Media;
 use App\Models\Post;
+use App\Models\ReusableSection;
 use App\Models\VersionedModel;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -70,13 +72,13 @@ class MediaUsage
     {
         $media->loadMissing(self::eagerLoads());
 
-        /** @var array<string, array{content: VersionedModel, versions: array<int, list<string>>}> $items */
+        /** @var array<string, array{content: VersionedModel|ReusableSection, versions: array<int, list<string>>}> $items */
         $items = [];
 
         foreach ($media->references as $reference) {
             $content = $reference->contentVersion?->versionable;
 
-            if (! $content instanceof VersionedModel) {
+            if (! $content instanceof VersionedModel && ! $content instanceof ReusableSection) {
                 continue;
             }
 
@@ -93,11 +95,19 @@ class MediaUsage
             $current = array_filter([$content->published_version_id, $content->draft_version_id]);
 
             $usage[] = [
-                'kind' => $content instanceof Post ? 'Post' : 'Page',
-                'title' => $content->draft_title ?: 'Untitled',
+                'kind' => match (true) {
+                    $content instanceof Post => 'Post',
+                    $content instanceof ReusableSection => 'Reusable section',
+                    default => 'Page',
+                },
+                'title' => ($content instanceof ReusableSection ? $content->name : $content->draft_title) ?: 'Untitled',
                 'state' => $state,
                 'places' => $withPlaces ? $this->places($item['versions'], $current) : [],
-                'url' => $content->trashed() ? null : $this->editUrl($content),
+                'url' => match (true) {
+                    $content instanceof ReusableSection => ReusableSectionResource::getUrl('edit', ['record' => $content]),
+                    $content->trashed() => null,
+                    default => $this->editUrl($content),
+                },
             ];
         }
 
@@ -110,8 +120,16 @@ class MediaUsage
     /**
      * @param  list<int>  $versionIds
      */
-    private function state(VersionedModel $content, array $versionIds): string
+    private function state(VersionedModel|ReusableSection $content, array $versionIds): string
     {
+        if ($content instanceof ReusableSection) {
+            return match (true) {
+                $content->isLive() && in_array($content->published_version_id, $versionIds, true) => self::LIVE,
+                in_array($content->draft_version_id, $versionIds, true) => self::DRAFT,
+                default => self::HISTORY,
+            };
+        }
+
         return match (true) {
             $content->trashed() => self::TRASHED,
             $content->isLive() && in_array($content->published_version_id, $versionIds, true) => self::LIVE,

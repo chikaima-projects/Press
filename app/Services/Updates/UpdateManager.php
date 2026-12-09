@@ -36,6 +36,11 @@ class UpdateManager
 
     private const TAG_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._\-]{0,99}$/';
 
+    /**
+     * Where official Press by C releases are published.
+     */
+    public const OFFICIAL_REPOSITORY = 'chikaima-projects/Press';
+
     private const REPOSITORY_PATTERN = '/^[A-Za-z0-9_.\-]+\/[A-Za-z0-9_.\-]+$/';
 
     public function __construct(private readonly AuditLogger $audit) {}
@@ -45,23 +50,19 @@ class UpdateManager
     // ---------------------------------------------------------------------
 
     /**
-     * GitHub "owner/name". The saved setting, else the origin remote.
+     * GitHub "owner/name": the saved setting (for a fork), else the
+     * official repository. Releases are checked and fetched from here, not
+     * from the checkout's own remotes.
      */
     public function repository(): ?string
     {
         $saved = trim((string) Setting::getValue('updates.repository', ''));
 
-        if ($saved !== '') {
-            return preg_match(self::REPOSITORY_PATTERN, $saved) === 1 ? $saved : null;
+        if ($saved === '') {
+            return self::OFFICIAL_REPOSITORY;
         }
 
-        $origin = $this->git(['remote', 'get-url', 'origin']);
-
-        if ($origin === null || preg_match('#github\.com[:/]([A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+?)(?:\.git)?$#', $origin, $m) !== 1) {
-            return null;
-        }
-
-        return $m[1];
+        return preg_match(self::REPOSITORY_PATTERN, $saved) === 1 ? $saved : null;
     }
 
     public function buildsAssets(): bool
@@ -271,7 +272,7 @@ class UpdateManager
             $this->setMaintenance(true);
             $update->appendLog('Maintenance mode on. Visitors see the maintenance page.');
 
-            $this->step($update, 'Fetching the release', [$this->gitBinary(), 'fetch', '--tags', '--force', 'origin']);
+            $this->step($update, 'Fetching the release', $this->fetchCommand($update->to_version), env: $this->gitAuthEnv());
             $this->step($update, 'Switching the code', [$this->gitBinary(), '-c', 'advice.detachedHead=false', 'checkout', '--quiet', 'tags/'.$update->to_version]);
             $this->step($update, 'Installing PHP packages', $this->composerInstall(), 900);
 
@@ -332,14 +333,52 @@ class UpdateManager
     }
 
     /**
-     * @param  list<string>  $command
+     * Fetches just the release tag from the update repository, so the
+     * checkout's own remotes (a fork, a deploy mirror) do not matter.
+     *
+     * @return list<string>
      */
-    private function step(SystemUpdate $update, string $label, array $command, int $timeout = 300): ProcessResult
+    private function fetchCommand(string $tag): array
+    {
+        return [
+            $this->gitBinary(), 'fetch', '--force', '--no-tags',
+            'https://github.com/'.$this->repository().'.git',
+            "+refs/tags/{$tag}:refs/tags/{$tag}",
+        ];
+    }
+
+    /**
+     * The access token for a private repository, passed to git through its
+     * environment so it never appears in the command line or the log.
+     *
+     * @return array<string, string>
+     */
+    private function gitAuthEnv(): array
+    {
+        $token = trim((string) Setting::getValue('updates.token', ''));
+
+        if ($token === '') {
+            return [];
+        }
+
+        return [
+            'GIT_TERMINAL_PROMPT' => '0',
+            'GIT_CONFIG_COUNT' => '1',
+            'GIT_CONFIG_KEY_0' => 'http.https://github.com/.extraheader',
+            'GIT_CONFIG_VALUE_0' => 'Authorization: Basic '.base64_encode('x-access-token:'.$token),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $command
+     * @param  array<string, string>  $env
+     */
+    private function step(SystemUpdate $update, string $label, array $command, int $timeout = 300, array $env = []): ProcessResult
     {
         $update->forceFill(['step' => $label])->save();
         $update->appendLog('→ '.$label);
 
-        $result = Process::path(base_path())->timeout($timeout)->env(['COMPOSER_NO_INTERACTION' => '1'])->run($command);
+        $result = Process::path(base_path())->timeout($timeout)->env(['COMPOSER_NO_INTERACTION' => '1', ...$env])->run($command);
         $output = trim($result->output()."\n".$result->errorOutput());
 
         if ($output !== '') {

@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import AppLayout from '@/layouts/app-layout';
 import { BillingPageHeader } from '@/modules/billing/components/BillingPageHeader';
 import { PlanFeatureList } from '@/modules/billing/components/PlanFeatureList';
-import { formatBillingPrice } from '@/modules/billing/lib/format';
+import { annualSavingPercent, formatBillingPrice } from '@/modules/billing/lib/format';
 import { billingJsonRequest } from '@/modules/billing/lib/request';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
@@ -131,6 +131,9 @@ export default function PricingPage({ content, plans, userSubscription, payments
     };
 
     const sortedPlans = [...plans].sort((a, b) => a.sort_order - b.sort_order);
+    const savings = sortedPlans.map((plan) => annualSavingPercent(plan.prices)).filter((percent): percent is number => percent !== null);
+    const bestSaving = savings.length > 0 ? Math.max(...savings) : null;
+    const sameSaving = savings.length === sortedPlans.filter((plan) => plan.prices.length > 0).length && new Set(savings).size === 1;
     const highlightedPlanId = sortedPlans.find((plan) => plan.is_most_popular)?.id;
 
     const pricingContent = (
@@ -171,7 +174,11 @@ export default function PricingPage({ content, plans, userSubscription, payments
                                 Annually
                             </button>
                         </span>
-                        <Badge className="ml-2 bg-emerald-100 text-emerald-800">Save 20%</Badge>
+                        {bestSaving !== null && (
+                            <Badge className="ml-2 bg-emerald-100 text-emerald-800">
+                                {sameSaving ? `Save ${bestSaving}%` : `Save up to ${bestSaving}%`}
+                            </Badge>
+                        )}
                     </div>
                 </div>
 
@@ -226,6 +233,11 @@ export default function PricingPage({ content, plans, userSubscription, payments
                                                         /{price.interval === 'monthly' ? 'month' : 'year'}
                                                     </span>
                                                 </div>
+                                                {price.interval === 'annually' && annualSavingPercent(plan.prices) !== null && (
+                                                    <p className="text-sm font-medium text-emerald-700">
+                                                        Save {annualSavingPercent(plan.prices)}% compared with paying monthly
+                                                    </p>
+                                                )}
                                                 {price.trial_days > 0 && (
                                                     <p className="text-sm font-medium text-emerald-600">{price.trial_days} days free trial</p>
                                                 )}

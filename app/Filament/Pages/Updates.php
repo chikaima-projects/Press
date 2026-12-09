@@ -87,8 +87,8 @@ class Updates extends Page implements HasForms
                     ->schema([
                         TextInput::make('repository')
                             ->label('GitHub repository')
-                            ->placeholder(fn () => $this->updates()->repository() ?? 'owner/name')
-                            ->helperText('Leave empty to use this checkout\'s origin remote.')
+                            ->placeholder(UpdateManager::OFFICIAL_REPOSITORY)
+                            ->helperText('Leave empty for official releases. Set it only for your own fork.')
                             ->regex('/^[A-Za-z0-9_.\-]+\/[A-Za-z0-9_.\-]+$/')
                             ->maxLength(140),
                         TextInput::make('token')

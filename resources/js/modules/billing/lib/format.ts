@@ -14,3 +14,21 @@ export function formatBillingDate(value: string | number) {
         day: 'numeric',
     }).format(date);
 }
+
+/**
+ * How much paying yearly saves against twelve monthly payments, rounded
+ * down so it is never overstated. Null when a plan lacks either price or
+ * the yearly price saves nothing.
+ */
+export function annualSavingPercent(prices: { interval: string; amount: number }[]): number | null {
+    const monthly = prices.find((price) => price.interval === 'monthly')?.amount ?? 0;
+    const annual = prices.find((price) => price.interval === 'annually')?.amount ?? 0;
+
+    if (monthly <= 0 || annual <= 0) {
+        return null;
+    }
+
+    const percent = Math.floor((1 - annual / (monthly * 12)) * 100);
+
+    return percent >= 1 ? percent : null;
+}

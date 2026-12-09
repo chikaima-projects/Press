@@ -187,3 +187,36 @@ test('the command line can check for a release', function () {
 
     $this->artisan('cms:update --check')->expectsOutputToContain('v2.0.0')->assertSuccessful();
 });
+
+test('official releases are used unless a fork is set', function () {
+    Setting::query()->where('key', 'updates.repository')->sole()->update(['value' => '']);
+
+    expect(app(UpdateManager::class)->repository())->toBe('chikaima-projects/Press');
+});
+
+test('the release is fetched from the update repository, with the token kept out of the command', function () {
+    setSetting('updates.token', 'ghp_secret123');
+    fakeCommands();
+    $env = [];
+    Process::fake(function (PendingProcess $process) use (&$env) {
+        $line = implode(' ', (array) $process->command);
+        $GLOBALS['updates_test_ran'][] = $line;
+
+        if (str_contains($line, ' fetch ')) {
+            $env = $process->environment;
+        }
+
+        return Process::result(str_contains($line, 'describe') ? 'v1.4.0' : '');
+    });
+
+    $update = SystemUpdate::query()->create(['from_version' => 'v1.4.0', 'from_commit' => 'abc123', 'to_version' => 'v2.0.0', 'status' => SystemUpdate::PENDING]);
+    app(UpdateManager::class)->run($update);
+
+    $fetch = collect(ranCommands())->first(fn (string $line) => str_contains($line, ' fetch '));
+
+    expect($fetch)->toContain('https://github.com/acme/cpress.git +refs/tags/v2.0.0:refs/tags/v2.0.0')
+        ->and($fetch)->not->toContain('origin')
+        ->and($fetch)->not->toContain('ghp_secret123')
+        ->and($env['GIT_CONFIG_VALUE_0'] ?? '')->toBe('Authorization: Basic '.base64_encode('x-access-token:ghp_secret123'))
+        ->and($update->refresh()->log)->not->toContain('ghp_secret123');
+});

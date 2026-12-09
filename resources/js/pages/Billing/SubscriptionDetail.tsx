@@ -5,7 +5,7 @@ import { BillingNav } from '@/modules/billing/components/BillingNav';
 import { BillingPageHeader } from '@/modules/billing/components/BillingPageHeader';
 import { BillingStatusBadge } from '@/modules/billing/components/BillingStatusBadge';
 import { PlanFeatureList } from '@/modules/billing/components/PlanFeatureList';
-import { formatBillingDate, formatBillingPrice } from '@/modules/billing/lib/format';
+import { annualSavingPercent, formatBillingDate, formatBillingPrice } from '@/modules/billing/lib/format';
 import { billingJsonRequest } from '@/modules/billing/lib/request';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
@@ -106,6 +106,7 @@ function RenewCard({ subscription, plans, prepaid }: { subscription: Subscriptio
     const [interval, setInterval] = useState<'monthly' | 'annually'>(subscription.interval === 'annually' ? 'annually' : 'monthly');
     const plan = plans.find((candidate) => candidate.id === planId);
     const price = plan?.prices.find((candidate) => candidate.interval === interval);
+    const saving = plan ? annualSavingPercent(plan.prices) : null;
     const ended = !prepaid.can_renew;
 
     return (
@@ -147,7 +148,7 @@ function RenewCard({ subscription, plans, prepaid }: { subscription: Subscriptio
                             aria-label="Billing period"
                         >
                             <option value="monthly">Monthly</option>
-                            <option value="annually">Annually</option>
+                            <option value="annually">{saving !== null ? `Annually (save ${saving}%)` : 'Annually'}</option>
                         </select>
                         <Button asChild={Boolean(price && price.amount > 0)} disabled={!price || price.amount === 0} className="w-full">
                             {price && price.amount > 0 ? (
@@ -198,6 +199,7 @@ export default function SubscriptionDetailPage({ subscription, availablePlans, p
     const isPaystack = subscription.metadata?.provider === 'paystack' && !prepaid;
     const selectedPlanRecord = availablePlans.find((plan) => plan.id === selectedPlan);
     const selectedPlanPrice = selectedPlanRecord?.prices.find((price) => price.interval === selectedInterval);
+    const selectedSaving = selectedPlanRecord ? annualSavingPercent(selectedPlanRecord.prices) : null;
     const upgradingFromFreeToPaid = isFreeSubscription && (selectedPlanPrice?.amount ?? 0) > 0;
 
     const handleSwapPlan = async () => {
@@ -387,7 +389,9 @@ export default function SubscriptionDetailPage({ subscription, availablePlans, p
                                                 className="w-full rounded-lg border border-gray-300 px-3 py-2"
                                             >
                                                 <option value="monthly">Monthly</option>
-                                                <option value="annually">Annually</option>
+                                                <option value="annually">
+                                                    {selectedSaving !== null ? `Annually (save ${selectedSaving}%)` : 'Annually'}
+                                                </option>
                                             </select>
 
                                             <Button onClick={handleSwapPlan} disabled={isUpdating || upgradingFromFreeToPaid} className="w-full">

@@ -177,7 +177,7 @@ class SubscriptionPlanResource extends Resource
                                     ]),
                             ]),
                         Tabs\Tab::make('Features')
-                            ->icon('heroicon-o-sparkles')
+                            ->icon('heroicon-o-check-badge')
                             ->schema([
                                 Section::make('Included Features')
                                     ->description('Add the feature list displayed on the pricing card and detail pages.')

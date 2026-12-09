@@ -1,53 +1,44 @@
 <?php
 
-namespace App\Filament\Pages;
+namespace App\Livewire\Admin;
 
 use App\Models\Setting;
 use App\Models\SystemUpdate;
 use App\Models\User;
 use App\Services\Updates\UpdateManager;
 use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Concerns\InteractsWithForms;
-use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
-use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Component;
 
 /**
- * Super admins update the website to the latest GitHub release.
+ * The Updates tab of Site Settings: super admins update the website to the
+ * latest GitHub release. Its own Livewire component, so the live log can
+ * refresh without re-rendering the settings form.
  *
  * @property-read Schema $form
  */
-class Updates extends Page implements HasForms
+class UpdatesPanel extends Component implements HasActions, HasSchemas
 {
-    use InteractsWithForms;
-
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-up-circle';
-
-    protected static ?int $navigationSort = 9000;
-
-    protected static ?string $slug = 'updates';
-
-    protected static ?string $title = 'Updates';
-
-    protected string $view = 'filament.pages.updates';
+    use InteractsWithActions;
+    use InteractsWithSchemas;
 
     /** @var array<string, mixed> */
     public array $data = [];
-
-    public static function getNavigationGroup(): ?string
-    {
-        return __('message.system_group');
-    }
 
     public static function canAccess(): bool
     {
@@ -56,13 +47,10 @@ class Updates extends Page implements HasForms
         return $user instanceof User && $user->isSuperAdmin();
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Update the website to a new release from GitHub.';
-    }
-
     public function mount(): void
     {
+        abort_unless(self::canAccess(), 403);
+
         $this->form->fill([
             'repository' => Setting::getValue('updates.repository', ''),
             'token' => '',
@@ -118,13 +106,9 @@ class Updates extends Page implements HasForms
             ]);
     }
 
-    /**
-     * @return array<int, Action>
-     */
-    protected function getHeaderActions(): array
+    public function checkAction(): Action
     {
-        return [
-            Action::make('check')
+        return Action::make('check')
                 ->label('Check again')
                 ->icon('heroicon-o-arrow-path')
                 ->color('gray')
@@ -135,8 +119,12 @@ class Updates extends Page implements HasForms
                         ->title($release === null ? 'Could not read the latest release' : 'Latest release: '.$release['tag'])
                         ->{$release === null ? 'warning' : 'success'}()
                         ->send();
-                }),
-            Action::make('update')
+                });
+    }
+
+    public function updateAction(): Action
+    {
+        return Action::make('update')
                 ->label(fn () => 'Update to '.($this->release()['tag'] ?? ''))
                 ->icon('heroicon-o-arrow-up-circle')
                 ->visible(fn () => $this->updateAvailable() && $this->activeUpdate() === null)
@@ -150,12 +138,13 @@ class Updates extends Page implements HasForms
                         ->in(fn () => [$this->release()['tag'] ?? '']),
                 ])
                 ->modalSubmitActionLabel('Start the update')
-                ->action(fn () => $this->startUpdate()),
-        ];
+                ->action(fn () => $this->startUpdate());
     }
 
     public function startUpdate(): void
     {
+        abort_unless(self::canAccess(), 403);
+
         $user = Auth::user();
         assert($user instanceof User);
 
@@ -172,6 +161,8 @@ class Updates extends Page implements HasForms
 
     public function saveSource(): void
     {
+        abort_unless(self::canAccess(), 403);
+
         $state = $this->form->getState();
 
         foreach (['repository' => 'updates.repository', 'composer_path' => 'updates.composer_path', 'npm_path' => 'updates.npm_path'] as $field => $key) {
@@ -240,5 +231,10 @@ class Updates extends Page implements HasForms
     public function updates(): UpdateManager
     {
         return app(UpdateManager::class);
+    }
+
+    public function render(): View
+    {
+        return view('livewire.admin.updates-panel');
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
-use App\Filament\Pages\Updates;
+use App\Filament\Pages\SiteSettings;
+use App\Livewire\Admin\UpdatesPanel;
 use App\Models\Setting;
 use App\Models\SystemUpdate;
 use App\Services\Updates\UpdateManager;
@@ -69,21 +70,36 @@ function ranCommands(): array
     return $GLOBALS['updates_test_ran'] ?? [];
 }
 
-test('super admins can open the updates page', function () {
+test('super admins see the updates tab in site settings', function () {
     fakeCommands();
 
-    $this->actingAs($this->admin)->get('/admin/updates')->assertOk()->assertSee('v2.0.0')->assertSee('Update available');
+    $this->actingAs($this->admin)->get(SiteSettings::getUrl())
+        ->assertOk()
+        ->assertSee('Pre-flight checks')
+        ->assertSee('v2.0.0')
+        ->assertSee('Update available');
 });
 
-test('administrators cannot open the updates page', function () {
-    $this->actingAs(cmsUser('administrator'))->get('/admin/updates')->assertForbidden();
+test('other administrators get no updates tab and cannot load the panel', function () {
+    $administrator = cmsUser('administrator');
+    $this->actingAs($administrator);
+
+    if (SiteSettings::canAccess()) {
+        $this->get(SiteSettings::getUrl())->assertOk()->assertDontSee('Pre-flight checks');
+    }
+
+    Livewire::test(UpdatesPanel::class)->assertForbidden();
+});
+
+test('the old updates address is gone', function () {
+    $this->actingAs($this->admin)->get('/admin/updates')->assertNotFound();
 });
 
 test('release notes are shown without raw html', function () {
     fakeCommands();
     $this->actingAs($this->admin);
 
-    $notes = (string) Livewire::test(Updates::class)->instance()->releaseNotes();
+    $notes = (string) Livewire::test(UpdatesPanel::class)->instance()->releaseNotes();
 
     expect($notes)->toContain('<li>Faster pages</li>')->not->toContain('<script>');
 });
@@ -173,11 +189,11 @@ test('an update started from the page needs the version typed', function () {
     fakeCommands();
     $this->actingAs($this->admin);
 
-    Livewire::test(Updates::class)
+    Livewire::test(UpdatesPanel::class)
         ->callAction('update', ['confirm' => 'v1.0.0'])
         ->assertHasActionErrors(['confirm']);
 
-    Livewire::test(Updates::class)->callAction('update', ['confirm' => 'v2.0.0'])->assertHasNoActionErrors();
+    Livewire::test(UpdatesPanel::class)->callAction('update', ['confirm' => 'v2.0.0'])->assertHasNoActionErrors();
 
     expect(SystemUpdate::query()->sole()->to_version)->toBe('v2.0.0');
 });

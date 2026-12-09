@@ -29,7 +29,9 @@
             }
         };
 
-        const active = document.querySelector('.fi-sidebar-nav .fi-sidebar-group.fi-collapsible.fi-active[data-group-label]');
+        // A nested item (Updates under Site Settings) does not mark its group active.
+        const active = document.querySelector('.fi-sidebar-nav .fi-sidebar-group.fi-collapsible.fi-active[data-group-label]')
+            ?? document.querySelector('.fi-sidebar-nav .fi-sidebar-item.fi-active')?.closest('.fi-sidebar-group.fi-collapsible[data-group-label]');
         const firstOpen = groups().find((group) => ! (store.collapsedGroups ?? []).includes(group));
 
         openOnly(active?.dataset.groupLabel ?? firstOpen ?? null);

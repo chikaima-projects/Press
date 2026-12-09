@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Actions\Settings\UpdateSettings;
+use App\Livewire\Admin\UpdatesPanel;
 use App\Models\Setting;
 use App\Services\Media\MediaStorage;
 use App\Services\Website\Homepage;
@@ -18,6 +19,7 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Livewire as EmbeddedLivewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -558,6 +560,13 @@ class SiteSettings extends Page implements HasForms
                                     ])->columnSpanFull(),
                                 ]),
                         ])->icon('heroicon-o-cloud'),
+                    Tab::make('Updates')
+                        ->icon('heroicon-o-arrow-up-circle')
+                        ->visible(fn () => UpdatesPanel::canAccess())
+                        ->extraAttributes(['data-cp-tab' => 'updates'])
+                        ->schema([
+                            EmbeddedLivewire::make(UpdatesPanel::class)->key('updates-panel'),
+                        ]),
                 ]),
             Actions::make([
                 FormAction::make('save')
@@ -569,6 +578,8 @@ class SiteSettings extends Page implements HasForms
                         $this->submit();
                     }),
             ])
+                // Hidden on the Updates tab, which saves its own settings (theme.css).
+                ->extraAttributes(['class' => 'cp-settings-save'])
                 ->columnSpanFull(),
         ];
     }

@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Services\LoadEmailConfig;
-use App\Services\LoadSmsConfig;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -16,7 +15,6 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Cashier\Billable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
@@ -24,6 +22,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Application user account model.
+ *
  * @property int $id
  * @property string $name
  * @property string $email
@@ -35,7 +34,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use Billable, HasFactory, HasRoles, LoadEmailConfig, LoadSmsConfig, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
+    use Billable, HasFactory, HasRoles, LoadEmailConfig, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
 
     /**
      * The attributes that are mass assignable.
@@ -129,15 +128,6 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return ! is_null($this->email_verified_at);
     }
 
-    public function hasVerifiedPhone(): bool
-    {
-        if (! Setting::getBooleanValue('features.enable_phone_verification', true)) {
-            return true;
-        }
-
-        return ! is_null($this->phone_verified_at);
-    }
-
     public function markEmailAsVerified(): bool
     {
         if ($this->hasVerifiedEmail()) {
@@ -147,17 +137,6 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         // Ensure the email is set before marking as verified
         return $this->forceFill([
             'email_verified_at' => now(),
-        ])->save();
-    }
-
-    public function markPhoneAsVerified(): bool
-    {
-        if ($this->hasVerifiedPhone()) {
-            return true;
-        }
-
-        return $this->forceFill([
-            'phone_verified_at' => now(),
         ])->save();
     }
 
@@ -227,20 +206,5 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
             return false;
         }
-    }
-
-    public function sendPhoneVerificationCodeWithRateLimit(): bool
-    {
-        $key = 'verify-phone:'.$this->id;
-
-        if (RateLimiter::attempts($key) >= 3) {
-            return false;
-        }
-
-        $this->loadDynamicSmsConfig();
-
-        RateLimiter::hit($key, now()->diffInSeconds(now()->addMinutes(15)));
-
-        return true;
     }
 }

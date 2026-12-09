@@ -22,7 +22,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
     };
 
     return (
-        <AuthLayout title="Forgot password" description="Enter your email /phone for password reset link">
+        <AuthLayout title="Forgot password" description="Enter your email address to receive a password reset link">
             <Head title="Forgot password" />
 
             {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}
@@ -30,7 +30,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
             <div className="space-y-6">
                 <form onSubmit={submit}>
                     <div className="grid gap-2">
-                        <Label htmlFor="login">Email address / Phone number </Label>
+                        <Label htmlFor="login">Email address</Label>
                         <Input
                             id="login"
                             type="text"
@@ -39,7 +39,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             value={data.login}
                             autoFocus
                             onChange={(e) => setData('login', e.target.value)}
-                            placeholder="email@example.com  or 3534567890"
+                            placeholder="email@example.com"
                         />
 
                         <InputError message={errors.login} />

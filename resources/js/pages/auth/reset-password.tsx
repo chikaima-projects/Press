@@ -24,7 +24,7 @@ export default function ResetPassword() {
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        post(('/reset-password'), {
+        post('/reset-password', {
             onFinish: () => reset('password', 'password_confirmation'),
         });
     };
@@ -36,7 +36,7 @@ export default function ResetPassword() {
             <form onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">
-                        <Label htmlFor="email">Email / Phone number</Label>
+                        <Label htmlFor="email">Email</Label>
                         <Input
                             id="email"
                             type="text"

@@ -81,6 +81,7 @@ class ContentValidator
                 'category_ids' => array_values(array_unique($validated['category_ids'] ?? [])),
                 'tag_ids' => array_values(array_unique($validated['tag_ids'] ?? [])),
                 'toc_enabled' => (bool) $validated['toc_enabled'],
+                'featured' => (bool) $validated['featured'],
                 'reading_time_minutes' => $this->readingTime($snapshot['blocks']),
             ];
         } else {
@@ -117,6 +118,10 @@ class ContentValidator
             $errors['slug'][] = 'Another published item already uses this URL.';
         }
 
+        if (! is_array($snapshot['blocks'] ?? null) || $snapshot['blocks'] === []) {
+            $errors['blocks'][] = 'Add some content before publishing.';
+        }
+
         try {
             $this->blocks->validate($this->blocks->upgrade($snapshot['blocks'] ?? []));
         } catch (ValidationException $e) {
@@ -148,7 +153,7 @@ class ContentValidator
         $common = ['title', 'slug', 'blocks', 'featured_image_id', 'seo', 'visibility', 'password'];
 
         return $isPost
-            ? [...$common, 'excerpt', 'author_id', 'category_ids', 'tag_ids', 'toc_enabled']
+            ? [...$common, 'excerpt', 'author_id', 'category_ids', 'tag_ids', 'toc_enabled', 'featured']
             : [...$common, 'template', 'show_header', 'show_footer'];
     }
 
@@ -166,7 +171,7 @@ class ContentValidator
         ];
 
         return $isPost
-            ? $defaults + ['excerpt' => null, 'author_id' => $actor->getKey(), 'category_ids' => [], 'tag_ids' => [], 'toc_enabled' => false]
+            ? $defaults + ['excerpt' => null, 'author_id' => $actor->getKey(), 'category_ids' => [], 'tag_ids' => [], 'toc_enabled' => false, 'featured' => false]
             : $defaults + ['template' => PageTemplate::Default->value, 'show_header' => true, 'show_footer' => true];
     }
 
@@ -185,9 +190,11 @@ class ContentValidator
             'slug' => ['required', 'string', 'max:120', 'regex:'.self::SLUG_PATTERN, $this->slugRule($class, $content)],
             'blocks' => ['present', 'array'],
             'featured_image_id' => ['nullable', 'integer', 'min:1'],
-            'seo' => ['array:title,description,canonical_url,noindex,og_image_id'],
+            'seo' => ['array:title,description,og_title,og_description,canonical_url,noindex,og_image_id'],
             'seo.title' => ['nullable', 'string', 'max:120'],
             'seo.description' => ['nullable', 'string', 'max:320'],
+            'seo.og_title' => ['nullable', 'string', 'max:120'],
+            'seo.og_description' => ['nullable', 'string', 'max:320'],
             'seo.canonical_url' => ['nullable', 'string', $this->absoluteUrlRule()],
             'seo.noindex' => ['nullable', 'boolean'],
             'seo.og_image_id' => ['nullable', 'integer', 'min:1'],
@@ -207,6 +214,7 @@ class ContentValidator
                 'tag_ids' => ['array', 'list', 'max:100'],
                 'tag_ids.*' => ['integer', 'distinct', Rule::exists('tags', 'id')],
                 'toc_enabled' => ['required', 'boolean'],
+                'featured' => ['required', 'boolean'],
             ];
         } else {
             $rules += [
@@ -284,6 +292,8 @@ class ContentValidator
         return [
             'title' => $seo['title'] ?? null,
             'description' => $seo['description'] ?? null,
+            'og_title' => $seo['og_title'] ?? null,
+            'og_description' => $seo['og_description'] ?? null,
             'canonical_url' => $seo['canonical_url'] ?? null,
             'noindex' => (bool) ($seo['noindex'] ?? false),
             'og_image_id' => $seo['og_image_id'] ?? null,

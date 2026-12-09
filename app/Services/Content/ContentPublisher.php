@@ -312,6 +312,7 @@ class ContentPublisher extends ContentService
             'scheduled_version_id' => null,
             'scheduled_at' => null,
             'archived_at' => null,
+            ...$content->publishedColumns($version),
         ]);
 
         if ($content->draft_version_id === $version->getKey()) {
@@ -347,6 +348,7 @@ class ContentPublisher extends ContentService
             'published_at' => null,
             'scheduled_version_id' => null,
             'scheduled_at' => null,
+            ...$content->publishedColumns(null),
         ])->save();
 
         $content->syncPublishedRelations(null);

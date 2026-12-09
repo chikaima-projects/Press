@@ -51,6 +51,7 @@ class ContentDraftService extends ContentService
             $content->forceFill([
                 'draft_version_id' => $version->getKey(),
                 'draft_slug' => $snapshot['slug'],
+                'draft_title' => $snapshot['title'],
             ])->save();
 
             $this->audit->record('content.created', $actor, $content, $this->describe($content, $version), $version);
@@ -90,6 +91,7 @@ class ContentDraftService extends ContentService
             $content->forceFill([
                 'draft_version_id' => $version->getKey(),
                 'draft_slug' => $snapshot['slug'],
+                'draft_title' => $snapshot['title'],
                 'draft_status' => DraftStatus::Draft,
             ])->save();
 
@@ -130,6 +132,7 @@ class ContentDraftService extends ContentService
             $content->forceFill([
                 'draft_version_id' => $version->getKey(),
                 'draft_slug' => $snapshot['slug'],
+                'draft_title' => $snapshot['title'],
                 'draft_status' => DraftStatus::Draft,
             ])->save();
 
@@ -171,7 +174,7 @@ class ContentDraftService extends ContentService
      * @param  array<string, mixed>  $snapshot
      * @return array<string, mixed>
      */
-    private function inputFromSnapshot(array $snapshot): array
+    public function inputFromSnapshot(array $snapshot): array
     {
         unset($snapshot['password_hash'], $snapshot['reading_time_minutes']);
 

@@ -7,6 +7,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Tighten\Ziggy\Ziggy;
 
 /**
  * Shares root template data and common props with Inertia.
@@ -63,6 +64,11 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             'status' => fn () => session('status'),
+            // Route list for ziggy's route() during server-side rendering.
+            'ziggy' => fn () => [
+                ...(new Ziggy)->toArray(),
+                'location' => $request->url(),
+            ],
         ];
     }
 }

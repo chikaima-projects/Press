@@ -1,12 +1,17 @@
 <?php
 
+use App\Http\ErrorPages;
 use App\Http\Middleware\EnsureFeatureEnabled;
+use App\Http\Middleware\EnsureMemberArea;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\TrackPageView;
 use App\Http\Middleware\RequirePasswordChange;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,16 +24,18 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             RequirePasswordChange::class,
+            TrackPageView::class,
         ]);
 
         $middleware->alias([
             'feature' => EnsureFeatureEnabled::class,
+            'members' => EnsureMemberArea::class,
         ]);
 
         $middleware->preventRequestForgery(except: [
-            'webhooks/stripe',
+            'webhooks/stripe', 'webhooks/paystack',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->respond(fn (Response $response, Throwable $e, Request $request) => ErrorPages::render($response, $e, $request));
     })->create();

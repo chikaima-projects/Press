@@ -19,3 +19,9 @@ Schedule::command('billing:webhooks:retry')->everyFiveMinutes()->withoutOverlapp
 
 Schedule::command('content:publish-scheduled')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('content:prune-revisions')->daily()->onOneServer();
+
+Artisan::command('analytics:prune', function (App\Services\Analytics\AnalyticsReport $report) {
+    $this->info($report->prune().' old page views deleted.');
+})->purpose('Delete page views older than the analytics retention period');
+
+Schedule::command('analytics:prune')->daily()->onOneServer();

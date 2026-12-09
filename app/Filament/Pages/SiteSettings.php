@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Actions\Settings\UpdateSettings;
 use App\Models\Setting;
+use App\Support\Features;
 use DateTimeZone;
 use Filament\Actions\Action as FormAction;
 use Filament\Forms\Components\FileUpload;
@@ -80,6 +81,14 @@ class SiteSettings extends Page implements HasForms
             }
 
             Arr::set($payload, $setting->key, $decrypted);
+        }
+
+        // Show the effective value of modules that have no stored setting
+        // yet, so saving the form never silently switches them off.
+        foreach (Features::defaults() as $key => $default) {
+            if (! Arr::has($payload, $key)) {
+                Arr::set($payload, $key, $default);
+            }
         }
 
         // fill Filament’s form
@@ -210,6 +219,9 @@ class SiteSettings extends Page implements HasForms
                         ])->icon('heroicon-o-clipboard-document-check'),
                     Tab::make('Social Login')->label(__('message.social_login_tab'))
                         ->schema([
+                            Toggle::make('features.social_login')
+                                ->label(__('message.enable_social_login'))
+                                ->helperText(__('message.social_login_helper')),
                             Section::make('Github')
                                 ->icon('heroicon-o-code-bracket')
                                 ->label(__('message.github_section'))
@@ -224,21 +236,6 @@ class SiteSettings extends Page implements HasForms
                                         ->password()
                                         ->revealable(),
                                     TextInput::make('social.github.redirect_uri')
-                                        ->label(__('message.redirect_uri')),
-                                ]),
-                            Section::make('Twitter')
-                                ->icon('heroicon-o-at-symbol')
-                                ->collapsible()
-                                ->collapsed()
-                                ->columns(3)
-                                ->schema([
-                                    TextInput::make('social.twitter.client_id')
-                                        ->label(__('message.client_id')),
-                                    TextInput::make('social.twitter.client_secret')
-                                        ->label(__('message.client_secret'))
-                                        ->password()
-                                        ->revealable(),
-                                    TextInput::make('social.twitter.redirect_uri')
                                         ->label(__('message.redirect_uri')),
                                 ]),
                             Section::make('Google')
@@ -256,37 +253,6 @@ class SiteSettings extends Page implements HasForms
                                     TextInput::make('social.google.redirect_uri')
                                         ->label(__('message.redirect_uri')),
                                 ]),
-                            Section::make('Yahoo')
-                                ->icon('heroicon-o-envelope')
-                                ->collapsible()
-                                ->collapsed()
-                                ->columns(3)
-                                ->schema([
-                                    TextInput::make('social.yahoo.client_id')
-                                        ->label(__('message.client_id')),
-                                    TextInput::make('social.yahoo.client_secret')
-                                        ->label('Client Secret')
-                                        ->password()
-                                        ->revealable(),
-                                    TextInput::make('social.yahoo.redirect_uri')
-                                        ->label(__('message.redirect_uri')),
-                                ]),
-                            Section::make('Microsoft')
-                                ->icon('heroicon-o-building-office-2')
-                                ->collapsible()
-                                ->collapsed()
-                                ->columns(3)
-                                ->schema([
-                                    TextInput::make('social.microsoft.client_id')
-                                        ->label(__('message.client_id')),
-                                    TextInput::make('social.microsoft.client_secret')
-                                        ->label('Client Secret')
-                                        ->password()
-                                        ->revealable(),
-                                    TextInput::make('social.microsoft.redirect_uri')
-                                        ->label(__('message.redirect_uri')),
-                                ]),
-
                         ])->icon('heroicon-o-lock-closed'),
                     Tab::make('Features')
                         ->label(__('message.features_tab'))
@@ -302,18 +268,6 @@ class SiteSettings extends Page implements HasForms
                                     Toggle::make('features.email_sending')
                                         ->label(__('message.email_sending')),
                                 ]),
-                            Section::make('SMS Options')
-                                ->icon('heroicon-o-chat-bubble-left-right')
-                                ->collapsible()
-                                ->collapsed()
-                                ->columns(1)
-                                ->schema([
-                                    Toggle::make('features.enable_phone_verification')
-                                        ->label(__('message.enable_phone_verification')),
-                                    Toggle::make('features.sms_sending')
-                                        ->label(__('message.sms_sending')),
-                                ]),
-
                             Section::make('Access Options')
                                 ->icon('heroicon-o-key')
                                 ->collapsible()
@@ -333,8 +287,28 @@ class SiteSettings extends Page implements HasForms
                                 ->schema([
                                     Toggle::make('features.enable_registration')
                                         ->label(__('message.enable_registration')),
-                                    Toggle::make('features.phone_email_at_registration')
-                                        ->label(__('message.phone_email_at_registration')),
+                                    Toggle::make('features.magic_link')
+                                        ->label(__('message.enable_magic_link')),
+                                ]),
+                            Section::make(__('message.modules_section'))
+                                ->icon('heroicon-o-squares-2x2')
+                                ->collapsible()
+                                ->collapsed()
+                                ->columns(2)
+                                ->schema([
+                                    Toggle::make('features.billing')
+                                        ->label(__('message.enable_billing'))
+                                        ->helperText(__('message.billing_toggle_helper')),
+                                    Toggle::make('features.blog')
+                                        ->label(__('message.enable_blog')),
+                                    Toggle::make('features.newsletter')
+                                        ->label(__('message.enable_newsletter')),
+                                    Toggle::make('features.contact_forms')
+                                        ->label(__('message.enable_contact_forms')),
+                                    Toggle::make('features.public_search')
+                                        ->label(__('message.enable_public_search')),
+                                    Toggle::make('features.dark_mode')
+                                        ->label(__('message.enable_dark_mode')),
                                 ]),
 
                         ])->icon('heroicon-o-battery-50'),
@@ -394,55 +368,6 @@ class SiteSettings extends Page implements HasForms
                                 ])->visible(fn ($get) => $get('email.client_name') === 'postmark'),
 
                         ])->icon('heroicon-o-envelope'),
-                    Tab::make('SMS Clients')
-                        ->label(__('message.sms_clients_tab'))
-                        ->schema([
-                            Select::make('sms.client_name')
-                                ->label(__('message.sms_client_name'))
-                                ->options([
-                                    'vonage' => 'Vonage',
-                                    'africa_talking' => 'Africa talking',
-
-                                ])
-                                ->reactive()
-                                ->afterStateHydrated(function (?string $state, callable $set) {
-                                    if (blank($state)) {
-                                        $set('sms.client_name', 'vonage');
-                                    }
-                                }),
-                            TextInput::make('sms.from.address')
-                                ->label(__('message.from_sms_address'))
-                                ->default('SaaS PHP'),
-
-                            Section::make('Vonage')
-                                ->icon('heroicon-o-device-phone-mobile')
-                                ->collapsible()
-                                ->collapsed()
-                                ->schema([
-                                    TextInput::make('sms.vonage.api_key')
-                                        ->label(__('message.vonage_api_key'))
-                                        ->password()
-                                        ->revealable(),
-                                    TextInput::make('sms.vonage.api_secret')
-                                        ->label(__('message.vonage_secret_key'))
-                                        ->password()
-                                        ->revealable(),
-                                ])->visible(fn ($get) => $get('sms.client_name') === 'vonage'),
-                            Section::make('Africa talking')
-                                ->icon('heroicon-o-globe-alt')
-                                ->collapsible()
-                                ->collapsed()
-                                ->columns(2)
-                                ->schema([
-                                    TextInput::make('sms.africa_talking.username')
-                                        ->label(__('message.africa_talking_username')),
-                                    TextInput::make('sms.africa_talking.api_key')
-                                        ->label(__('message.africa_talking_api_key'))
-                                        ->password()
-                                        ->revealable(),
-                                ])->visible(fn ($get) => $get('sms.client_name') === 'africa_talking'),
-
-                        ])->icon('heroicon-o-chat-bubble-left-right'),
                     Tab::make('Payment Gateways')
                         ->label(__('message.payment_gateways_tab'))
                         ->schema([
@@ -459,32 +384,6 @@ class SiteSettings extends Page implements HasForms
                                         ->revealable(),
                                     TextInput::make('payments.stripe.webhook_secret')
                                         ->label(__('message.stripe_webhook_secret'))
-                                        ->password()
-                                        ->revealable(),
-                                ]),
-                            Section::make('Paddle')
-                                ->icon('heroicon-o-shopping-cart')
-                                ->collapsible()
-                                ->collapsed()
-                                ->schema([
-                                    TextInput::make('payments.paddle.vendor_id')
-                                        ->label(__('message.paddle_vendor_id')),
-                                    TextInput::make('payments.paddle.api_key')
-                                        ->label(__('message.paddle_api_key'))
-                                        ->password()
-                                        ->revealable(),
-                                    TextInput::make('payments.paddle.public_key')
-                                        ->label(__('message.paddle_public_key')), // For webhook verification
-                                ]),
-                            Section::make('Paystack')
-                                ->icon('heroicon-o-banknotes')
-                                ->collapsible()
-                                ->collapsed()
-                                ->schema([
-                                    TextInput::make('payments.paystack.public_key')
-                                        ->label(__('message.paystack_public_key')),
-                                    TextInput::make('payments.paystack.secret_key')
-                                        ->label(__('message.paystack_secret_key'))
                                         ->password()
                                         ->revealable(),
                                 ]),

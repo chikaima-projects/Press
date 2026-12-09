@@ -15,51 +15,36 @@ return [
     ],
 
     'socialProviders' => [
-        'social.github.client_id' => ['value' => 'your_github_client_id', 'type' => 'string'],
-        'social.github.client_secret' => ['value' => 'your_github_client_secreate', 'type' => 'string'],
+        'social.github.client_id' => ['value' => '', 'type' => 'string'],
+        'social.github.client_secret' => ['value' => '', 'type' => 'string'],
         'social.github.redirect_uri' => ['value' => '/auth/github/callback', 'type' => 'string'],
 
-        'social.twitter.client_id' => ['value' => 'your_x_client_id', 'type' => 'string'],
-        'social.twitter.client_secret' => ['value' => 'your_x_client_secret', 'type' => 'string'],
-        'social.twitter.redirect_uri' => ['value' => 'http://saasphp.test/auth/twitter/callback', 'type' => 'string'],
-
-        'social.google.client_id' => ['value' => 'your_google_client_id.apps.googleusercontent.com', 'type' => 'string'],
-        'social.google.client_secret' => ['value' => 'your_google_client_secret', 'type' => 'string'],
+        'social.google.client_id' => ['value' => '', 'type' => 'string'],
+        'social.google.client_secret' => ['value' => '', 'type' => 'string'],
         'social.google.redirect_uri' => ['value' => '/auth/google/callback', 'type' => 'string'],
-
-        'social.yahoo.client_id' => ['value' => 'your_yahoo_client_id', 'type' => 'string'],
-        'social.yahoo.client_secret' => ['value' => 'your_yahoo_client_secret', 'type' => 'string'],
-        'social.yahoo.redirect_uri' => ['value' => '/auth/yahoo/callback', 'type' => 'string'],
-
-        'social.microsoft.client_id' => ['value' => 'your_microsoft_client_id', 'type' => 'string'],
-        'social.microsoft.client_secret' => ['value' => 'your_microsoft_client_secret', 'type' => 'string'],
-        'social.microsoft.redirect_uri' => ['value' => '/auth/microsoft/callback', 'type' => 'string'],
     ],
 
     'paymentGateways' => [
-
         'payments.stripe.public_key' => ['value' => 'pk_test_xxx', 'type' => 'string'],
         'payments.stripe.secret_key' => ['value' => 'sk_test_xxx', 'type' => 'string'],
         'payments.stripe.webhook_secret' => ['value' => 'whsec_xxx', 'type' => 'string'],
-
-        'payments.paystack.public_key' => ['value' => 'pk_test_paystack', 'type' => 'string'],
-        'payments.paystack.secret_key' => ['value' => 'sk_test_paystack', 'type' => 'string'],
-
-        'payments.paddle.vendor_id' => ['value' => '123456', 'type' => 'string'],
-        'payments.paddle.api_key' => ['value' => 'your-paddle-api-key', 'type' => 'string'],
-        'payments.paddle.public_key' => ['value' => '-----BEGIN PUBLIC KEY-----...', 'type' => 'string'],
     ],
 
     'featuresSettings' => [
         'features.enable_registration' => ['value' => true, 'type' => 'boolean'],
         'features.enable_email_verification' => ['value' => false, 'type' => 'boolean'],
-        'features.enable_phone_verification' => ['value' => false, 'type' => 'boolean'],
         'features.enable_two_factor_auth' => ['value' => true, 'type' => 'boolean'],
         'features.email_sending' => ['value' => false, 'type' => 'boolean'],
-        'features.sms_sending' => ['value' => false, 'type' => 'boolean'],
         'features.enable_confirm_password' => ['value' => true, 'type' => 'boolean'],
-        'features.phone_email_at_registration' => ['value' => true, 'type' => 'boolean'],
         'features.maintenance_mode' => ['value' => false, 'type' => 'boolean'],
+        'features.social_login' => ['value' => true, 'type' => 'boolean'],
+        'features.magic_link' => ['value' => true, 'type' => 'boolean'],
+        'features.billing' => ['value' => true, 'type' => 'boolean'],
+        'features.blog' => ['value' => true, 'type' => 'boolean'],
+        'features.newsletter' => ['value' => false, 'type' => 'boolean'],
+        'features.contact_forms' => ['value' => true, 'type' => 'boolean'],
+        'features.public_search' => ['value' => true, 'type' => 'boolean'],
+        'features.dark_mode' => ['value' => true, 'type' => 'boolean'],
     ],
 
     'emailSettings' => [
@@ -71,12 +56,4 @@ return [
         'email.postmark.api_key' => ['value' => 'post_mark_key', 'type' => 'string'],
     ],
 
-    'smsSettings' => [
-        'sms.client_name' => ['value' => 'vonage',   'type' => 'string'],
-        'sms.from.address' => ['value' => 'SaaS PHP', 'type' => 'string'],
-        'sms.vonage.api_key' => ['value' => 'vonage_api_key', 'type' => 'string'],
-        'sms.vonage.api_secret' => ['value' => 'vonage_api_secret', 'type' => 'string'],
-        'sms.africa_talking.username' => ['value' => 'saasPHP', 'type' => 'string'],
-        'sms.africa_talking.api_key' => ['value' => 'africa_talking_api_key', 'type' => 'string'],
-    ],
 ];

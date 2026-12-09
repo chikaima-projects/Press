@@ -21,7 +21,6 @@ return [
     'social_login_tab' => 'Social Login',
     'features_tab' => 'Features',
     'email_clients_tab' => 'Email Clients',
-    'sms_clients_tab' => 'SMS Clients',
     'payment_gateways_tab' => 'Payment Gateways',
 
     // Sections
@@ -29,10 +28,7 @@ return [
     'logo_section' => 'Logo',
     'miscellaneous_section' => 'Miscellaneous',
     'github_section' => 'GitHub',
-    'twitter_section' => 'Twitter',
     'google_section' => 'Google',
-    'yahoo_section' => 'Yahoo',
-    'microsoft_section' => 'Microsoft',
 
     // Site Settings Labels
     'site_name' => 'Site Name',
@@ -53,13 +49,21 @@ return [
 
     // Feature Toggles
     'enable_registration' => 'Enable Registration',
+    'enable_social_login' => 'Enable Social Login',
+    'social_login_helper' => 'A provider only appears on the login page once its client ID and client secret are saved.',
+    'enable_magic_link' => 'Enable Magic Link Login',
+    'modules_section' => 'Optional Modules',
+    'enable_billing' => 'Enable Stripe Billing',
+    'billing_toggle_helper' => 'When off, pricing and checkout are hidden. Existing subscriptions are not cancelled, subscribers can still manage them, and Stripe webhooks keep being processed.',
+    'enable_blog' => 'Enable Blog',
+    'enable_newsletter' => 'Enable Newsletter',
+    'enable_contact_forms' => 'Enable Contact Forms',
+    'enable_public_search' => 'Enable Public Search',
+    'enable_dark_mode' => 'Enable Dark Mode',
     'enable_email_verification' => 'Email Verification Required',
     'enable_two_factor_auth' => 'Enable Two-Factor Authentication',
     'email_sending' => 'Enable Email Sending',
-    'sms_sending' => 'Enable SMS Sending',
     'maintenance_mode' => 'Maintenance Mode',
-    'phone_email_at_registration' => 'Require Phone and Email at Registration',
-    'enable_phone_verification' => 'SMS Verification Required',
 
     // Email Settings
     'email_client_name' => 'Email Client Name',
@@ -76,32 +80,16 @@ return [
     // Postmark
     'postmark_api_key' => 'Postmark API Key',
 
-    // SMS Settings
-    'sms_client_name' => 'SMS Client Name',
-    'from_sms_address' => 'SMS Address',
-    'vonage_api_key' => 'Vonage API Key',
-    'vonage_secret_key' => 'Vonage API Secret',
-    'africa_talking_api_key' => 'Africa Talking API Key',
-    'africa_talking_username' => 'Africa Talking Username',
-
     // Stripe
     'stripe_public_key' => 'Stripe Public Key',
     'stripe_secret_key' => 'Stripe Secret Key',
     'stripe_webhook_secret' => 'Stripe Webhook Secret',
 
-    // Paddle
-    'paddle_vendor_id' => 'Paddle Vendor ID',
-    'paddle_api_key' => 'Paddle API Key',
-    'paddle_public_key' => 'Paddle Public Key',
-
-    // Paystack
-    'paystack_public_key' => 'Paystack Public Key',
-    'paystack_secret_key' => 'Paystack Secret Key',
-
     // User Details
     'name' => 'Name',
     'email' => 'Email',
     'phone' => 'Phone',
+    'phone_login_helper' => 'Optional. Existing accounts can still sign in with this number.',
     'password' => 'Password',
     'confirm_password' => 'Confirm Password',
     'created_at' => 'Created At',

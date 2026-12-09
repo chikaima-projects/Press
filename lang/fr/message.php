@@ -22,7 +22,6 @@ return [
     'social_login_tab' => 'Connexion Sociale',
     'features_tab' => 'Fonctionnalités',
     'email_clients_tab' => 'Clients Email',
-    'sms_clients_tab' => 'Clients SMS',
     'payment_gateways_tab' => 'Passerelles de Paiement',
 
     // Sections
@@ -30,10 +29,7 @@ return [
     'logo_section' => 'Logo',
     'miscellaneous_section' => 'Divers',
     'github_section' => 'GitHub',
-    'twitter_section' => 'Twitter',
     'google_section' => 'Google',
-    'yahoo_section' => 'Yahoo',
-    'microsoft_section' => 'Microsoft',
 
     // Paramètres du site
     'site_name' => 'Nom du Site',
@@ -54,13 +50,21 @@ return [
 
     // Fonctions activables
     'enable_registration' => 'Activer l’Enregistrement',
+    'enable_social_login' => 'Activer la Connexion Sociale',
+    'social_login_helper' => 'Un fournisseur n’apparaît sur la page de connexion qu’une fois son identifiant client et son secret enregistrés.',
+    'enable_magic_link' => 'Activer la Connexion par Lien Magique',
+    'modules_section' => 'Modules Optionnels',
+    'enable_billing' => 'Activer la Facturation Stripe',
+    'billing_toggle_helper' => 'Désactivé, la tarification et le paiement sont masqués. Les abonnements existants ne sont pas annulés, les abonnés peuvent toujours les gérer et les webhooks Stripe continuent d’être traités.',
+    'enable_blog' => 'Activer le Blog',
+    'enable_newsletter' => 'Activer la Newsletter',
+    'enable_contact_forms' => 'Activer les Formulaires de Contact',
+    'enable_public_search' => 'Activer la Recherche Publique',
+    'enable_dark_mode' => 'Activer le Mode Sombre',
     'enable_email_verification' => 'Vérification Email Requise',
     'enable_two_factor_auth' => 'Activer l’Authentification à Deux Facteurs',
     'email_sending' => 'Activer l’Envoi d’Emails',
-    'sms_sending' => 'Activer l’Envoi de SMS',
     'maintenance_mode' => 'Mode Maintenance',
-    'phone_email_at_registration' => 'Téléphone et Email requis à l’inscription',
-    'enable_phone_verification' => 'Vérification SMS Requise',
 
     // Paramètres Email
     'email_client_name' => 'Nom du Client Email',
@@ -77,32 +81,16 @@ return [
     // Postmark
     'postmark_api_key' => 'Clé API Postmark',
 
-    // Paramètres SMS
-    'sms_client_name' => 'Nom du Client SMS',
-    'from_sms_address' => 'Adresse SMS',
-    'vonage_api_key' => 'Clé API Vonage',
-    'vonage_secret_key' => 'Clé Secrète Vonage',
-    'africa_talking_api_key' => 'Clé API Africa Talking',
-    'africa_talking_username' => 'Nom d\'utilisateur Africa Talking',
-
     // Stripe
     'stripe_public_key' => 'Clé Publique Stripe',
     'stripe_secret_key' => 'Clé Secrète Stripe',
     'stripe_webhook_secret' => 'Clé Secrète Webhook Stripe',
 
-    // Paddle
-    'paddle_vendor_id' => 'ID Vendeur Paddle',
-    'paddle_api_key' => 'Clé API Paddle',
-    'paddle_public_key' => 'Clé Publique Paddle',
-
-    // Paystack
-    'paystack_public_key' => 'Clé Publique Paystack',
-    'paystack_secret_key' => 'Clé Secrète Paystack',
-
     // Informations utilisateur
     'name' => 'Nom',
     'email' => 'Email',
     'phone' => 'Téléphone',
+    'phone_login_helper' => 'Facultatif. Les comptes existants peuvent toujours se connecter avec ce numéro.',
     'password' => 'Mot de Passe',
     'confirm_password' => 'Confirmer le Mot de Passe',
     'created_at' => 'Créé le',

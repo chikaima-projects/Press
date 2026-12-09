@@ -36,7 +36,8 @@
 @if ($icon)
     <span class="cp-page-icon">{{ \Filament\Support\generate_icon_html($icon) }}</span>
     <div class="cp-page-meta">
-        <span>{{ $group ?? config('app.name') }}</span>
+        {{-- Top-level pages (Media library, Design) have no group: show the site's name from Site Settings. --}}
+        <span>{{ $group ?? app(\App\Services\Website\SiteInfo::class)->name() }}</span>
         @if ($parent)
             <span class="cp-page-meta-sep" aria-hidden="true">/</span>
             <a href="{{ $parent['url'] }}" wire:navigate>{{ $parent['label'] }}</a>

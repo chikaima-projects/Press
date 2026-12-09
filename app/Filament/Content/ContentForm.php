@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Filament\Content;
+
+use App\Enums\ContentVisibility;
+use App\Enums\PageTemplate;
+use App\Models\Category;
+use App\Models\Post;
+use App\Models\Tag;
+use App\Models\User;
+use App\Models\VersionedModel;
+use App\Services\Website\SiteInfo;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
+
+/**
+ * Shared editor layout for pages and posts: content on the left,
+ * publishing settings on the right, search and sharing below.
+ */
+final class ContentForm
+{
+    /**
+     * @return array<int, mixed>
+     */
+    public static function schema(bool $isPost): array
+    {
+        return [
+            Grid::make(['default' => 1, 'lg' => 3])
+                ->columnSpanFull()
+                ->schema([
+                    Group::make([
+                        Section::make()->schema([
+                            TextInput::make('title')
+                                ->required()
+                                ->maxLength(200)
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(function (Set $set, Get $get, ?string $state, string $operation): void {
+                                    if ($operation === 'create' && blank($get('slug'))) {
+                                        $set('slug', Str::slug((string) $state));
+                                    }
+                                }),
+                            TextInput::make('slug')
+                                ->label('URL')
+                                ->prefix(url($isPost ? '/blog' : '/').($isPost ? '/' : ''))
+                                ->required()
+                                ->maxLength(120)
+                                ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                                ->helperText('Lowercase letters, numbers and dashes.'),
+                            ...($isPost ? [Textarea::make('excerpt')->rows(2)->maxLength(500)->helperText('Shown in post lists and used as the search description when none is set.')] : []),
+                        ]),
+                        BlockForm::builder(),
+                    ])->columnSpan(['lg' => 2]),
+
+                    Group::make([
+                        Section::make('Status')
+                            ->hiddenOn('create')
+                            ->schema([
+                                TextEntry::make('state_summary')
+                                    ->hiddenLabel()
+                                    ->state(fn (?VersionedModel $record) => $record ? self::status($record) : null)
+                                    ->html(),
+                            ]),
+                        Section::make('Visibility')->schema([
+                            Select::make('visibility')
+                                ->options([
+                                    ContentVisibility::Public->value => 'Public',
+                                    ContentVisibility::Unlisted->value => 'Unlisted (anyone with the link)',
+                                    ContentVisibility::Password->value => 'Password protected',
+                                    ContentVisibility::Private->value => 'Private (signed-in staff only)',
+                                ])
+                                ->default(ContentVisibility::Public->value)
+                                ->selectablePlaceholder(false)
+                                ->required()
+                                ->live(),
+                            TextInput::make('password')
+                                ->password()
+                                ->revealable()
+                                ->minLength(8)
+                                ->maxLength(200)
+                                ->visible(fn (Get $get) => $get('visibility') === ContentVisibility::Password->value)
+                                ->helperText(fn (?VersionedModel $record) => $record ? 'Leave empty to keep the current password.' : null),
+                        ]),
+                        ...($isPost ? self::postSettings() : self::pageSettings()),
+                        Section::make('Featured image')->schema([
+                            MediaPicker::make('featured_image_id', 'Image')->hiddenLabel(),
+                        ]),
+                    ])->columnSpan(['lg' => 1]),
+                ]),
+
+            Section::make('Search engines and sharing')
+                ->icon('heroicon-o-magnifying-glass')
+                ->collapsed()
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
+                    TextEntry::make('seo_preview')
+                        ->label('Search result preview')
+                        ->columnSpanFull()
+                        ->state(fn (Get $get) => self::searchPreview($get, $isPost))
+                        ->html(),
+                    TextInput::make('seo.title')->label('Search title')->maxLength(120)->live(onBlur: true)
+                        ->helperText('Defaults to the title. Aim for under 60 characters.'),
+                    Textarea::make('seo.description')->label('Search description')->rows(2)->maxLength(320)->live(onBlur: true)
+                        ->helperText('Aim for 120 to 160 characters.'),
+                    TextInput::make('seo.og_title')->label('Social sharing title')->maxLength(120),
+                    Textarea::make('seo.og_description')->label('Social sharing description')->rows(2)->maxLength(320),
+                    MediaPicker::make('seo.og_image_id', 'Social sharing image')->helperText('Defaults to the featured image. 1200 × 630 works best.'),
+                    TextInput::make('seo.canonical_url')->label('Canonical URL')->url()->maxLength(2048)
+                        ->helperText('Only if this content first appeared elsewhere.'),
+                    Toggle::make('seo.noindex')->label('Hide from search engines'),
+                ]),
+        ];
+    }
+
+    /**
+     * @return array<int, Section>
+     */
+    private static function pageSettings(): array
+    {
+        return [
+            Section::make('Layout')->schema([
+                Select::make('template')
+                    ->options([
+                        PageTemplate::Default->value => 'Standard (title, then blocks)',
+                        PageTemplate::Landing->value => 'Landing page (blocks only)',
+                        PageTemplate::FullWidth->value => 'Full width',
+                        PageTemplate::Narrow->value => 'Narrow (reading width)',
+                        PageTemplate::Sidebar->value => 'With sidebar',
+                        PageTemplate::Blank->value => 'Blank (no header or footer)',
+                    ])
+                    ->default(PageTemplate::Default->value)
+                    ->selectablePlaceholder(false)
+                    ->required(),
+                Toggle::make('show_header')->label('Show site header')->default(true),
+                Toggle::make('show_footer')->label('Show site footer')->default(true),
+            ]),
+        ];
+    }
+
+    /**
+     * @return array<int, Section>
+     */
+    private static function postSettings(): array
+    {
+        return [
+            Section::make('Post settings')->schema([
+                Select::make('author_id')
+                    ->label('Author')
+                    ->options(fn () => User::query()->whereHas('roles')->orderBy('name')->pluck('name', 'id'))
+                    ->default(fn () => Auth::id())
+                    ->searchable()
+                    ->required()
+                    ->disabled(fn () => Gate::denies('assignAuthor', Post::class))
+                    ->dehydrated(),
+                Select::make('category_ids')
+                    ->label('Categories')
+                    ->multiple()
+                    ->options(fn () => Category::query()->orderBy('name')->pluck('name', 'id'))
+                    ->searchable(),
+                Select::make('tag_ids')
+                    ->label('Tags')
+                    ->multiple()
+                    ->options(fn () => Tag::query()->orderBy('name')->pluck('name', 'id'))
+                    ->searchable(),
+                Toggle::make('featured')->label('Feature on the blog'),
+                Toggle::make('toc_enabled')->label('Show a table of contents'),
+            ]),
+        ];
+    }
+
+    private static function status(VersionedModel $record): HtmlString
+    {
+        $state = $record->state();
+        $lines = ['<strong>'.e(Str::headline($state->value)).'</strong>'];
+
+        if ($record->isLive()) {
+            $url = $record instanceof Post ? route('blog.show', ['slug' => $record->published_slug]) : url('/'.$record->published_slug);
+            $lines[] = 'Live at <a href="'.e($url).'" target="_blank" rel="noopener" class="underline">'.e($url).'</a>';
+
+            if ($record->hasUnpublishedChanges()) {
+                $lines[] = 'The saved draft has changes that are not live yet.';
+            }
+        }
+
+        if ($record->scheduled_at) {
+            $lines[] = 'Scheduled for '.e($record->scheduled_at->timezone(config('app.timezone'))->toDayDateTimeString());
+        }
+
+        return new HtmlString(implode('<br>', $lines));
+    }
+
+    private static function searchPreview(Get $get, bool $isPost): HtmlString
+    {
+        $site = app(SiteInfo::class)->name();
+        $title = $get('seo.title') ?: ($get('title') ? $get('title').' – '.$site : $site);
+        $description = $get('seo.description') ?: ($isPost ? $get('excerpt') : null) ?: app(SiteInfo::class)->description();
+        $url = url(($isPost ? '/blog/' : '/').($get('slug') ?: ''));
+
+        return new HtmlString(
+            '<div style="max-width:600px;font-family:arial,sans-serif">'
+            .'<div style="color:#4d5156;font-size:12px">'.e($url).'</div>'
+            .'<div style="color:#1a0dab;font-size:18px;line-height:1.3">'.e(Str::limit((string) $title, 60)).'</div>'
+            .'<div style="color:#4d5156;font-size:13px">'.e(Str::limit((string) $description, 160)).'</div>'
+            .'</div>'
+        );
+    }
+}

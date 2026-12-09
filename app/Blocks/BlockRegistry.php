@@ -302,13 +302,13 @@ class BlockRegistry
             Validator::make($settings, BlockControls::rules($type->controls()))->errors()->toArray(),
         );
 
+        if ($type->topLevelOnly() && $depth >= self::MAX_DEPTH) {
+            $errors[$path][] = "A [{$type->name()}] cannot be placed inside another container.";
+
+            return null;
+        }
+
         if ($type->isContainer()) {
-            if ($depth >= self::MAX_DEPTH) {
-                $errors[$path][] = "A [{$type->name()}] cannot be placed inside another container.";
-
-                return null;
-            }
-
             foreach ($type->childBlockLists($data) as $childPath => $children) {
                 data_set($data, $childPath, $this->validateList($children, "{$path}.data.{$childPath}", $depth + 1, $errors, $ids, $count));
             }

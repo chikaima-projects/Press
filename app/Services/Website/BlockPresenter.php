@@ -4,6 +4,11 @@ namespace App\Services\Website;
 
 use App\Blocks\BlockRegistry;
 use App\Blocks\RichText\RichTextRenderer;
+use App\Models\Form;
+use App\Models\ReusableSection;
+use App\Services\Forms\Captcha;
+use App\Services\Forms\FormFields;
+use App\Services\Forms\FormSubmitter;
 use App\Support\VideoUrl;
 
 /**
@@ -21,6 +26,12 @@ class BlockPresenter
 
     /** @var list<array{id: string, text: string, level: int}> */
     private array $headings = [];
+
+    /** How deep reusable sections may show other sections. */
+    private const MAX_SECTION_DEPTH = 3;
+
+    /** @var list<int> Reusable sections being shown, innermost last. */
+    private array $sectionStack = [];
 
     public function __construct(
         private readonly BlockRegistry $registry,
@@ -170,6 +181,8 @@ class BlockPresenter
             'video' => $this->video($data),
             'spacer' => ['size' => $data['size'], 'divider' => $data['divider']],
             'files' => $this->files($data),
+            'form' => $this->form($data),
+            'reusable_section' => $this->reusableSection($data),
             default => [],
         };
     }
@@ -223,6 +236,78 @@ class BlockPresenter
         }
 
         return $files === [] ? null : ['heading' => $data['heading'], 'files' => $files];
+    }
+
+    /**
+     * A reusable section's live blocks. Sections already being shown are
+     * skipped, so a loop in stored data can never recurse.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    private function reusableSection(array $data): ?array
+    {
+        $id = (int) $data['section_id'];
+
+        if (in_array($id, $this->sectionStack, true) || count($this->sectionStack) >= self::MAX_SECTION_DEPTH) {
+            return null;
+        }
+
+        $blocks = ReusableSection::query()->with('publishedVersion')->find($id)?->publishedVersion?->get('blocks');
+
+        if (! is_array($blocks) || $blocks === []) {
+            return null;
+        }
+
+        $prepared = $this->registry->prepareForRender($this->registry->upgrade($blocks), ['reusable_section' => $id]);
+        $this->media->load(array_values($this->registry->mediaReferences($prepared)));
+
+        $this->sectionStack[] = $id;
+        $presented = $this->list($prepared);
+        array_pop($this->sectionStack);
+
+        return $presented === [] ? null : ['blocks' => $presented];
+    }
+
+    /**
+     * The form's fields and a fresh spam-check token. Nothing when the form
+     * is turned off or gone.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    private function form(array $data): ?array
+    {
+        $form = Form::query()->where('is_enabled', true)->find((int) $data['form_id']);
+
+        if ($form === null) {
+            return null;
+        }
+
+        $captcha = app(Captcha::class);
+
+        return [
+            'heading' => $data['heading'],
+            'intro' => $data['intro'],
+            'form' => [
+                'id' => $form->getKey(),
+                'kind' => $form->kind,
+                'action' => route('website.forms.submit', ['form' => $form->getKey()], false),
+                'fields' => array_map(fn (array $field) => [
+                    'key' => $field['key'],
+                    'type' => $field['type'],
+                    'label' => $field['label'],
+                    'required' => $field['required'],
+                    'placeholder' => $field['placeholder'],
+                    'help' => $field['help'],
+                    'options' => $field['options'],
+                    'max_length' => FormFields::MAX_LENGTH[$field['type']] ?? null,
+                ], $form->fields),
+                'submit_label' => $form->submit_label ?: ($form->kind === 'newsletter' ? __('Subscribe') : __('Send')),
+                'token' => app(FormSubmitter::class)->token(),
+                'captcha_site_key' => $form->use_captcha && $captcha->enabled() ? $captcha->siteKey() : null,
+            ],
+        ];
     }
 
     /**

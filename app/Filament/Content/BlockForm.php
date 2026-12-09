@@ -8,6 +8,12 @@ use App\Blocks\BlockType;
 use App\Blocks\Icons;
 use App\Blocks\RichText\RichTextNormalizer;
 use App\Blocks\Types\HeroBlock;
+use App\Filament\Resources\FormResource;
+use App\Filament\Resources\ReusableSectionResource;
+use App\Models\Form;
+use App\Models\ReusableSection;
+use App\Services\Content\ReusableSections;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\Hidden;
@@ -19,6 +25,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 /**
@@ -64,7 +71,7 @@ final class BlockForm
         $blocks = [];
 
         foreach ($this->registry->all() as $type) {
-            if ($nested && $type->isContainer()) {
+            if ($nested && $type->topLevelOnly()) {
                 continue;
             }
 
@@ -81,6 +88,7 @@ final class BlockForm
         return Builder::make($name)
             ->label($nested ? 'Blocks in this column' : 'Content blocks')
             ->blocks($blocks)
+            ->extraItemActions($nested ? [] : [$this->detachSectionAction()])
             ->blockPickerColumns(2)
             ->blockNumbers(false)
             ->collapsible()
@@ -88,6 +96,42 @@ final class BlockForm
             ->reorderableWithButtons()
             ->addActionLabel('Add block')
             ->columnSpanFull();
+    }
+
+    /**
+     * Replaces a Reusable section block with a copy of the section's blocks,
+     * which can then be changed on this page alone.
+     */
+    private function detachSectionAction(): Action
+    {
+        return Action::make('detachSection')
+            ->label('Detach into a local copy')
+            ->icon('heroicon-o-scissors')
+            ->color('gray')
+            ->visible(fn (array $arguments, Builder $component): bool => ($component->getRawState()[$arguments['item']]['type'] ?? null) === 'reusable_section')
+            ->requiresConfirmation()
+            ->modalHeading('Detach this section?')
+            ->modalDescription('Its blocks are copied here. Later changes to the reusable section no longer reach this page.')
+            ->modalSubmitActionLabel('Detach')
+            ->action(function (array $arguments, Builder $component): void {
+                $state = (array) $component->getRawState();
+                $item = $state[$arguments['item']] ?? null;
+                $section = ReusableSection::query()->with(['draftVersion', 'publishedVersion'])->find((int) ($item['data']['section_id'] ?? 0));
+
+                if ($section === null) {
+                    return;
+                }
+
+                $copy = $this->toForm(app(ReusableSections::class)->detachedBlocks($section));
+                $next = [];
+
+                foreach ($state as $key => $value) {
+                    $key === $arguments['item'] ? $next += $copy : $next[$key] = $value;
+                }
+
+                $component->rawState($next);
+                $component->callAfterStateUpdated();
+            });
     }
 
     /**
@@ -414,6 +458,28 @@ final class BlockForm
                     ->columns(3)->minItems(1)->maxItems(24)->reorderableWithButtons()
                     ->helperText('Only public files appear on the website.')
                     ->addActionLabel('Add file'),
+            ],
+            'form' => [
+                Select::make('form_id')
+                    ->label('Form')
+                    ->options(fn () => Form::query()->orderBy('name')->get()->mapWithKeys(fn (Form $form) => [
+                        $form->getKey() => $form->name.($form->is_enabled ? '' : ' (turned off)'),
+                    ])->all())
+                    ->required()
+                    ->searchable()
+                    ->helperText(new HtmlString('Build forms under <a class="underline" href="'.e(FormResource::getUrl()).'">Website › Forms</a>.')),
+                TextInput::make('heading')->maxLength(160),
+                Textarea::make('intro')->maxLength(500)->rows(2),
+            ],
+            'reusable_section' => [
+                Select::make('section_id')
+                    ->label('Section')
+                    ->options(fn () => ReusableSection::query()->orderBy('name')->get()->mapWithKeys(fn (ReusableSection $section) => [
+                        $section->getKey() => $section->name.($section->isLive() ? '' : ' (not published)'),
+                    ])->all())
+                    ->required()
+                    ->searchable()
+                    ->helperText(new HtmlString('Edit it under <a class="underline" href="'.e(ReusableSectionResource::getUrl()).'">Website › Reusable sections</a>. To change it only here, use Detach in this block\'s menu.')),
             ],
             'spacer' => [
                 Grid::make(2)->schema([

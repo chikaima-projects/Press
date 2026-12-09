@@ -4,10 +4,12 @@ import CallToActionBlock from './call-to-action';
 import FaqBlock from './faq';
 import FeatureGridBlock from './feature-grid';
 import FilesBlock from './files';
+import FormBlock from './form';
 import GalleryBlock from './gallery';
 import HeroBlock from './hero';
 import ImageBlock from './image';
 import ImageTextBlock from './image-text';
+import ReusableSectionBlock from './reusable-section';
 import RichTextBlock from './rich-text';
 import SectionBlock from './section';
 import SpacerBlock from './spacer';
@@ -34,4 +36,6 @@ export const blockComponents: { [K in Exclude<BlockType, 'unsupported'>]: Compon
     video: VideoBlock,
     spacer: SpacerBlock,
     files: FilesBlock,
+    form: FormBlock,
+    reusable_section: ReusableSectionBlock,
 };

@@ -39,7 +39,7 @@ function UnsupportedBlock({ type }: { type: string }) {
     );
 }
 
-export function BlockList({ blocks, nested = false }: { blocks: PublicBlock[]; nested?: boolean }) {
+export function BlockList({ blocks, nested = false, startsPage = !nested }: { blocks: PublicBlock[]; nested?: boolean; startsPage?: boolean }) {
     return (
         <>
             {blocks.map((block, index) => {
@@ -51,7 +51,7 @@ export function BlockList({ blocks, nested = false }: { blocks: PublicBlock[]; n
 
                 return (
                     <BlockBoundary key={block.id} fallback={<UnsupportedBlock type={block.type} />}>
-                        <Renderer block={block as never} nested={nested} first={!nested && index === 0} />
+                        <Renderer block={block as never} nested={nested} first={startsPage && index === 0} />
                     </BlockBoundary>
                 );
             })}

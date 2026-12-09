@@ -6,6 +6,8 @@ use App\Models\Post;
 use App\Models\SubscriptionPlan;
 use App\Models\VersionedModel;
 use App\Services\Content\ContentDraftService;
+use App\Services\Search\SearchIndex;
+use App\Services\Website\PublicCache;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -98,7 +100,13 @@ final class ContentEditor
         }
 
         $ids = array_values(array_unique(array_map('intval', array_filter((array) $data['plan_ids'], 'is_numeric'))));
-        $content->plans()->sync(SubscriptionPlan::query()->whereIn('id', $ids)->pluck('id')->all());
+        $changes = $content->plans()->sync(SubscriptionPlan::query()->whereIn('id', $ids)->pluck('id')->all());
+
+        // A lock takes live content out of the sitemap, feed and search (and back in).
+        if ($changes['attached'] !== [] || $changes['detached'] !== []) {
+            app(PublicCache::class)->flush();
+            app(SearchIndex::class)->sync($content);
+        }
     }
 
     /**

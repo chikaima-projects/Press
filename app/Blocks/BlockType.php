@@ -79,6 +79,15 @@ abstract class BlockType
     }
 
     /**
+     * Blocks that may only be placed at the top level of a page, like
+     * containers (a section's columns cannot hold them).
+     */
+    public function topLevelOnly(): bool
+    {
+        return $this->isContainer();
+    }
+
+    /**
      * Additional validation that rules() cannot express.
      *
      * @param  array<string, mixed>  $data

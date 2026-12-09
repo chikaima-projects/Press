@@ -31,7 +31,7 @@ function runningInProduction(): void
     app()->detectEnvironment(fn () => 'production');
 }
 
-test('the starter accounts move to the Chikaima Press domain and are flagged', function () {
+test('the starter accounts move to the Press by C domain and are flagged', function () {
     expect(User::where('email', 'like', '%@saasphp.com')->exists())->toBeFalse()
         ->and(starterAccount('demo')->must_change_password)->toBeTrue()
         ->and(starterAccount('demo')->isSuperAdmin())->toBeTrue()

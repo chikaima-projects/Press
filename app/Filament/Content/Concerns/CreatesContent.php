@@ -22,7 +22,10 @@ trait CreatesContent
         $editor = new ContentEditor;
 
         try {
-            return app(ContentDraftService::class)->create(Auth::user(), $class, $editor->toInput($class, $data));
+            $content = app(ContentDraftService::class)->create(Auth::user(), $class, $editor->toInput($class, $data));
+            $editor->syncPlans($content, $data);
+
+            return $content;
         } catch (ValidationException $e) {
             throw $editor->formException($e);
         }

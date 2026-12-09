@@ -31,4 +31,12 @@ class MediaPolicy
     {
         return $user->hasPermissionSafely('delete_media');
     }
+
+    /**
+     * Bulk deletion uses the same permission; each file is still checked.
+     */
+    public function deleteAny(User $user): bool
+    {
+        return $user->hasPermissionSafely('delete_media');
+    }
 }

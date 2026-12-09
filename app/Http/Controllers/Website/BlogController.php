@@ -107,7 +107,7 @@ class BlogController extends Controller
             'document_title' => $seo->title(),
         ])->withViewData(['seo' => $seo->toArray()]);
 
-        return $preview ? $this->private($request, $response->toResponse($request)) : $this->respond($request, $response, $version);
+        return $preview ? $this->private($request, $response->toResponse($request)) : $this->respond($request, $response, $version, $post);
     }
 
     /**
@@ -201,7 +201,8 @@ class BlogController extends Controller
         $image = $this->presenter->imageUrl($seo['og_image_id'] ?? null) ?? $data['featured_image']['url'] ?? null;
         $description = $seo['description'] ?? $data['excerpt'] ?? null;
         $noindex = $preview || ($seo['noindex'] ?? false)
-            || app(ContentAccess::class)->visibility($version) !== ContentVisibility::Public;
+            || app(ContentAccess::class)->visibility($version) !== ContentVisibility::Public
+            || app(ContentAccess::class)->needsSubscription($post, $version);
 
         $this->seo->page([
             'title' => $seo['title'] ?? $data['title'],

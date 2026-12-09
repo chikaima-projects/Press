@@ -169,6 +169,7 @@ class BlockPresenter
             ],
             'video' => $this->video($data),
             'spacer' => ['size' => $data['size'], 'divider' => $data['divider']],
+            'files' => $this->files($data),
             default => [],
         };
     }
@@ -205,6 +206,23 @@ class BlockPresenter
             'lightbox' => $data['lightbox'],
             'images' => $images,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    private function files(array $data): ?array
+    {
+        $files = [];
+
+        foreach ($data['files'] as $item) {
+            if ($file = $this->media->file($item['media_id'], $item['label'] ?? null)) {
+                $files[] = $file + ['description' => $item['description'] ?? null];
+            }
+        }
+
+        return $files === [] ? null : ['heading' => $data['heading'], 'files' => $files];
     }
 
     /**

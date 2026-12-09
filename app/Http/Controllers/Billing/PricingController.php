@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomerSubscription;
 use App\Models\PlanPrice;
 use App\Models\SubscriptionPlan;
+use App\Services\Billing\ManualPaymentMethods;
 use App\Services\Billing\PaymentGateways;
+use App\Services\Billing\PrepaidSubscriptions;
 use App\Services\Billing\PricingContent;
 use App\Services\Billing\SubscriptionService;
 use Illuminate\Http\Request;
@@ -70,7 +72,7 @@ class PricingController extends Controller
             ? CustomerSubscription::query()->where('user_id', $request->user()->id)->findOrFail((int) $request->renew)
             : null;
 
-        if ($renewing !== null && ($renewing->renewsAutomatically() || ! app(\App\Services\Billing\PrepaidSubscriptions::class)->canExtend($renewing))) {
+        if ($renewing !== null && ($renewing->renewsAutomatically() || ! app(PrepaidSubscriptions::class)->canExtend($renewing))) {
             return redirect()->route('subscriptions.show', $renewing)->with('error', 'This subscription cannot be renewed here.');
         }
 
@@ -89,10 +91,10 @@ class PricingController extends Controller
             'publishableKey' => in_array(PaymentGateways::STRIPE, $gateways, true) ? config('services.stripe.public') : null,
             'renewing' => $renewing === null ? null : [
                 'id' => $renewing->id,
-                'plan' => $renewing->plan?->name,
+                'plan' => $renewing->plan()->value('name'),
                 'ends_at' => $renewing->current_period_end->toIso8601String(),
             ],
-            'eachPeriod' => $renewing !== null || app(\App\Services\Billing\ManualPaymentMethods::class)->chargesEachPeriod(),
+            'eachPeriod' => $renewing !== null || app(ManualPaymentMethods::class)->chargesEachPeriod(),
         ]);
     }
 

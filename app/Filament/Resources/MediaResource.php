@@ -6,7 +6,9 @@ use App\Enums\MediaVisibility;
 use App\Filament\Resources\MediaResource\Pages;
 use App\Models\Media;
 use App\Services\Media\MediaLibrary;
+use App\Services\Media\MediaUsage;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -15,8 +17,10 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -40,7 +44,7 @@ class MediaResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->withCount('references'))
+            ->modifyQueryUsing(fn ($query) => $query->withCount('references')->with(MediaUsage::eagerLoads()))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 ImageColumn::make('preview')
@@ -49,12 +53,27 @@ class MediaResource extends Resource
                     ->square()
                     ->size(56),
                 TextColumn::make('filename')->searchable()->weight('medium')
-                    ->description(fn (Media $record) => $record->alt_text ?: ($record->isImage() ? 'No alternative text' : null)),
+                    ->description(fn (Media $record) => $record->alt_text ?: ($record->isImage() ? 'No alternative text' : null))
+                    ->copyable(fn (Media $record) => $record->visibility === MediaVisibility::Public)
+                    ->copyableState(fn (Media $record) => $record->url())
+                    ->copyMessage('Link copied')
+                    ->tooltip(fn (Media $record) => $record->visibility === MediaVisibility::Public ? 'Click to copy the link' : null),
                 TextColumn::make('visibility')->badge()->formatStateUsing(fn (MediaVisibility $state) => ucfirst($state->value))
                     ->color(fn (MediaVisibility $state) => $state === MediaVisibility::Public ? 'success' : 'warning'),
                 TextColumn::make('dimensions')->state(fn (Media $record) => $record->width ? "{$record->width} × {$record->height}" : '—'),
                 TextColumn::make('size')->formatStateUsing(fn (int $state) => Number::fileSize($state))->sortable(),
-                TextColumn::make('references_count')->label('Used in')->suffix(' versions')->sortable(),
+                TextColumn::make('usage')
+                    ->label('Used in')
+                    ->state(fn (Media $record) => self::usageSummary($record))
+                    ->badge()
+                    ->color(fn (Media $record) => self::usageColor($record))
+                    ->action(Action::make('usage')
+                        ->modalHeading(fn (Media $record) => 'Where '.$record->filename.' is used')
+                        ->modalDescription('Pages and posts with a saved version that uses this file.')
+                        ->modalContent(fn (Media $record) => view('filament.media.usage', ['usage' => app(MediaUsage::class)->for($record)]))
+                        ->modalWidth('lg')
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Close')),
                 TextColumn::make('created_at')->label('Uploaded')->since()->sortable(),
             ])
             ->filters([
@@ -69,6 +88,17 @@ class MediaResource extends Resource
                         'document' => $query->where('mime_type', 'not like', 'image/%'),
                         default => $query,
                     }),
+            ])
+            ->toolbarActions([
+                BulkAction::make('deleteUnused')
+                    ->label('Delete unused')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalDescription('Files used by any saved page or post version are kept.')
+                    ->visible(fn () => Auth::user()->can('deleteAny', Media::class))
+                    ->deselectRecordsAfterCompletion()
+                    ->action(fn (Collection $records) => self::deleteUnused($records)),
             ])
             ->recordActions([
                 Action::make('details')
@@ -103,6 +133,57 @@ class MediaResource extends Resource
                         }
                     }),
             ]);
+    }
+
+    private static function usageSummary(Media $record): string
+    {
+        $usage = app(MediaUsage::class)->for($record, withPlaces: false);
+
+        if ($usage === []) {
+            return 'Not used';
+        }
+
+        $first = $usage[0]['title'];
+
+        return count($usage) > 1 ? Str::limit($first, 24).' +'.(count($usage) - 1) : Str::limit($first, 30);
+    }
+
+    private static function usageColor(Media $record): string
+    {
+        $usage = app(MediaUsage::class)->for($record, withPlaces: false);
+
+        return $usage === [] ? 'gray' : MediaUsage::STATE_COLORS[$usage[0]['state']];
+    }
+
+    /**
+     * @param  Collection<int, Media>  $records
+     */
+    private static function deleteUnused(Collection $records): void
+    {
+        $deleted = 0;
+        $kept = 0;
+
+        foreach ($records as $record) {
+            if (! Auth::user()->can('delete', $record)) {
+                $kept++;
+
+                continue;
+            }
+
+            try {
+                app(MediaLibrary::class)->delete(Auth::user(), $record);
+                $deleted++;
+            } catch (ValidationException) {
+                $kept++;
+            }
+        }
+
+        Notification::make()
+            ->title($deleted === 1 ? '1 file deleted' : "{$deleted} files deleted")
+            ->body($kept > 0 ? "{$kept} kept because they are in use or you cannot delete them." : null)
+            ->color($deleted > 0 ? 'success' : 'warning')
+            ->icon($deleted > 0 ? 'heroicon-o-check-circle' : 'heroicon-o-exclamation-triangle')
+            ->send();
     }
 
     public static function getPages(): array

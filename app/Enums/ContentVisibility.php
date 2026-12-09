@@ -16,6 +16,12 @@ enum ContentVisibility: string
     /** Only visible to authorised signed-in users. */
     case Private = 'private';
 
+    /**
+     * Members with an active subscription: to the plans linked to the
+     * content, or to any plan when none are linked. Never listed or indexed.
+     */
+    case Members = 'members';
+
     public function isListed(): bool
     {
         return $this === self::Public;

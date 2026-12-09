@@ -31,6 +31,7 @@ test('the new core blocks accept valid content', function (string $type, array $
     'testimonials' => ['testimonials', ['items' => [['quote' => 'Great', 'name' => 'Ada', 'media_id' => 2]]]],
     'video' => ['video', ['url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'title' => 'Intro']],
     'spacer' => ['spacer', ['size' => 'lg', 'divider' => 'dashed']],
+    'files' => ['files', ['heading' => 'Downloads', 'files' => [['media_id' => 1, 'label' => 'Price list']]]],
 ]);
 
 test('blocks reject unsafe or invalid content', function (string $type, array $data, string $field) {
@@ -45,6 +46,8 @@ test('blocks reject unsafe or invalid content', function (string $type, array $d
     'empty gallery' => ['gallery', ['images' => []], 'images'],
     'too many faq items' => ['faq', ['items' => array_fill(0, 41, ['question' => 'q', 'answer' => 'a'])], 'items'],
     'unknown gallery image field' => ['gallery', ['images' => [['media_id' => 1, 'onclick' => 'x']]], 'images.0'],
+    'empty downloads' => ['files', ['files' => []], 'files'],
+    'unknown download field' => ['files', ['files' => [['media_id' => 1, 'href' => 'x']]], 'files.0'],
 ]);
 
 test('spacers only support width and visibility settings', function () {

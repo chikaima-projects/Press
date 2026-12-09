@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import CallToActionBlock from './call-to-action';
 import FaqBlock from './faq';
 import FeatureGridBlock from './feature-grid';
+import FilesBlock from './files';
 import GalleryBlock from './gallery';
 import HeroBlock from './hero';
 import ImageBlock from './image';
@@ -32,4 +33,5 @@ export const blockComponents: { [K in Exclude<BlockType, 'unsupported'>]: Compon
     testimonials: TestimonialsBlock,
     video: VideoBlock,
     spacer: SpacerBlock,
+    files: FilesBlock,
 };

@@ -4,9 +4,10 @@ namespace App\Services\Website;
 
 use App\Enums\MediaVisibility;
 use App\Models\Media;
+use Illuminate\Support\Number;
 
 /**
- * Batch-loads media for public rendering. Only public images are ever
+ * Batch-loads media for public rendering. Only public files are ever
  * returned: private files never get a URL on a public page, even when a
  * block still references one.
  */
@@ -35,7 +36,6 @@ class PublicMedia
         $found = Media::query()
             ->whereIn('id', array_values($missing))
             ->where('visibility', MediaVisibility::Public->value)
-            ->where('mime_type', 'like', 'image/%')
             ->get()
             ->keyBy('id');
 
@@ -51,14 +51,9 @@ class PublicMedia
      */
     public function image(mixed $id, ?string $alt = null): ?array
     {
-        if (! is_int($id)) {
-            return null;
-        }
+        $media = $this->find($id);
 
-        $this->load([$id]);
-        $media = $this->loaded[$id] ?? null;
-
-        if (! $media) {
+        if (! $media || ! $media->isImage()) {
             return null;
         }
 
@@ -69,5 +64,40 @@ class PublicMedia
             'width' => $media->width,
             'height' => $media->height,
         ];
+    }
+
+    /**
+     * Public download contract for any public file, or null when it is
+     * missing or private.
+     *
+     * @return array{id: int, url: string, name: string, extension: string, size: string, is_image: bool}|null
+     */
+    public function file(mixed $id, ?string $label = null): ?array
+    {
+        $media = $this->find($id);
+
+        if (! $media) {
+            return null;
+        }
+
+        return [
+            'id' => $media->id,
+            'url' => $media->url(),
+            'name' => (string) ($label ?: $media->caption ?: pathinfo($media->filename, PATHINFO_FILENAME)),
+            'extension' => strtoupper($media->extension),
+            'size' => Number::fileSize($media->size, maxPrecision: 1),
+            'is_image' => $media->isImage(),
+        ];
+    }
+
+    private function find(mixed $id): ?Media
+    {
+        if (! is_int($id)) {
+            return null;
+        }
+
+        $this->load([$id]);
+
+        return $this->loaded[$id] ?? null;
     }
 }

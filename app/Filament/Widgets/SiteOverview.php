@@ -41,11 +41,16 @@ class SiteOverview extends StatsOverviewWidget
         $posts = Post::query()->live()->count();
         $inReview = Page::query()->where('draft_status', DraftStatus::InReview)->count() + Post::query()->where('draft_status', DraftStatus::InReview)->count();
 
+        $publishedDaily = $this->publishedDaily(14);
+
+        // Every tile has the same parts: a value, a one-line coloured note
+        // with an icon, and a 14-day (or last-hour) sparkline.
         return [
             Stat::make('Live visitors', number_format($live))
-                ->description('On the site in the last '.config('cms.analytics.live_minutes', 5).' minutes')
+                ->description('In the last '.config('cms.analytics.live_minutes', 5).' minutes')
                 ->descriptionIcon(Heroicon::Signal)
-                ->color($live > 0 ? 'success' : 'gray'),
+                ->color('success')
+                ->chart(array_map(floatval(...), $report->lastHour())),
             Stat::make('Visitors today', number_format($todayTotals['visitors']))
                 ->description($this->change($todayTotals['visitors'], $yesterday['visitors']))
                 ->descriptionIcon($todayTotals['visitors'] >= $yesterday['visitors'] ? Heroicon::ArrowTrendingUp : Heroicon::ArrowTrendingDown)
@@ -59,19 +64,37 @@ class SiteOverview extends StatsOverviewWidget
             Stat::make('Published', number_format($pages + $posts))
                 ->description($pages.' '.Str::plural('page', $pages).' · '.$posts.' '.Str::plural('post', $posts).($inReview > 0 ? " · {$inReview} awaiting review" : ''))
                 ->descriptionIcon(Heroicon::DocumentCheck)
-                ->color($inReview > 0 ? 'warning' : 'gray'),
+                ->color($inReview > 0 ? 'warning' : 'info')
+                ->chart($publishedDaily),
         ];
+    }
+
+    /**
+     * Live pages and posts at the end of each of the last $days days.
+     *
+     * @return list<float>
+     */
+    private function publishedDaily(int $days): array
+    {
+        $dates = collect([Page::class, Post::class])
+            ->flatMap(fn (string $model) => $model::query()->live()->whereNotNull('first_published_at')->pluck('first_published_at'))
+            ->map(fn ($date) => CarbonImmutable::parse($date));
+
+        return collect(range($days - 1, 0))
+            ->map(fn (int $ago) => (float) $dates->filter(fn (CarbonImmutable $date) => $date->lte(CarbonImmutable::today()->subDays($ago)->endOfDay()))->count())
+            ->values()
+            ->all();
     }
 
     /** Compared with the same time yesterday. */
     private function change(int $now, int $before): string
     {
         if ($before === 0) {
-            return $now === 0 ? 'No visits yet today' : 'Up from none at this time yesterday';
+            return $now === 0 ? 'No visits yet today' : 'Up from none yesterday';
         }
 
         $percent = (int) round(($now - $before) / $before * 100);
 
-        return ($percent >= 0 ? "{$percent}% more" : abs($percent).'% fewer').' than this time yesterday';
+        return ($percent >= 0 ? "{$percent}% up" : abs($percent).'% down').' on yesterday';
     }
 }

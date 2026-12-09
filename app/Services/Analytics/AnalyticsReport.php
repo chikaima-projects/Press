@@ -21,6 +21,31 @@ class AnalyticsReport
     }
 
     /**
+     * Unique visitors per 5-minute slot over the last hour, oldest first,
+     * for the live visitors sparkline.
+     *
+     * @return list<int>
+     */
+    public function lastHour(int $slotMinutes = 5): array
+    {
+        $slots = intdiv(60, $slotMinutes);
+        $start = now()->subMinutes($slots * $slotMinutes);
+        $counts = array_fill(0, $slots, []);
+
+        PageView::query()
+            ->where('created_at', '>=', $start)
+            ->select(['visitor', 'created_at'])
+            ->orderBy('id')
+            ->lazy(2000)
+            ->each(function (PageView $view) use (&$counts, $start, $slotMinutes, $slots): void {
+                $slot = min($slots - 1, intdiv((int) $start->diffInMinutes($view->created_at), $slotMinutes));
+                $counts[$slot][$view->visitor] = true;
+            });
+
+        return array_map('count', $counts);
+    }
+
+    /**
      * @return array{views: int, visitors: int}
      */
     public function totals(CarbonImmutable $from, CarbonImmutable $to): array

@@ -3,6 +3,7 @@
 namespace App\Filament\Content;
 
 use App\Models\Post;
+use App\Models\SubscriptionPlan;
 use App\Models\VersionedModel;
 use App\Services\Content\ContentDraftService;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,7 @@ final class ContentEditor
         $input['password'] = null;
         $input['seo'] = array_merge(['title' => null, 'description' => null, 'og_title' => null, 'og_description' => null, 'canonical_url' => null, 'noindex' => false, 'og_image_id' => null], (array) ($input['seo'] ?? []));
         unset($input['password_hash']);
+        $input['plan_ids'] = array_map('intval', $content->plans()->pluck('subscription_plans.id')->all());
 
         return $input;
     }
@@ -80,6 +82,23 @@ final class ContentEditor
             'show_header' => (bool) ($data['show_header'] ?? true),
             'show_footer' => (bool) ($data['show_footer'] ?? true),
         ];
+    }
+
+    /**
+     * Lock content to the chosen plans (content_plan). Plans live outside
+     * the versioned draft, so the change applies straight away. Skipped when
+     * the field was hidden (password or private content keeps its plans).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function syncPlans(VersionedModel $content, array $data): void
+    {
+        if (! array_key_exists('plan_ids', $data)) {
+            return;
+        }
+
+        $ids = array_values(array_unique(array_map('intval', array_filter((array) $data['plan_ids'], 'is_numeric'))));
+        $content->plans()->sync(SubscriptionPlan::query()->whereIn('id', $ids)->pluck('id')->all());
     }
 
     /**

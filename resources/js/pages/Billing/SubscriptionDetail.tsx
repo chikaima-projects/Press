@@ -149,11 +149,7 @@ function RenewCard({ subscription, plans, prepaid }: { subscription: Subscriptio
                             <option value="monthly">Monthly</option>
                             <option value="annually">Annually</option>
                         </select>
-                        <Button
-                            asChild={Boolean(price && price.amount > 0)}
-                            disabled={!price || price.amount === 0}
-                            className="w-full"
-                        >
+                        <Button asChild={Boolean(price && price.amount > 0)} disabled={!price || price.amount === 0} className="w-full">
                             {price && price.amount > 0 ? (
                                 <a href={route('checkout.show', { plan_id: planId, interval, renew: subscription.id })}>
                                     Renew for {formatBillingPrice(price.amount, subscription.metadata?.currency)}

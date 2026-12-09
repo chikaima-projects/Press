@@ -12,6 +12,16 @@ export interface PublicImage {
     height: number | null;
 }
 
+export interface PublicFile {
+    id: number;
+    url: string;
+    name: string;
+    extension: string;
+    size: string;
+    is_image: boolean;
+    description: string | null;
+}
+
 export interface PublicButton {
     label: string;
     url: string;
@@ -75,6 +85,7 @@ export interface BlockDataMap {
         aspect_ratio: '16:9' | '4:3' | '1:1' | '9:16';
     };
     spacer: { size: 'xs' | 'sm' | 'md' | 'lg' | 'xl'; divider: 'none' | 'line' | 'dashed' | 'dotted' };
+    files: { heading: string | null; files: PublicFile[] };
     unsupported: Record<string, never>;
 }
 

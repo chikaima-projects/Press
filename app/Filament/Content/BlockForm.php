@@ -403,6 +403,18 @@ final class BlockForm
                     Select::make('aspect_ratio')->options(['16:9' => 'Widescreen (16:9)', '4:3' => 'Standard (4:3)', '1:1' => 'Square', '9:16' => 'Vertical (9:16)'])->default('16:9')->required(),
                 ]),
             ],
+            'files' => [
+                TextInput::make('heading')->maxLength(160),
+                Repeater::make('files')
+                    ->schema([
+                        MediaPicker::file('media_id')->required(),
+                        TextInput::make('label')->maxLength(160)->placeholder('Defaults to the file name'),
+                        TextInput::make('description')->maxLength(300),
+                    ])
+                    ->columns(3)->minItems(1)->maxItems(24)->reorderableWithButtons()
+                    ->helperText('Only public files appear on the website.')
+                    ->addActionLabel('Add file'),
+            ],
             'spacer' => [
                 Grid::make(2)->schema([
                     Select::make('size')->options(['xs' => 'Extra small', 'sm' => 'Small', 'md' => 'Medium', 'lg' => 'Large', 'xl' => 'Extra large'])->default('md')->required(),

@@ -6,7 +6,7 @@ use App\Models\BillingPayment;
 use App\Models\CustomerSubscription;
 use App\Models\PlanPrice;
 use App\Models\User;
-use Illuminate\Support\Carbon;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 

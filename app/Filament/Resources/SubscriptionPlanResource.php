@@ -3,7 +3,10 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\SubscriptionPlanResource\Pages;
+use App\Models\Page;
+use App\Models\Post;
 use App\Models\SubscriptionPlan;
+use App\Models\VersionedModel;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -209,8 +212,42 @@ class SubscriptionPlanResource extends Resource
                                             ->columnSpanFull(),
                                     ]),
                             ]),
+                        Tabs\Tab::make('Locked content')
+                            ->icon('heroicon-o-lock-closed')
+                            ->badge(fn (?SubscriptionPlan $record) => $record ? ($record->pages()->count() + $record->posts()->count() ?: null) : null)
+                            ->schema([
+                                Section::make('Pages and posts for this plan')
+                                    ->description('Only members with an active subscription to this plan (or another plan linked to the same content) can open these.')
+                                    ->compact()
+                                    ->columns(2)
+                                    ->schema([
+                                        static::contentSelect('pages', Page::class, 'Pages'),
+                                        static::contentSelect('posts', Post::class, 'Posts'),
+                                    ]),
+                            ]),
                     ]),
             ]);
+    }
+
+    /**
+     * A multi-select of pages or posts, labelled by their latest title.
+     *
+     * @param  class-string<VersionedModel>  $model
+     */
+    protected static function contentSelect(string $relationship, string $model, string $label): Select
+    {
+        return Select::make($relationship)
+            ->label($label)
+            ->multiple()
+            ->relationship(
+                $relationship,
+                'draft_slug',
+                fn ($query) => $query->with(['draftVersion', 'publishedVersion'])->whereNull('archived_at'),
+            )
+            ->getOptionLabelFromRecordUsing(fn (VersionedModel $record) => (string) (($record->draftVersion ?? $record->publishedVersion)?->get('title') ?: $record->draft_slug ?: '#'.$record->getKey()))
+            ->searchable(['draft_slug', 'published_slug'])
+            ->preload()
+            ->placeholder('None');
     }
 
     public static function table(Table $table): Table

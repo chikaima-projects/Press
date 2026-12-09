@@ -12,12 +12,29 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class ManageMedia extends ManageRecords
 {
     protected static string $resource = MediaResource::class;
+
+    public function getTabs(): array
+    {
+        return [
+            'all' => Tab::make('All files')->icon('heroicon-o-squares-2x2'),
+            'unused' => Tab::make('Not used')
+                ->icon('heroicon-o-archive-box-x-mark')
+                ->badge(fn () => Media::query()->whereDoesntHave('references')->count() ?: null)
+                ->badgeColor('warning')
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereDoesntHave('references')),
+            'used' => Tab::make('In use')
+                ->icon('heroicon-o-link')
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereHas('references')),
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

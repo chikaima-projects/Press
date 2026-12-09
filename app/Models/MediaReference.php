@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $media_id
  * @property int $content_version_id
  * @property string $field
+ * @property-read Media $media
+ * @property-read ContentVersion|null $contentVersion
  */
 class MediaReference extends Model
 {

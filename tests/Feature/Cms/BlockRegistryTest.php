@@ -25,7 +25,7 @@ function blockErrors(BlockRegistry $registry, array $blocks): array
 }
 
 test('the core block types are registered with complete metadata', function () {
-    expect(array_keys($this->registry->all()))->toBe(['hero', 'rich_text', 'image', 'section', 'gallery', 'image_text', 'feature_grid', 'call_to_action', 'faq', 'testimonials', 'video', 'spacer']);
+    expect(array_keys($this->registry->all()))->toBe(['hero', 'rich_text', 'image', 'section', 'gallery', 'image_text', 'feature_grid', 'call_to_action', 'faq', 'testimonials', 'video', 'spacer', 'files']);
 
     foreach ($this->registry->all() as $type) {
         $meta = $type->toArray();

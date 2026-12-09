@@ -47,12 +47,14 @@ trait EditsContent
         $editor = new ContentEditor;
         $input = $editor->toInput($record::class, $data);
 
-        $this->guarded(function () use ($record, $input, $editor): void {
+        $this->guarded(function () use ($record, $input, $editor, $data): void {
             try {
                 app(ContentDraftService::class)->saveDraft($this->actor(), $record, $input, $this->lockVersion);
             } catch (ValidationException $e) {
                 throw $editor->formException($e);
             }
+
+            $editor->syncPlans($record, $data);
         });
 
         return $this->refreshContent();

@@ -6,6 +6,7 @@ use App\Enums\ContentVisibility;
 use App\Enums\PageTemplate;
 use App\Models\Category;
 use App\Models\Post;
+use App\Models\SubscriptionPlan;
 use App\Models\Tag;
 use App\Models\User;
 use App\Models\VersionedModel;
@@ -79,6 +80,7 @@ final class ContentForm
                                     ContentVisibility::Unlisted->value => 'Unlisted (anyone with the link)',
                                     ContentVisibility::Password->value => 'Password protected',
                                     ContentVisibility::Private->value => 'Private (signed-in staff only)',
+                                    ContentVisibility::Members->value => 'Subscribers only',
                                 ])
                                 ->default(ContentVisibility::Public->value)
                                 ->selectablePlaceholder(false)
@@ -91,6 +93,15 @@ final class ContentForm
                                 ->maxLength(200)
                                 ->visible(fn (Get $get) => $get('visibility') === ContentVisibility::Password->value)
                                 ->helperText(fn (?VersionedModel $record) => $record ? 'Leave empty to keep the current password.' : null),
+                            Select::make('plan_ids')
+                                ->label('Plans that can open it')
+                                ->multiple()
+                                ->options(fn () => SubscriptionPlan::query()->ordered()->pluck('name', 'id')->all())
+                                ->visible(fn (Get $get) => config('billing.enabled') && in_array($get('visibility'), [ContentVisibility::Public->value, ContentVisibility::Unlisted->value, ContentVisibility::Members->value], true))
+                                ->placeholder(fn (Get $get) => $get('visibility') === ContentVisibility::Members->value ? 'Any plan' : 'Everyone')
+                                ->helperText(fn (Get $get) => $get('visibility') === ContentVisibility::Members->value
+                                    ? 'Empty: anyone with an active plan. Applies when you save.'
+                                    : 'Pick plans to lock it to their members. Applies when you save.'),
                         ]),
                         ...($isPost ? self::postSettings() : self::pageSettings()),
                         Section::make('Featured image')->schema([

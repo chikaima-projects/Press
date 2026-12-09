@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -169,6 +170,18 @@ abstract class VersionedModel extends Model
      */
     public function scopeListed(Builder $query): Builder
     {
-        return $this->scopeLive($query)->where('published_visibility', ContentVisibility::Public->value);
+        return $this->scopeLive($query)
+            ->where('published_visibility', ContentVisibility::Public->value)
+            ->whereDoesntHave('plans');
+    }
+
+    /**
+     * Subscription plans this content is locked to (content_plan).
+     *
+     * @return MorphToMany<SubscriptionPlan, $this>
+     */
+    public function plans(): MorphToMany
+    {
+        return $this->morphToMany(SubscriptionPlan::class, 'content', 'content_plan', 'content_id', 'plan_id')->withTimestamps();
     }
 }

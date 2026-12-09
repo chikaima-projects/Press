@@ -200,9 +200,9 @@ class ManualPayments
             ->update(['status' => BillingPayment::EXPIRED]);
     }
 
-    public function notify(?User $user, BillingNotice $notice): void
+    public function notify(mixed $user, BillingNotice $notice): void
     {
-        if ($user === null) {
+        if (! $user instanceof User) {
             return;
         }
 

@@ -78,7 +78,7 @@ class PageController extends Controller
             'document_title' => $seo->title(),
         ])->withViewData(['seo' => $seo->toArray()]);
 
-        return $preview ? $this->private($request, $response->toResponse($request)) : $this->respond($request, $response, $version);
+        return $preview ? $this->private($request, $response->toResponse($request)) : $this->respond($request, $response, $version, $page);
     }
 
     /**
@@ -98,7 +98,8 @@ class PageController extends Controller
             'og_description' => $seo['og_description'] ?? null,
             'canonical' => $seo['canonical_url'] ?? $canonical,
             'image' => $image,
-            'noindex' => $preview || ($seo['noindex'] ?? false) || app(ContentAccess::class)->visibility($version) !== ContentVisibility::Public,
+            'noindex' => $preview || ($seo['noindex'] ?? false) || app(ContentAccess::class)->visibility($version) !== ContentVisibility::Public
+                || app(ContentAccess::class)->needsSubscription($page, $version),
         ]);
 
         $this->seo->addSchema(array_filter([

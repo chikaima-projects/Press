@@ -7,6 +7,7 @@ use App\Blocks\BlockType;
 use App\Blocks\Types\CallToActionBlock;
 use App\Blocks\Types\FaqBlock;
 use App\Blocks\Types\FeatureGridBlock;
+use App\Blocks\Types\FilesBlock;
 use App\Blocks\Types\GalleryBlock;
 use App\Blocks\Types\HeroBlock;
 use App\Blocks\Types\ImageBlock;
@@ -59,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         TestimonialsBlock::class,
         VideoBlock::class,
         SpacerBlock::class,
+        FilesBlock::class,
     ];
 
     /**

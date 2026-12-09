@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 /**
  * Subscription plan catalog model.
@@ -70,6 +71,26 @@ class SubscriptionPlan extends Model
     public function subscriptions(): HasMany
     {
         return $this->hasMany(CustomerSubscription::class, 'plan_id');
+    }
+
+    /**
+     * Pages locked to this plan.
+     *
+     * @return MorphToMany<Page, $this>
+     */
+    public function pages(): MorphToMany
+    {
+        return $this->morphedByMany(Page::class, 'content', 'content_plan', 'plan_id', 'content_id')->withTimestamps();
+    }
+
+    /**
+     * Posts locked to this plan.
+     *
+     * @return MorphToMany<Post, $this>
+     */
+    public function posts(): MorphToMany
+    {
+        return $this->morphedByMany(Post::class, 'content', 'content_plan', 'plan_id', 'content_id')->withTimestamps();
     }
 
     public function scopeActive($query)

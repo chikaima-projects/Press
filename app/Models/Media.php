@@ -49,6 +49,9 @@ class Media extends Model
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    /**
+     * @return HasMany<MediaReference, $this>
+     */
     public function references(): HasMany
     {
         return $this->hasMany(MediaReference::class);

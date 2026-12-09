@@ -189,7 +189,7 @@ class Navigation
             }
         }
 
-        $visible = [ContentVisibility::Public->value, ContentVisibility::Unlisted->value, ContentVisibility::Password->value];
+        $visible = [ContentVisibility::Public->value, ContentVisibility::Unlisted->value, ContentVisibility::Password->value, ContentVisibility::Members->value];
 
         $this->pages = $ids['page'] === [] ? collect() : Page::query()->live()->with('publishedVersion')
             ->whereIn('id', array_unique($ids['page']))->whereIn('published_visibility', $visible)->get()->keyBy('id');

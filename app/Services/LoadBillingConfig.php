@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Loads billing provider configuration from persisted settings.
+ * Loads payment gateway configuration (Stripe, Paystack, currency) from
+ * Site Settings, so nothing has to be set in the environment.
  */
 trait LoadBillingConfig
 {
@@ -17,17 +18,23 @@ trait LoadBillingConfig
             return;
         }
 
-        $stripeConfigMap = [
+        $configMap = [
             'payments.stripe.public_key' => 'services.stripe.public',
             'payments.stripe.secret_key' => 'services.stripe.secret',
             'payments.stripe.webhook_secret' => 'services.stripe.webhook_secret',
+            'payments.paystack.public_key' => 'services.paystack.public',
+            'payments.paystack.secret_key' => 'services.paystack.secret',
+            // One billing currency for every gateway.
+            'payments.currency' => ['services.stripe.currency', 'services.paystack.currency'],
         ];
 
-        foreach ($stripeConfigMap as $settingKey => $configKey) {
+        foreach ($configMap as $settingKey => $configKeys) {
             $value = Setting::getValue($settingKey);
 
             if (filled($value)) {
-                Config::set($configKey, $value);
+                foreach ((array) $configKeys as $configKey) {
+                    Config::set($configKey, $value);
+                }
             }
         }
     }

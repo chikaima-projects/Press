@@ -49,4 +49,12 @@ return [
         'currency' => env('STRIPE_CURRENCY', 'USD'),
     ],
 
+    // Usually set from Site Settings > Payment Gateways, not the environment.
+    'paystack' => [
+        'public' => env('PAYSTACK_PUBLIC_KEY'),
+        'secret' => env('PAYSTACK_SECRET_KEY'),
+        'currency' => env('PAYSTACK_CURRENCY', 'NGN'),
+        'base_url' => 'https://api.paystack.co',
+    ],
+
 ];

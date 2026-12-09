@@ -39,7 +39,8 @@
 </script>
 {{--
     Collapsible sections side by side (Site Settings tabs, for example) act
-    as an accordion too: opening one closes its open siblings.
+    as an accordion too: opening one closes its open siblings. Sections inside
+    a [data-cp-accordion] element count as siblings wherever they are nested.
 --}}
 <script>
     document.addEventListener('click', (event) => {
@@ -59,9 +60,15 @@
                 return;
             }
 
+            // A [data-cp-accordion] wrapper (the Updates tab) groups every collapsible
+            // section inside it, however each one is rendered.
+            const group = section.closest('[data-cp-accordion]');
             const container = section.closest('.fi-sc');
+            const siblings = group
+                ? group.querySelectorAll('.fi-section.fi-collapsible')
+                : container?.querySelectorAll(':scope > * > .fi-sc-component > .fi-sc-section > .fi-section.fi-collapsible, :scope > * > .fi-sc-component > .fi-section.fi-collapsible');
 
-            container?.querySelectorAll(':scope > * > .fi-sc-component > .fi-sc-section > .fi-section.fi-collapsible, :scope > * > .fi-sc-component > .fi-section.fi-collapsible').forEach((sibling) => {
+            siblings?.forEach((sibling) => {
                 if (sibling !== section) {
                     window.Alpine.$data(sibling).isCollapsed = true;
                 }

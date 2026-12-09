@@ -6,6 +6,7 @@ use App\Actions\Settings\UpdateSettings;
 use App\Livewire\Admin\UpdatesPanel;
 use App\Models\Setting;
 use App\Services\Media\MediaStorage;
+use App\Services\Updates\UpdateManager;
 use App\Services\Website\Homepage;
 use App\Support\Features;
 use DateTimeZone;
@@ -68,6 +69,25 @@ class SiteSettings extends Page implements HasForms
     public static function getNavigationLabel(): string
     {
         return __('message.site_settings_title');
+    }
+
+    /**
+     * A red "Update" badge (and glow, theme.css) for super admins when a
+     * newer release is waiting. Cache only: never calls GitHub.
+     */
+    public static function getNavigationBadge(): ?string
+    {
+        return UpdatesPanel::canAccess() && app(UpdateManager::class)->updateWaiting() ? 'Update' : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'A new release is ready to install';
     }
 
     /**
@@ -562,6 +582,8 @@ class SiteSettings extends Page implements HasForms
                         ])->icon('heroicon-o-cloud'),
                     Tab::make('Updates')
                         ->icon('heroicon-o-arrow-up-circle')
+                        ->badge(fn () => app(UpdateManager::class)->updateWaiting() ? 'New' : null)
+                        ->badgeColor('danger')
                         ->visible(fn () => UpdatesPanel::canAccess())
                         ->extraAttributes(['data-cp-tab' => 'updates'])
                         ->schema([

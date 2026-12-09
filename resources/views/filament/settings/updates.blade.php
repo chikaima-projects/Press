@@ -14,12 +14,14 @@
     };
 @endphp
 
-<div class="cp-updates space-y-4" @if ($active) wire:poll.2s @endif>
+<div class="cp-updates" data-cp-accordion @if ($active) wire:poll.2s @endif>
     <div class="cp-updates-bar">
         <p>Update the website to a new release from GitHub.</p>
         <div class="flex items-center gap-2">
             {{ $this->checkAction }}
-            {{ $this->updateAction }}
+            @if ($this->updateAction->isVisible())
+                {{ $this->updateAction }}
+            @endif
         </div>
     </div>
 
@@ -47,7 +49,7 @@
                 </p>
             </div>
         </div>
-        <div class="cp-updates-tile" data-tone="{{ $active ? 'amber' : ($available ? 'sky' : 'emerald') }}">
+        <div class="cp-updates-tile" data-tone="{{ $active ? 'amber' : ($available ? 'red' : 'emerald') }}" @if ($available && ! $active) data-glow @endif>
             <x-filament::icon
                 :icon="$active ? 'heroicon-o-arrow-path' : ($available ? 'heroicon-o-arrow-up-circle' : 'heroicon-o-check-circle')"
                 @class(['cp-updates-tile-icon', 'animate-spin' => $active])

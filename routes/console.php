@@ -28,3 +28,6 @@ Artisan::command('analytics:prune', function (AnalyticsReport $report) {
 Schedule::command('analytics:prune')->daily()->onOneServer();
 
 Schedule::command('billing:renewals')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
+
+// Keeps the "update available" badge in the admin current without calling GitHub on page loads.
+Schedule::command('cms:update --check')->hourly()->withoutOverlapping()->onOneServer();

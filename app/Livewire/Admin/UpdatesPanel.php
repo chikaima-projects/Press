@@ -109,36 +109,37 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
     public function checkAction(): Action
     {
         return Action::make('check')
-                ->label('Check again')
-                ->icon('heroicon-o-arrow-path')
-                ->color('gray')
-                ->action(function (): void {
-                    $release = $this->updates()->latestRelease(fresh: true);
+            ->label('Check again')
+            ->icon('heroicon-o-arrow-path')
+            ->color('gray')
+            ->action(function (): void {
+                $this->updates()->refreshWaiting(fresh: true);
+                $release = $this->updates()->latestRelease();
 
-                    Notification::make()
-                        ->title($release === null ? 'Could not read the latest release' : 'Latest release: '.$release['tag'])
-                        ->{$release === null ? 'warning' : 'success'}()
-                        ->send();
-                });
+                Notification::make()
+                    ->title($release === null ? 'Could not read the latest release' : 'Latest release: '.$release['tag'])
+                    ->{$release === null ? 'warning' : 'success'}()
+                    ->send();
+            });
     }
 
     public function updateAction(): Action
     {
         return Action::make('update')
-                ->label(fn () => 'Update to '.($this->release()['tag'] ?? ''))
-                ->icon('heroicon-o-arrow-up-circle')
-                ->visible(fn () => $this->updateAvailable() && $this->activeUpdate() === null)
-                ->modalHeading(fn () => 'Update to '.($this->release()['tag'] ?? '').'?')
-                ->modalDescription('The site shows its maintenance page while it updates, usually for a few minutes. Back up the database first.')
-                ->modalIcon('heroicon-o-arrow-up-circle')
-                ->schema([
-                    TextInput::make('confirm')
-                        ->label(fn () => 'Type '.($this->release()['tag'] ?? '').' to confirm')
-                        ->required()
-                        ->in(fn () => [$this->release()['tag'] ?? '']),
-                ])
-                ->modalSubmitActionLabel('Start the update')
-                ->action(fn () => $this->startUpdate());
+            ->label(fn () => 'Update to '.($this->release()['tag'] ?? ''))
+            ->icon('heroicon-o-arrow-up-circle')
+            ->visible(fn () => $this->updateAvailable() && $this->activeUpdate() === null)
+            ->modalHeading(fn () => 'Update to '.($this->release()['tag'] ?? '').'?')
+            ->modalDescription('The site shows its maintenance page while it updates, usually for a few minutes. Back up the database first.')
+            ->modalIcon('heroicon-o-arrow-up-circle')
+            ->schema([
+                TextInput::make('confirm')
+                    ->label(fn () => 'Type '.($this->release()['tag'] ?? '').' to confirm')
+                    ->required()
+                    ->in(fn () => [$this->release()['tag'] ?? '']),
+            ])
+            ->modalSubmitActionLabel('Start the update')
+            ->action(fn () => $this->startUpdate());
     }
 
     public function startUpdate(): void
@@ -195,9 +196,7 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
 
     public function updateAvailable(): bool
     {
-        $release = $this->release();
-
-        return $release !== null && $this->updates()->isNewer($release['tag'], $this->updates()->currentVersion());
+        return $this->updates()->refreshWaiting();
     }
 
     public function releaseNotes(): ?HtmlString
@@ -235,6 +234,6 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
 
     public function render(): View
     {
-        return view('livewire.admin.updates-panel');
+        return view('filament.settings.updates');
     }
 }

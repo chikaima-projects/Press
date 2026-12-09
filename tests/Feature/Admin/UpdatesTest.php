@@ -236,3 +236,62 @@ test('the release is fetched from the update repository, with the token kept out
         ->and($env['GIT_CONFIG_VALUE_0'] ?? '')->toBe('Authorization: Basic '.base64_encode('x-access-token:ghp_secret123'))
         ->and($update->refresh()->log)->not->toContain('ghp_secret123');
 });
+
+test('the update button only shows when a newer release is out', function () {
+    fakeCommands();
+    $this->actingAs($this->admin);
+
+    Livewire::test(UpdatesPanel::class)->assertActionVisible('update');
+
+    fakeCommands(['describe --tags --abbrev=0' => [0, 'v2.0.0']]);
+    Livewire::test(UpdatesPanel::class)->assertActionHidden('update')->assertDontSee('Update to');
+});
+
+test('a waiting update is remembered for the menu badge without calling github again', function () {
+    fakeCommands();
+    $updates = app(UpdateManager::class);
+
+    expect($updates->updateWaiting())->toBeFalse()
+        ->and($updates->refreshWaiting())->toBeTrue()
+        ->and($updates->updateWaiting())->toBeTrue();
+
+    expect(SiteSettings::getNavigationBadge())->toBeNull();
+
+    $this->actingAs($this->admin);
+    expect(SiteSettings::getNavigationBadge())->toBe('Update')
+        ->and(SiteSettings::getNavigationBadgeColor())->toBe('danger');
+
+    $this->actingAs(cmsUser('administrator'));
+    expect(SiteSettings::getNavigationBadge())->toBeNull();
+});
+
+test('the updates tab is flagged and the status card glows when an update is waiting', function () {
+    fakeCommands();
+
+    $this->actingAs($this->admin)->get(SiteSettings::getUrl())
+        ->assertOk()
+        ->assertSee('data-glow', false)
+        ->assertSee('New');
+
+    fakeCommands(['describe --tags --abbrev=0' => [0, 'v2.0.0']]);
+
+    $this->get(SiteSettings::getUrl())->assertOk()->assertDontSee('data-glow', false);
+    expect(app(UpdateManager::class)->updateWaiting())->toBeFalse();
+});
+
+test('the hourly check keeps the waiting flag current', function () {
+    fakeCommands();
+
+    $this->artisan('cms:update --check')->assertSuccessful();
+
+    expect(app(UpdateManager::class)->updateWaiting())->toBeTrue();
+});
+
+test('a blocked update names the changed files', function () {
+    fakeCommands(['status --porcelain' => [0, " M app/Models/User.php\n M routes/web.php\n M composer.json"]]);
+
+    $check = collect(app(UpdateManager::class)->preflight())->firstWhere('label', 'No local code changes');
+
+    expect($check['ok'])->toBeFalse()
+        ->and($check['detail'])->toBe('3 changed files (app/Models/User.php, routes/web.php, +1). Commit or undo them first.');
+});

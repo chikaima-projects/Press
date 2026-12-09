@@ -34,6 +34,8 @@ class UpdateManager
 
     public const LOCK = 'cms-update:running';
 
+    public const WAITING_CACHE = 'cms-update:waiting';
+
     private const TAG_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._\-]{0,99}$/';
 
     /**
@@ -103,7 +105,7 @@ class UpdateManager
     public function latestRelease(bool $fresh = false): ?array
     {
         if ($fresh) {
-            Cache::forget(self::RELEASE_CACHE);
+            $this->forgetRelease();
         }
 
         $repository = $this->repository();
@@ -138,6 +140,30 @@ class UpdateManager
         return is_array($release) && preg_match(self::TAG_PATTERN, $release['tag']) === 1 ? $release : null;
     }
 
+    /**
+     * Whether a newer release is known to be waiting. Reads only the cache
+     * (set by refreshWaiting()), so menus can ask on every page load
+     * without calling GitHub.
+     */
+    public function updateWaiting(): bool
+    {
+        return Cache::get(self::WAITING_CACHE) === true;
+    }
+
+    /**
+     * Looks up the latest release and remembers whether it is newer than
+     * the installed version. The scheduler runs this hourly (cms:update --check).
+     */
+    public function refreshWaiting(bool $fresh = false): bool
+    {
+        $release = $this->latestRelease($fresh);
+        $waiting = $release !== null && $this->isNewer($release['tag'], $this->currentVersion());
+
+        Cache::put(self::WAITING_CACHE, $waiting, now()->addDay());
+
+        return $waiting;
+    }
+
     public function isNewer(string $tag, ?string $current): bool
     {
         if ($current === null) {
@@ -169,7 +195,7 @@ class UpdateManager
 
         $dirty = $isRepo ? $this->git(['status', '--porcelain', '--untracked-files=no']) : null;
         $clean = $isRepo && $dirty === '';
-        $add('No local code changes', $clean, $clean ? 'Nothing would be overwritten.' : 'Changed files would be overwritten. Commit or undo them first.');
+        $add('No local code changes', $clean, $clean ? 'Nothing would be overwritten.' : $this->changedFilesDetail((string) $dirty));
 
         $repository = $this->repository();
         $add('Release source', $repository !== null, $repository !== null ? 'github.com/'.$repository : 'Set the GitHub repository below.');
@@ -291,6 +317,7 @@ class UpdateManager
                 $this->step($update, 'Caching configuration', $this->artisan('optimize'));
             }
 
+            Cache::forget(self::WAITING_CACHE);
             $this->finish($update, SystemUpdate::SUCCEEDED, 'Done. The website is on '.$update->to_version.'.');
 
             return true;
@@ -484,8 +511,37 @@ class UpdateManager
     /**
      * Clear the cached release so the next check asks GitHub again.
      */
+    /**
+     * "3 changed files (app/Models/User.php, routes/web.php, +1). Commit or
+     * undo them first." from `git status --porcelain` output.
+     */
+    private function changedFilesDetail(string $porcelain): string
+    {
+        $files = array_values(array_filter(array_map(
+            // "XY path"; the first line may have lost its leading space to trim().
+            fn (string $line) => trim((string) preg_replace('/^\S+\s+/', '', ltrim($line))),
+            preg_split('/\R/', trim($porcelain)) ?: [],
+        )));
+
+        if ($files === []) {
+            return 'Could not read the git status.';
+        }
+
+        $shown = array_slice($files, 0, 2);
+        $more = count($files) - count($shown);
+
+        return sprintf(
+            '%d changed %s (%s%s). Commit or undo them first.',
+            count($files),
+            count($files) === 1 ? 'file' : 'files',
+            implode(', ', $shown),
+            $more > 0 ? ", +{$more}" : '',
+        );
+    }
+
     public function forgetRelease(): void
     {
         Cache::forget(self::RELEASE_CACHE);
+        Cache::forget(self::WAITING_CACHE);
     }
 }

@@ -29,8 +29,9 @@ class UpdateWebsite extends Command
             return $updates->run($update) ? self::SUCCESS : self::FAILURE;
         }
 
+        $updates->refreshWaiting(fresh: true);
         $current = $updates->currentVersion();
-        $release = $updates->latestRelease(fresh: true);
+        $release = $updates->latestRelease();
 
         $this->components->twoColumnDetail('Installed', $updates->currentBuild() ?? 'unknown');
         $this->components->twoColumnDetail('Latest release', $release['tag'] ?? 'not found');

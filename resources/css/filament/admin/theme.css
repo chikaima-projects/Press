@@ -645,7 +645,11 @@
     @apply truncate text-xs text-slate-500 dark:text-slate-400;
 }
 
-/* Updates (a Site Settings tab) */
+/* Updates (a Site Settings tab): separate cards with even gaps. */
+.cp-updates {
+    @apply flex flex-col gap-4 pb-4;
+}
+
 .cp-updates-bar {
     @apply flex flex-wrap items-center justify-between gap-3;
 
@@ -671,6 +675,9 @@
     &[data-tone='sky'] { --tone: var(--color-sky-500); }
     &[data-tone='emerald'] { --tone: var(--color-emerald-500); }
     &[data-tone='amber'] { --tone: var(--color-amber-500); }
+    &[data-tone='red'] { --tone: var(--color-red-500); }
+
+    &[data-glow] { animation: cp-glow-red 1.8s ease-in-out infinite; }
 }
 
 .dark .cp-updates-tile {
@@ -741,4 +748,28 @@
 
 .cp-media-usage-note {
     @apply mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-white/5 dark:text-slate-400;
+}
+
+/*
+  A waiting update glows red: the Status card, the Updates tab and Site
+  Settings in the menu (both carry a red badge then).
+*/
+@keyframes cp-glow-red {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(239 68 68 / 0.45); }
+    50% { box-shadow: 0 0 0 5px rgb(239 68 68 / 0); }
+}
+
+.fi-tabs-item:has(.fi-badge.fi-color-danger),
+.fi-sidebar-item:has(.fi-badge.fi-color-danger) > .fi-sidebar-item-btn {
+    animation: cp-glow-red 1.8s ease-in-out infinite;
+    --chip: var(--color-red-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cp-updates-tile[data-glow],
+    .fi-tabs-item:has(.fi-badge.fi-color-danger),
+    .fi-sidebar-item:has(.fi-badge.fi-color-danger) > .fi-sidebar-item-btn {
+        animation: none;
+        box-shadow: 0 0 0 2px rgb(239 68 68 / 0.35);
+    }
 }

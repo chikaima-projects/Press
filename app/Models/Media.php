@@ -70,7 +70,10 @@ class Media extends Model
     public function url(): string
     {
         if ($this->visibility === MediaVisibility::Public) {
-            return Storage::disk($this->disk)->url($this->path);
+            // A bucket whose settings were removed has no disk any more.
+            return is_array(config('filesystems.disks.'.$this->disk))
+                ? Storage::disk($this->disk)->url($this->path)
+                : '';
         }
 
         return URL::temporarySignedRoute(

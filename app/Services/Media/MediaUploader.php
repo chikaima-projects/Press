@@ -10,6 +10,7 @@ use finfo;
 use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -65,7 +66,7 @@ class MediaUploader
 
         $path = sprintf('%s/%s/%s.%s', config('cms.media.directory', 'media'), now()->format('Y/m'), Str::lower((string) Str::ulid()), $extension);
 
-        Storage::disk($disk)->put($path, $contents, $visibility === MediaVisibility::Public ? 'public' : 'private');
+        $this->store($disk, $path, $contents, $visibility);
 
         $media = new Media(['alt_text' => $altText, 'caption' => $caption]);
         $media->forceFill([
@@ -85,6 +86,29 @@ class MediaUploader
         $this->audit->record('media.uploaded', $actor, $media, ['filename' => $media->filename]);
 
         return $media;
+    }
+
+    /**
+     * Buckets (S3, R2 and similar) get no per-file ACL: many refuse ACLs
+     * outright, and public access is granted by the bucket or its public
+     * domain instead. A failed write is reported, never saved as media.
+     */
+    private function store(string $disk, string $path, string $contents, MediaVisibility $visibility): void
+    {
+        $options = config("filesystems.disks.{$disk}.driver") === 's3'
+            ? []
+            : ['visibility' => $visibility === MediaVisibility::Public ? 'public' : 'private'];
+
+        try {
+            $stored = Storage::disk($disk)->put($path, $contents, $options);
+        } catch (\Throwable $e) {
+            Log::warning('Media upload could not be stored', ['disk' => $disk, 'error' => $e->getMessage()]);
+            $stored = false;
+        }
+
+        if ($stored === false) {
+            $this->fail('The file could not be stored. Check Site Settings > Storage.');
+        }
     }
 
     /**

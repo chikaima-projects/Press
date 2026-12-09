@@ -8,6 +8,7 @@ import {
     CircleCheck,
     Clock,
     Code,
+    Gem,
     Gift,
     Globe,
     Headphones,
@@ -25,7 +26,6 @@ import {
     Rocket,
     ShieldCheck,
     Smile,
-    Sparkles,
     Star,
     Truck,
     Users,
@@ -37,7 +37,7 @@ import {
  * App\Blocks\Icons::NAMES (checked by BlockRegistryParityTest).
  */
 export const siteIcons: Record<string, LucideIcon> = {
-    sparkles: Sparkles,
+    gem: Gem,
     zap: Zap,
     'shield-check': ShieldCheck,
     heart: Heart,
@@ -67,4 +67,9 @@ export const siteIcons: Record<string, LucideIcon> = {
     headphones: Headphones,
     award: Award,
     smile: Smile,
+};
+
+/** Icon names no longer offered, shown with their replacement (see App\Blocks\Icons::RENAMED). */
+export const renamedIcons: Record<string, string> = {
+    sparkles: 'gem',
 };

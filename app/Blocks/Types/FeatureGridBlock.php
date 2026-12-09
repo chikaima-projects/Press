@@ -49,7 +49,7 @@ class FeatureGridBlock extends BlockType
             'columns' => ['required', 'integer', Rule::in([2, 3, 4])],
             'items' => ['required', 'array', 'list', 'min:1', 'max:12'],
             'items.*' => ['array:icon,title,description,link_label,link_url'],
-            'items.*.icon' => ['nullable', Rule::in(Icons::NAMES)],
+            'items.*.icon' => ['nullable', Rule::in(Icons::accepted())],
             'items.*.title' => ['required', 'string', 'max:120'],
             'items.*.description' => ['nullable', 'string', 'max:500'],
             'items.*.link_label' => ['nullable', 'string', 'max:60', 'required_with:items.*.link_url'],

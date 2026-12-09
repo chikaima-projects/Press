@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import { ArrowRight } from 'lucide-react';
 import { BlockHeading, BlockShell } from '../block-shell';
-import { siteIcons } from '../icons';
+import { renamedIcons, siteIcons } from '../icons';
 import { FOCUS_RING, SmartLink } from '../links';
 import type { BlockProps } from './types';
 
@@ -21,7 +21,7 @@ export default function FeatureGridBlock({ block, nested }: BlockProps<'feature_
             )}
             <ul className={cn('grid gap-6', COLUMNS[columns])}>
                 {items.map((item, index) => {
-                    const Icon = item.icon ? siteIcons[item.icon] : null;
+                    const Icon = item.icon ? siteIcons[renamedIcons[item.icon] ?? item.icon] : null;
 
                     return (
                         <li key={index} className="rounded-site border-site-border bg-site-background/60 flex flex-col border p-6 text-left">

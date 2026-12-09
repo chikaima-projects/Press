@@ -113,8 +113,12 @@
     --shadow-site: var(--site-shadow);
 }
 
-:root {
-    /* Defaults (the Clean theme). The published website theme overrides these in a <style> element. */
+/*
+  Defaults (the Clean theme). The website theme overrides these in a <style>
+  element; :where() keeps them weaker, so the theme wins in whichever order
+  the stylesheets load (the Vite dev server adds this file last).
+*/
+:where(:root) {
     --site-background: #ffffff;
     --site-surface: #f8fafc;
     --site-muted: color-mix(in srgb, #0f172a 6%, #ffffff);
@@ -150,7 +154,7 @@
     --site-card-shadow: none;
 }
 
-.dark {
+:where(.dark) {
     --site-background: #020617;
     --site-surface: #0f172a;
     --site-muted: color-mix(in srgb, #f8fafc 6%, #020617);

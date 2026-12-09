@@ -8,6 +8,7 @@ use App\Models\SiteDesign;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
@@ -29,6 +30,9 @@ class DesignPreview
 
     public const ABILITY = 'manage_design';
 
+    /** How long unsaved edits stay in the preview after the Design page last sent them. */
+    private const WORKING_COPY_HOURS = 2;
+
     public function __construct(
         private readonly SiteDesignService $design,
         private readonly AuditLogger $audit,
@@ -41,6 +45,22 @@ class DesignPreview
             'user_id' => $user->getKey(),
             'until' => now()->addHours(2)->getTimestamp(),
         ]);
+    }
+
+    /**
+     * Unsaved edits from the Design page, so the designer's own preview shows
+     * them before the draft is saved. Only that designer sees them.
+     *
+     * @param  array<string, mixed>  $design  A validated design document.
+     */
+    public function putWorkingCopy(User $user, array $design): void
+    {
+        Cache::put($this->workingCopyKey($user), $design, now()->addHours(self::WORKING_COPY_HOURS));
+    }
+
+    public function forgetWorkingCopy(User $user): void
+    {
+        Cache::forget($this->workingCopyKey($user));
     }
 
     /**
@@ -153,7 +173,11 @@ class DesignPreview
             return null;
         }
 
-        return ['design' => $this->design->draft(), 'label' => 'the draft website design', 'mode' => 'draft'];
+        $working = Cache::get($this->workingCopyKey($user));
+
+        return is_array($working)
+            ? ['design' => $working, 'label' => 'your unsaved design changes', 'mode' => 'draft']
+            : ['design' => $this->design->draft(), 'label' => 'the draft website design', 'mode' => 'draft'];
     }
 
     /**
@@ -178,6 +202,11 @@ class DesignPreview
     private function state(): SiteDesign
     {
         return $this->design->state();
+    }
+
+    private function workingCopyKey(User $user): string
+    {
+        return 'design-preview:working:'.$user->getKey();
     }
 
     private function hash(string $token): string

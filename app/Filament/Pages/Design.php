@@ -15,6 +15,7 @@ use App\Services\Design\CustomCss;
 use App\Services\Design\DesignDocument;
 use App\Services\Design\DesignPreview;
 use App\Services\Design\SiteDesignService;
+use App\Services\Design\ThemeCss;
 use App\Services\Design\ThemeOptions;
 use App\Services\Design\ThemePresetLibrary;
 use Filament\Actions\Action;
@@ -78,6 +79,15 @@ class Design extends Page implements HasForms
 
     /** Fingerprint of the form as last loaded or saved, to spot unsaved edits. */
     public string $savedFingerprint = '';
+
+    /** Fingerprint of the form as the preview last showed it. */
+    public string $previewFingerprint = '';
+
+    /** @var array<string, string> A hash of each part of the design the preview shows, to tell a style change from a reload. */
+    public array $previewParts = [];
+
+    /** True while an edit is incomplete, so the preview still shows the last valid version. */
+    public bool $previewPaused = false;
 
     public static function canAccess(): bool
     {
@@ -186,6 +196,7 @@ class Design extends Page implements HasForms
 
         $this->lockVersion = $state->lock_version;
         $this->savedFingerprint = $this->fingerprint();
+        app(DesignPreview::class)->forgetWorkingCopy($this->actor());
         $this->dispatch('design-saved');
 
         if ($notify) {
@@ -302,6 +313,53 @@ class Design extends Page implements HasForms
     public function previewLinks(): Collection
     {
         return DesignPreviewToken::query()->active()->with(['designVersion', 'creator'])->latest()->get();
+    }
+
+    /**
+     * After every change in the form, show it in the preview without saving:
+     * new styles are swapped in place, other changes reload the frame.
+     */
+    public function rendering(): void
+    {
+        $fingerprint = $this->fingerprint();
+
+        if ($fingerprint === $this->previewFingerprint) {
+            return;
+        }
+
+        $previews = app(DesignPreview::class);
+
+        if ($fingerprint === $this->savedFingerprint) {
+            $previews->forgetWorkingCopy($this->actor());
+            $design = $this->design()->draft();
+        } else {
+            try {
+                $design = $this->design()->validated($this->actor(), (array) $this->form->getRawState());
+            } catch (ValidationException) {
+                $this->previewPaused = true;
+
+                return;
+            }
+
+            $previews->putWorkingCopy($this->actor(), $design);
+        }
+
+        $this->previewFingerprint = $fingerprint;
+        $this->previewPaused = false;
+
+        $parts = $this->previewPartsOf($design);
+        $changed = array_keys(array_diff_assoc($parts, $this->previewParts));
+        $this->previewParts = $parts;
+
+        if ($changed === []) {
+            return;
+        }
+
+        $this->dispatch('design-preview-changed',
+            themeCss: app(ThemeCss::class)->render($design['theme']),
+            customCss: (string) ($design['custom_css']['website'] ?? ''),
+            reload: array_diff($changed, ['theme', 'custom_css']) !== [],
+        );
     }
 
     public function hasUnsavedChanges(): bool
@@ -635,6 +693,7 @@ class Design extends Page implements HasForms
             ->schema([
                 Select::make('preset')->label('Preset')->options(fn () => $this->presets()->options())->required()->selectablePlaceholder(false),
             ])
+            ->fillForm(fn (): array => ['preset' => $this->currentPreset()])
             ->action(function (array $data): void {
                 $theme = $this->presets()->theme($data['preset']);
 
@@ -645,7 +704,7 @@ class Design extends Page implements HasForms
                 }
 
                 $this->data['theme'] = ['preset' => $data['preset'], ...$theme];
-                Notification::make()->title('Preset applied. Save the draft to see it in the preview.')->success()->send();
+                Notification::make()->title('Preset applied. Save the draft to keep it.')->success()->send();
             });
     }
 
@@ -722,6 +781,16 @@ class Design extends Page implements HasForms
 
             throw new Halt;
         }
+    }
+
+    /**
+     * The preset the draft is based on, when it still exists, so the picker opens on it.
+     */
+    private function currentPreset(): ?string
+    {
+        $key = (string) data_get($this->data, 'theme.preset', '');
+
+        return $this->presets()->label($key) !== null ? $key : null;
     }
 
     private function presetDescription(): string
@@ -854,6 +923,21 @@ class Design extends Page implements HasForms
         $this->lockVersion = $state->lock_version;
         $this->form->fill($this->design()->draft());
         $this->savedFingerprint = $this->fingerprint();
+
+        // The preview reloads with the saved draft.
+        app(DesignPreview::class)->forgetWorkingCopy($this->actor());
+        $this->previewFingerprint = $this->savedFingerprint;
+        $this->previewParts = $this->previewPartsOf($this->design()->draft());
+        $this->previewPaused = false;
+    }
+
+    /**
+     * @param  array<string, mixed>  $design
+     * @return array<string, string>
+     */
+    private function previewPartsOf(array $design): array
+    {
+        return array_map(fn (mixed $part): string => md5((string) json_encode($part)), $design);
     }
 
     private function fingerprint(): string

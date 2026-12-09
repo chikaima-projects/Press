@@ -10,6 +10,7 @@ use App\Services\Content\Exceptions\ContentConflictException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Drafts, publishes and restores the website design. Every save is a new
@@ -125,15 +126,7 @@ class SiteDesignService
      */
     public function saveDraft(User $actor, array $input, int $lockVersion, string $changeType = 'edited', ?DesignVersion $restoredFrom = null): SiteDesign
     {
-        // Only super admins change the admin panel's CSS; anyone else keeps what is there.
-        if (! $actor->isSuperAdmin()) {
-            $input['custom_css'] = [
-                ...(is_array($input['custom_css'] ?? null) ? $input['custom_css'] : []),
-                'admin' => $this->draft()['custom_css']['admin'] ?? null,
-            ];
-        }
-
-        $data = DesignDocument::validate($input);
+        $data = $this->validated($actor, $input);
 
         $state = DB::transaction(function () use ($actor, $data, $lockVersion, $changeType, $restoredFrom): SiteDesign {
             $state = $this->lockedState($lockVersion);
@@ -161,6 +154,27 @@ class SiteDesignService
         $this->prune();
 
         return $state->fresh(['draftVersion', 'publishedVersion']) ?? $state;
+    }
+
+    /**
+     * The form input as a valid design document, as this person may save it.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    public function validated(User $actor, array $input): array
+    {
+        // Only super admins change the admin panel's CSS; anyone else keeps what is there.
+        if (! $actor->isSuperAdmin()) {
+            $input['custom_css'] = [
+                ...(is_array($input['custom_css'] ?? null) ? $input['custom_css'] : []),
+                'admin' => $this->draft()['custom_css']['admin'] ?? null,
+            ];
+        }
+
+        return DesignDocument::validate($input);
     }
 
     /**

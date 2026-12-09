@@ -35,6 +35,36 @@
             reload() {
                 this.$refs.frame.src = `${startUrl}?to=${encodeURIComponent(this.page)}&t=${Date.now()}`;
             },
+            // Unsaved edits from the form: new styles are swapped in place,
+            // anything else reloads the page the frame is on.
+            update({ themeCss, customCss, reload }) {
+                try {
+                    const doc = this.$refs.frame.contentDocument;
+
+                    if (reload || ! doc) {
+                        this.$refs.frame.contentWindow.location.reload();
+
+                        return;
+                    }
+
+                    this.setStyle(doc, 'site-theme', themeCss);
+                    this.setStyle(doc, 'site-custom-css', customCss);
+                } catch (e) {
+                    this.reload();
+                }
+            },
+            setStyle(doc, id, css) {
+                let style = doc.getElementById(id);
+
+                if (! style) {
+                    style = doc.createElement('style');
+                    style.id = id;
+                    const custom = doc.getElementById('site-custom-css');
+                    custom && id === 'site-theme' ? doc.head.insertBefore(style, custom) : doc.head.appendChild(style);
+                }
+
+                style.textContent = css;
+            },
             applyMode() {
                 try {
                     const doc = this.$refs.frame.contentDocument;
@@ -55,7 +85,10 @@
 
     <div class="cp-design grid gap-6 xl:grid-cols-12">
         <div class="space-y-6 xl:col-span-7">
-            {{ $this->form }}
+            {{-- Send edits shortly after typing stops, so the preview follows along. --}}
+            <div x-data x-on:input.debounce.600ms="$wire.$commit()" x-on:change.debounce.600ms="$wire.$commit()">
+                {{ $this->form }}
+            </div>
 
             <x-filament::section icon="heroicon-o-clock" collapsible collapsed class="cp-design-card">
                 <x-slot name="heading">Version history</x-slot>
@@ -137,6 +170,7 @@
                 class="cp-design-preview"
                 x-data="cpDesignPreview(@js(route('design.preview.start')))"
                 x-on:design-saved.window="reload()"
+                x-on:design-preview-changed.window="update($event.detail)"
             >
                 <div class="cp-design-preview-bar" wire:ignore>
                     <div class="cp-design-segment" role="group" aria-label="Device">
@@ -197,9 +231,12 @@
                 </div>
 
                 <p class="cp-design-preview-note">
-                    @if ($this->hasUnsavedChanges())
+                    @if ($this->previewPaused)
                         <x-filament::icon icon="heroicon-m-exclamation-circle" class="size-4 text-warning-600" />
-                        You have unsaved changes. Save the draft to see them here.
+                        Finish the change you are making to see it here.
+                    @elseif ($this->hasUnsavedChanges())
+                        <x-filament::icon icon="heroicon-m-pencil-square" class="size-4 text-warning-600" />
+                        Showing your unsaved changes. Save the draft to keep them.
                     @else
                         <x-filament::icon icon="heroicon-m-eye" class="size-4" />
                         Showing the saved draft. Visitors still see the published design.

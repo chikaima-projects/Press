@@ -94,6 +94,13 @@ test('creating and revoking a preview link from the page', function () {
     expect($link->fresh()->isActive())->toBeFalse();
 });
 
+test('the preset picker opens on the preset the draft is based on', function () {
+    Livewire::test(Design::class)
+        ->set('data.theme.preset', 'bold')
+        ->mountAction(TestAction::make('applyPreset')->schemaComponent('presetActions', 'form'))
+        ->assertActionDataSet(['preset' => 'bold']);
+});
+
 test('applying, saving and deleting presets from the page', function () {
     $page = Livewire::test(Design::class)
         ->callAction(TestAction::make('applyPreset')->schemaComponent('presetActions', 'form'), ['preset' => 'bold'])

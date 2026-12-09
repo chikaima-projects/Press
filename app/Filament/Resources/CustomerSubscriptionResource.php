@@ -28,10 +28,10 @@ class CustomerSubscriptionResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('message.system_group');
+        return 'Billing';
     }
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 3;
 
     public static function canAccess(): bool
     {

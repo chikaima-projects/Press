@@ -40,6 +40,8 @@ export interface SharedData {
     name: string;
     status?: string | null;
     error?: string | null;
+    /** The website form just sent, with its thank-you message. */
+    formSubmitted?: { form: number; message: string } | null;
     features: Features;
     quote: { message: string; author: string };
     auth: Auth;

@@ -65,6 +65,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'status' => fn () => session('status'),
             'error' => fn () => session('error'),
+            // Which website form was just sent, and its thank-you message.
+            'formSubmitted' => fn () => session('form_submitted'),
             // Route list for ziggy's route() during server-side rendering.
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),

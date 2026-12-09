@@ -86,6 +86,8 @@ export interface BlockDataMap {
     };
     spacer: { size: 'xs' | 'sm' | 'md' | 'lg' | 'xl'; divider: 'none' | 'line' | 'dashed' | 'dotted' };
     files: { heading: string | null; files: PublicFile[] };
+    form: { heading: string | null; intro: string | null; form: PublicForm };
+    reusable_section: { blocks: PublicBlock[] };
     unsupported: Record<string, never>;
 }
 
@@ -150,6 +152,49 @@ export interface PostPage {
     next_url: string | null;
 }
 
+/* Website forms (App\Services\Website\BlockPresenter::form). */
+
+export interface PublicFormField {
+    key: string;
+    type: 'text' | 'email' | 'tel' | 'textarea' | 'select' | 'checkbox' | 'consent';
+    label: string;
+    required: boolean;
+    placeholder: string | null;
+    help: string | null;
+    options: string[];
+    max_length: number | null;
+}
+
+export interface PublicForm {
+    id: number;
+    kind: 'contact' | 'enquiry' | 'newsletter';
+    action: string;
+    fields: PublicFormField[];
+    submit_label: string;
+    token: string;
+    captcha_site_key: string | null;
+}
+
+/* Site search (App\Http\Controllers\Website\SearchController). */
+
+export interface SearchHit {
+    id: string;
+    type: string;
+    title: string;
+    url: string;
+    snippet: string | null;
+    published_at: string | null;
+}
+
+export interface SearchPage {
+    data: SearchHit[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    prev_url: string | null;
+    next_url: string | null;
+}
+
 export interface BlogArchive {
     kind: 'index' | 'category' | 'tag';
     title: string;
@@ -182,6 +227,7 @@ export interface SiteHeader {
     show_login: boolean;
     show_register: boolean;
     show_theme_toggle: boolean;
+    show_search: boolean;
     mobile_navigation: 'dropdown' | 'fullscreen';
 }
 

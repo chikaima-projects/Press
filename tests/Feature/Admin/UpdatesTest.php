@@ -1,0 +1,189 @@
+<?php
+
+use App\Filament\Pages\Updates;
+use App\Models\Setting;
+use App\Models\SystemUpdate;
+use App\Services\Updates\UpdateManager;
+use Filament\Facades\Filament;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $this->admin = cmsUser('admin');
+
+    foreach (['updates.repository' => 'acme/cpress', 'updates.composer_path' => PHP_BINARY, 'updates.build_assets' => 'false'] as $key => $value) {
+        Setting::query()->updateOrCreate(['key' => $key], ['value' => $value, 'type' => 'string', 'group' => 'updates']);
+    }
+
+    Http::fake(['api.github.com/repos/acme/cpress/releases/latest' => Http::response([
+        'tag_name' => 'v2.0.0',
+        'name' => 'Version 2',
+        'body' => "## New\n- Faster pages\n<script>alert(1)</script>",
+        'html_url' => 'https://github.com/acme/cpress/releases/tag/v2.0.0',
+        'published_at' => now()->subDay()->toIso8601String(),
+    ])]);
+});
+
+/**
+ * Fake every command. $results maps a piece of the command line to
+ * [exit code, output]; anything else succeeds with no output.
+ *
+ * @param  array<string, array{0: int, 1?: string}>  $results
+ */
+function fakeCommands(array $results = []): void
+{
+    $defaults = [
+        'describe --tags --abbrev=0' => [0, 'v1.4.0'],
+        'describe --tags --always' => [0, 'v1.4.0'],
+        'rev-parse --is-inside-work-tree' => [0, 'true'],
+        'rev-parse HEAD' => [0, 'abc123def456'],
+        'status --porcelain' => [0, ''],
+    ];
+
+    $GLOBALS['updates_test_ran'] = [];
+
+    Process::fake(function (PendingProcess $process) use ($results, $defaults) {
+        $line = is_array($process->command) ? implode(' ', $process->command) : $process->command;
+        $GLOBALS['updates_test_ran'][] = $line;
+
+        foreach ([...$defaults, ...$results] as $needle => $result) {
+            if (str_contains($line, $needle)) {
+                return Process::result($result[1] ?? '', exitCode: $result[0]);
+            }
+        }
+
+        return Process::result('');
+    });
+}
+
+/**
+ * @return list<string>
+ */
+function ranCommands(): array
+{
+    return $GLOBALS['updates_test_ran'] ?? [];
+}
+
+test('super admins can open the updates page', function () {
+    fakeCommands();
+
+    $this->actingAs($this->admin)->get('/admin/updates')->assertOk()->assertSee('v2.0.0')->assertSee('Update available');
+});
+
+test('administrators cannot open the updates page', function () {
+    $this->actingAs(cmsUser('administrator'))->get('/admin/updates')->assertForbidden();
+});
+
+test('release notes are shown without raw html', function () {
+    fakeCommands();
+    $this->actingAs($this->admin);
+
+    $notes = (string) Livewire::test(Updates::class)->instance()->releaseNotes();
+
+    expect($notes)->toContain('<li>Faster pages</li>')->not->toContain('<script>');
+});
+
+test('the release is not found when github does not answer', function () {
+    Setting::query()->where('key', 'updates.repository')->sole()->update(['value' => 'acme/missing']);
+    Http::fake(['api.github.com/repos/acme/missing/*' => Http::response([], 404)]);
+    fakeCommands();
+
+    expect(app(UpdateManager::class)->latestRelease(fresh: true))->toBeNull();
+});
+
+test('starting an update records it and launches the updater in the background', function () {
+    fakeCommands();
+
+    $update = app(UpdateManager::class)->start($this->admin, 'v2.0.0');
+
+    expect($update->status)->toBe(SystemUpdate::PENDING)
+        ->and($update->from_commit)->toBe('abc123def456')
+        ->and($update->to_version)->toBe('v2.0.0');
+
+    expect(collect(ranCommands())->contains(fn ($line) => str_contains($line, 'nohup') && str_contains($line, 'cms:update --run='.$update->id)))->toBeTrue();
+});
+
+test('updates need a super admin, the latest release and passing checks', function () {
+    fakeCommands();
+    $updates = app(UpdateManager::class);
+
+    expect(fn () => $updates->start(cmsUser('administrator'), 'v2.0.0'))->toThrow(AuthorizationException::class)
+        ->and(fn () => $updates->start($this->admin, 'v9.9.9'))->toThrow(ValidationException::class);
+
+    fakeCommands(['status --porcelain' => [0, ' M app/Models/User.php']]);
+    expect(fn () => $updates->start($this->admin, 'v2.0.0'))->toThrow(ValidationException::class, 'No local code changes');
+
+    fakeCommands(['describe --tags --abbrev=0' => [0, 'v2.0.0']]);
+    expect(fn () => $updates->start($this->admin, 'v2.0.0'))->toThrow(ValidationException::class, 'already installed');
+
+    expect(SystemUpdate::query()->count())->toBe(0);
+});
+
+test('a successful update checks out the release, migrates and leaves maintenance mode as it was', function () {
+    fakeCommands();
+    $update = SystemUpdate::query()->create(['from_version' => 'v1.4.0', 'from_commit' => 'abc123', 'to_version' => 'v2.0.0', 'status' => SystemUpdate::PENDING]);
+
+    expect(app(UpdateManager::class)->run($update))->toBeTrue();
+
+    $update->refresh();
+    $ran = ranCommands();
+
+    expect($update->status)->toBe(SystemUpdate::SUCCEEDED)
+        ->and($update->finished_at)->not->toBeNull()
+        ->and($update->log)->toContain('Updating the database')
+        ->and(collect($ran)->contains(fn ($l) => str_contains($l, 'checkout --quiet tags/v2.0.0')))->toBeTrue()
+        ->and(collect($ran)->contains(fn ($l) => str_contains($l, 'install --no-interaction')))->toBeTrue()
+        ->and(collect($ran)->contains(fn ($l) => str_contains($l, 'migrate --force')))->toBeTrue()
+        ->and(Setting::getBooleanValue('features.maintenance_mode'))->toBeFalse();
+});
+
+test('a failure before migrating puts the previous code back', function () {
+    fakeCommands(['install --no-interaction' => [1, 'Your requirements could not be resolved']]);
+    $update = SystemUpdate::query()->create(['from_version' => 'v1.4.0', 'from_commit' => 'abc123', 'to_version' => 'v2.0.0', 'status' => SystemUpdate::PENDING]);
+
+    expect(app(UpdateManager::class)->run($update))->toBeFalse();
+
+    $update->refresh();
+
+    expect($update->status)->toBe(SystemUpdate::FAILED)
+        ->and($update->log)->toContain('Your requirements could not be resolved')
+        ->and($update->log)->toContain('Going back to the previous code')
+        ->and(collect(ranCommands())->contains(fn ($l) => str_contains($l, 'checkout --quiet abc123')))->toBeTrue()
+        ->and(collect(ranCommands())->contains(fn ($l) => str_contains($l, 'migrate')))->toBeFalse()
+        ->and(Setting::getBooleanValue('features.maintenance_mode'))->toBeFalse();
+});
+
+test('a failure after migrating keeps the new code', function () {
+    fakeCommands(['optimize:clear' => [1, 'boom']]);
+    $update = SystemUpdate::query()->create(['from_version' => 'v1.4.0', 'from_commit' => 'abc123', 'to_version' => 'v2.0.0', 'status' => SystemUpdate::PENDING]);
+
+    app(UpdateManager::class)->run($update);
+
+    expect($update->refresh()->status)->toBe(SystemUpdate::FAILED)
+        ->and($update->log)->toContain('The database was already updated')
+        ->and(collect(ranCommands())->contains(fn ($l) => str_contains($l, 'checkout --quiet abc123')))->toBeFalse();
+});
+
+test('an update started from the page needs the version typed', function () {
+    fakeCommands();
+    $this->actingAs($this->admin);
+
+    Livewire::test(Updates::class)
+        ->callAction('update', ['confirm' => 'v1.0.0'])
+        ->assertHasActionErrors(['confirm']);
+
+    Livewire::test(Updates::class)->callAction('update', ['confirm' => 'v2.0.0'])->assertHasNoActionErrors();
+
+    expect(SystemUpdate::query()->sole()->to_version)->toBe('v2.0.0');
+});
+
+test('the command line can check for a release', function () {
+    fakeCommands();
+
+    $this->artisan('cms:update --check')->expectsOutputToContain('v2.0.0')->assertSuccessful();
+});

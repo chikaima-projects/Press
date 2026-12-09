@@ -133,8 +133,8 @@ final class SiteBlockFields
                     ->schema([
                         Hidden::make('day'),
                         Toggle::make('closed')->live()->inline(false),
-                        TextInput::make('opens')->type('time')->hidden(fn (Get $get) => (bool) $get('closed')),
-                        TextInput::make('closes')->type('time')->hidden(fn (Get $get) => (bool) $get('closed')),
+                        TextInput::make('opens')->type('time')->hidden(fn (Get $get) => (bool) $get('closed'))->dehydratedWhenHidden(),
+                        TextInput::make('closes')->type('time')->hidden(fn (Get $get) => (bool) $get('closed'))->dehydratedWhenHidden(),
                     ])
                     ->default($type->defaults()['days'])
                     ->columns(3)->addable(false)->deletable(false)->reorderable(false)

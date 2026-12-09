@@ -29,13 +29,18 @@ class PaystackController extends Controller
         $validated = $request->validate([
             'plan_id' => ['required', Rule::exists('subscription_plans', 'id')->where('is_active', true)],
             'interval' => ['required', 'in:monthly,annually'],
+            'renew' => ['nullable', 'integer'],
         ]);
 
         $plan = SubscriptionPlan::active()->findOrFail($validated['plan_id']);
         $price = PlanPrice::query()->where('plan_id', $plan->id)->where('interval', $validated['interval'])->where('is_active', true)->firstOrFail();
 
         try {
-            $url = $this->billing->initialize($request->user(), $plan, $price, route('billing.paystack.callback'));
+            $renewing = isset($validated['renew'])
+                ? CustomerSubscription::query()->where('user_id', $request->user()->id)->findOrFail((int) $validated['renew'])
+                : null;
+
+            $url = $this->billing->initialize($request->user(), $plan, $price, route('billing.paystack.callback'), $renewing);
         } catch (InvalidArgumentException $e) {
             return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
         } catch (\Throwable $e) {

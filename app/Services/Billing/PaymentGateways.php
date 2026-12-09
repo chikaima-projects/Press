@@ -14,9 +14,15 @@ class PaymentGateways
 
     public const PAYSTACK = 'paystack';
 
+    public const BANK = ManualPaymentMethods::BANK;
+
+    public const CRYPTO = ManualPaymentMethods::CRYPTO;
+
     public const LABELS = [
         self::STRIPE => 'Card (Stripe)',
         self::PAYSTACK => 'Paystack (card, bank transfer, USSD, mobile money)',
+        self::BANK => 'Bank transfer',
+        self::CRYPTO => 'Cryptocurrency',
     ];
 
     public function stripe(): bool
@@ -47,6 +53,25 @@ class PaymentGateways
     public function any(): bool
     {
         return $this->available() !== [];
+    }
+
+    /**
+     * Methods to offer at checkout, card gateways first.
+     *
+     * Paying each period (a renewal, or "members pay each period" in
+     * Billing › Payment methods) leaves out Stripe: its subscriptions always
+     * keep the card on file. Paystack then takes a one-off payment.
+     *
+     * @return list<string>
+     */
+    public function forCheckout(bool $prepaid = false): array
+    {
+        $eachPeriod = $prepaid || app(ManualPaymentMethods::class)->chargesEachPeriod();
+
+        return array_values(array_filter([
+            ...array_filter($this->available(), fn (string $key) => ! ($eachPeriod && $key === self::STRIPE)),
+            ...app(ManualPaymentMethods::class)->available(),
+        ]));
     }
 
     /**

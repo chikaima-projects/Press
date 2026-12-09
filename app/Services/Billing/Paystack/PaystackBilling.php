@@ -2,12 +2,15 @@
 
 namespace App\Services\Billing\Paystack;
 
+use App\Models\BillingPayment;
 use App\Models\CustomerSubscription;
 use App\Models\PlanPrice;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\WebhookLog;
+use App\Services\Billing\ManualPaymentMethods;
 use App\Services\Billing\PaymentGateways;
+use App\Services\Billing\PrepaidSubscriptions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -42,7 +45,7 @@ class PaystackBilling
     /**
      * Start checkout. Returns the Paystack payment page URL.
      */
-    public function initialize(User $user, SubscriptionPlan $plan, PlanPrice $price, string $callbackUrl): string
+    public function initialize(User $user, SubscriptionPlan $plan, PlanPrice $price, string $callbackUrl, ?CustomerSubscription $renewing = null): string
     {
         if (! $this->gateways->paystack()) {
             throw new InvalidArgumentException('Paystack payments are not available.');
@@ -52,28 +55,38 @@ class PaystackBilling
             throw new InvalidArgumentException('Free plans do not need checkout.');
         }
 
-        $current = $this->current($user);
+        if ($renewing !== null) {
+            if ($renewing->user_id !== $user->id || $renewing->renewsAutomatically() || ! app(PrepaidSubscriptions::class)->canExtend($renewing)) {
+                throw new InvalidArgumentException('This subscription cannot be renewed this way.');
+            }
+        } else {
+            $current = $this->current($user);
 
-        if ($current !== null && data_get($current->metadata, 'provider') !== 'free') {
-            throw new InvalidArgumentException('You already have a subscription. Cancel it first to choose another plan.');
+            if ($current !== null && data_get($current->metadata, 'provider') !== 'free') {
+                throw new InvalidArgumentException('You already have a subscription. Cancel it first to choose another plan.');
+            }
         }
 
+        // Paying each period: a one-off charge, no Paystack plan, no saved card.
+        $once = $renewing !== null || app(ManualPaymentMethods::class)->chargesEachPeriod();
         $reference = 'cps_'.Str::lower((string) Str::ulid());
 
-        $transaction = $this->client->initializeTransaction([
+        $transaction = $this->client->initializeTransaction(array_filter([
             'email' => $user->email,
             'amount' => (int) $price->amount,
             'currency' => $this->gateways->currency(),
-            'plan' => $this->planCode($plan, $price),
+            'plan' => $once ? null : $this->planCode($plan, $price),
             'reference' => $reference,
             'callback_url' => $callbackUrl,
-            'metadata' => [
+            'metadata' => array_filter([
                 'user_id' => $user->id,
                 'plan_id' => $plan->id,
                 'price_id' => $price->id,
                 'interval' => $price->interval,
-            ],
-        ]);
+                'once' => $once ?: null,
+                'renews' => $renewing?->getKey(),
+            ]),
+        ], fn ($value) => $value !== null));
 
         $url = $transaction['authorization_url'] ?? null;
 
@@ -240,6 +253,10 @@ class PaystackBilling
             throw new InvalidArgumentException('The amount paid does not match the plan.');
         }
 
+        if (data_get($transaction, 'metadata.once')) {
+            return $this->applyOneOff($transaction, $user, $price, $reference);
+        }
+
         $customerCode = (string) data_get($transaction, 'customer.customer_code');
         $paidAt = Carbon::parse((string) ($transaction['paid_at'] ?? $transaction['paidAt'] ?? now()));
         $remote = $this->findRemoteSubscription($transaction);
@@ -300,6 +317,33 @@ class PaystackBilling
                 ]),
             ]);
         });
+    }
+
+    /**
+     * A one-off payment for one period: start or extend a prepaid subscription.
+     *
+     * @param  array<string, mixed>  $transaction
+     */
+    private function applyOneOff(array $transaction, User $user, PlanPrice $price, string $reference): CustomerSubscription
+    {
+        $renewing = data_get($transaction, 'metadata.renews');
+        $renewing = $renewing !== null
+            ? CustomerSubscription::query()->where('user_id', $user->id)->find((int) $renewing)
+            : null;
+
+        $payment = BillingPayment::query()->firstOrCreate(['reference' => $reference], [
+            'user_id' => $user->id,
+            'plan_id' => $price->plan_id,
+            'plan_price_id' => $price->id,
+            'subscription_id' => $renewing?->getKey(),
+            'method' => self::PROVIDER,
+            'amount' => (int) ($transaction['amount'] ?? $price->amount),
+            'currency' => strtoupper((string) ($transaction['currency'] ?? $this->gateways->currency())),
+            'status' => BillingPayment::SUBMITTED,
+            'submitted_at' => now(),
+        ]);
+
+        return app(PrepaidSubscriptions::class)->apply($payment, self::PROVIDER);
     }
 
     /**

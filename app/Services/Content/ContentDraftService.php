@@ -150,7 +150,7 @@ class ContentDraftService extends ContentService
         $this->authorize($actor, 'view', $content);
         $this->authorize($actor, 'create', $content::class);
 
-        $source = $content->draftVersion?->content ?? throw ValidationException::withMessages([
+        $source = $content->draftVersion->content ?? throw ValidationException::withMessages([
             'content' => 'There is no draft to copy.',
         ]);
 

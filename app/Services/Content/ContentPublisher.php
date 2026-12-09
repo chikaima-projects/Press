@@ -360,7 +360,7 @@ class ContentPublisher extends ContentService
 
     private function assertNotTrashed(VersionedModel $content): void
     {
-        if (method_exists($content, 'trashed') && $content->trashed()) {
+        if ($content->trashed()) {
             throw new InvalidWorkflowTransition('Deleted content must be restored first.');
         }
     }

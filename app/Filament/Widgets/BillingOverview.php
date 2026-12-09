@@ -3,7 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Models\CustomerSubscription;
-use App\Models\Setting;
+use App\Services\Billing\PaymentGateways;
 use App\Support\Features;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -32,7 +32,7 @@ class BillingOverview extends StatsOverviewWidget
         $active = CustomerSubscription::query()->active();
         $paid = (clone $active)->where('amount', '>', 0)->get(['amount', 'interval']);
         $monthly = $paid->sum(fn (CustomerSubscription $s) => $s->interval === 'annually' ? $s->amount / 12 : $s->amount);
-        $currency = (string) (Setting::getValue('site.currency') ?: 'USD');
+        $currency = app(PaymentGateways::class)->currency();
         $newThisMonth = CustomerSubscription::query()->where('created_at', '>=', now()->startOfMonth())->count();
         $cancelled = CustomerSubscription::query()->where('canceled_at', '>=', now()->subDays(30))->count();
 

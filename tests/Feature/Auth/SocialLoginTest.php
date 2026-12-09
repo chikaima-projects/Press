@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Features;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Facades\Socialite;
@@ -16,6 +17,47 @@ use Tests\TestCase;
 class SocialLoginTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach (Features::SOCIAL_PROVIDERS as $provider) {
+            $this->configureProvider($provider);
+        }
+    }
+
+    public function test_social_login_is_unavailable_when_switched_off(): void
+    {
+        Setting::updateOrCreate(
+            ['key' => Features::SOCIAL_LOGIN],
+            ['value' => 'false', 'type' => 'boolean', 'group' => 'features']
+        );
+
+        Socialite::shouldReceive('driver')->never();
+
+        $this->get('/login/google')->assertNotFound();
+        $this->get('/auth/github/callback')->assertNotFound();
+        $this->get('/login')->assertInertia(fn ($page) => $page->where('features.social_providers', []));
+    }
+
+    public function test_provider_without_credentials_is_unavailable(): void
+    {
+        Setting::where('key', 'social.github.client_secret')->first()->update(['value' => '']);
+
+        Socialite::shouldReceive('driver')->never();
+
+        $this->get('/login/github')->assertNotFound();
+        $this->get('/login')->assertInertia(fn ($page) => $page->where('features.social_providers', ['google']));
+    }
+
+    public function test_removed_providers_have_no_routes(): void
+    {
+        foreach (['microsoft', 'yahoo', 'twitter'] as $provider) {
+            $this->get("/login/{$provider}")->assertNotFound();
+            $this->get("/auth/{$provider}/callback")->assertNotFound();
+        }
+    }
 
     public function test_verified_google_user_can_sign_in_and_create_an_account(): void
     {
@@ -113,127 +155,6 @@ class SocialLoginTest extends TestCase
         ]);
     }
 
-    public function test_twitter_user_with_email_can_sign_in(): void
-    {
-        $providerUser = $this->fakeProviderUser(
-            id: 'twitter-user-1',
-            email: 'twitter@example.com',
-            name: 'Twitter User',
-            raw: ['screen_name' => 'twitteruser'],
-        );
-
-        $driver = Mockery::mock();
-        $driver->shouldReceive('user')->once()->andReturn($providerUser);
-        Socialite::shouldReceive('driver')->with('twitter')->once()->andReturn($driver);
-
-        $response = $this->get('/auth/twitter/callback');
-
-        $response->assertRedirect('/dashboard');
-        $this->assertAuthenticated();
-        $this->assertDatabaseHas('users', [
-            'email' => 'twitter@example.com',
-            'oauth_provider' => 'twitter',
-            'oauth_provider_id' => 'twitter-user-1',
-        ]);
-    }
-
-    public function test_microsoft_email_must_have_an_explicit_verified_flag(): void
-    {
-        $providerUser = $this->fakeProviderUser(
-            id: 'microsoft-user-1',
-            email: 'microsoft@example.com',
-            name: 'Microsoft User',
-            raw: [
-                'mail' => 'microsoft@example.com',
-                'userPrincipalName' => 'microsoft@example.com',
-            ],
-        );
-
-        $driver = Mockery::mock();
-        $driver->shouldReceive('user')->once()->andReturn($providerUser);
-        Socialite::shouldReceive('driver')->with('microsoft')->once()->andReturn($driver);
-
-        $response = $this->get('/auth/microsoft/callback');
-
-        $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('login');
-        $this->assertGuest();
-        $this->assertDatabaseMissing('users', [
-            'email' => 'microsoft@example.com',
-        ]);
-    }
-
-    public function test_microsoft_user_with_verified_flag_can_sign_in(): void
-    {
-        $providerUser = $this->fakeProviderUser(
-            id: 'microsoft-user-2',
-            email: 'verified-microsoft@example.com',
-            name: 'Verified Microsoft User',
-            raw: ['email_verified' => true],
-        );
-
-        $driver = Mockery::mock();
-        $driver->shouldReceive('user')->once()->andReturn($providerUser);
-        Socialite::shouldReceive('driver')->with('microsoft')->once()->andReturn($driver);
-
-        $response = $this->get('/auth/microsoft/callback');
-
-        $response->assertRedirect('/dashboard');
-        $this->assertAuthenticated();
-        $this->assertDatabaseHas('users', [
-            'email' => 'verified-microsoft@example.com',
-            'oauth_provider' => 'microsoft',
-            'oauth_provider_id' => 'microsoft-user-2',
-        ]);
-    }
-
-    public function test_yahoo_email_without_a_verified_flag_is_rejected(): void
-    {
-        $providerUser = $this->fakeProviderUser(
-            id: 'yahoo-user-1',
-            email: 'yahoo@example.com',
-            name: 'Yahoo User',
-            raw: [],
-        );
-
-        $driver = Mockery::mock();
-        $driver->shouldReceive('user')->once()->andReturn($providerUser);
-        Socialite::shouldReceive('driver')->with('yahoo')->once()->andReturn($driver);
-
-        $response = $this->get('/auth/yahoo/callback');
-
-        $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('login');
-        $this->assertGuest();
-        $this->assertDatabaseMissing('users', [
-            'email' => 'yahoo@example.com',
-        ]);
-    }
-
-    public function test_yahoo_user_with_verified_flag_can_sign_in(): void
-    {
-        $providerUser = $this->fakeProviderUser(
-            id: 'yahoo-user-2',
-            email: 'verified-yahoo@example.com',
-            name: 'Verified Yahoo User',
-            raw: ['email_verified' => true],
-        );
-
-        $driver = Mockery::mock();
-        $driver->shouldReceive('user')->once()->andReturn($providerUser);
-        Socialite::shouldReceive('driver')->with('yahoo')->once()->andReturn($driver);
-
-        $response = $this->get('/auth/yahoo/callback');
-
-        $response->assertRedirect('/dashboard');
-        $this->assertAuthenticated();
-        $this->assertDatabaseHas('users', [
-            'email' => 'verified-yahoo@example.com',
-            'oauth_provider' => 'yahoo',
-            'oauth_provider_id' => 'yahoo-user-2',
-        ]);
-    }
-
     /**
      * Some providers serialize booleans as strings (e.g. "true"/"1") rather than
      * native booleans in their raw user payload. providerEmailIsVerified() runs
@@ -244,12 +165,12 @@ class SocialLoginTest extends TestCase
     {
         $cases = [
             ['provider' => 'google', 'raw' => ['verified_email' => 'true']],
-            ['provider' => 'microsoft', 'raw' => ['email_verified' => '1']],
-            ['provider' => 'yahoo', 'raw' => ['email_verified' => 'yes']],
+            ['provider' => 'google', 'raw' => ['email_verified' => '1']],
+            ['provider' => 'google', 'raw' => ['verified_email' => 'yes']],
         ];
 
         foreach ($cases as $i => $case) {
-            $email = "string-verified-{$case['provider']}@example.com";
+            $email = "string-verified-{$case['provider']}-{$i}@example.com";
 
             $providerUser = $this->fakeProviderUser(
                 id: "{$case['provider']}-string-user-{$i}",
@@ -299,6 +220,16 @@ class SocialLoginTest extends TestCase
         $this->assertDatabaseMissing('users', [
             'email' => 'falsy-string@example.com',
         ]);
+    }
+
+    private function configureProvider(string $provider): void
+    {
+        foreach (['client_id' => "{$provider}-client-id", 'client_secret' => "{$provider}-client-secret"] as $field => $value) {
+            Setting::updateOrCreate(
+                ['key' => "social.{$provider}.{$field}"],
+                ['value' => $value, 'type' => 'string', 'group' => 'social']
+            );
+        }
     }
 
     private function fakeProviderUser(string $id, ?string $email, ?string $name, array $raw = [], ?string $nickname = null): AbstractUser

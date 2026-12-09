@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Support\Features;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 
@@ -20,7 +21,7 @@ trait LoadOAuthConfig
             return;
         }
 
-        $providers = ['google', 'github', 'twitter', 'yahoo', 'microsoft'];
+        $providers = Features::SOCIAL_PROVIDERS;
 
         foreach ($providers as $provider) {
             foreach (['client_id', 'client_secret'] as $field) {

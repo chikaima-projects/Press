@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Filament\Resources\RoleResource;
 use App\Filament\Resources\UserResource;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
@@ -82,10 +83,11 @@ class FilamentAuthorizationTest extends TestCase
         $admin->givePermissionTo('impersonate_role');
         $this->assertTrue(UserResource::canImpersonateRecord($target));
 
-        $target->forceFill([
-            'phone' => '+15555550001',
-            'phone_verified_at' => null,
-        ])->save();
+        Setting::updateOrCreate(
+            ['key' => 'features.enable_email_verification'],
+            ['value' => 'true', 'type' => 'boolean', 'group' => 'features']
+        );
+        $target->forceFill(['email_verified_at' => null])->save();
 
         $this->assertFalse(UserResource::canImpersonateRecord($target->fresh()));
         $this->assertTrue(UserResource::canShowDisabledImpersonateRecord($target->fresh()));

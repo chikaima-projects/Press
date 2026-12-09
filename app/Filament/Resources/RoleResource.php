@@ -44,7 +44,6 @@ class RoleResource extends Resource implements HasShieldPermissions
             'view_social',
             'view_features',
             'view_email',
-            'view_sms',
             'modify_settings',
             'assign_core',
             'impersonate',

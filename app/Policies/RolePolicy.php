@@ -62,11 +62,6 @@ class RolePolicy
         return $user->hasPermissionSafely('view_email');
     }
 
-    public function viewSms(User $user): bool
-    {
-        return $user->hasPermissionSafely('view_sms');
-    }
-
     public function modifySettings(User $user): bool
     {
         return $user->hasPermissionSafely('modify_settings_role');

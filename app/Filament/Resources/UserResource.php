@@ -4,7 +4,6 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\RelationManagers\RolesRelationManager;
-use App\Models\Setting;
 use App\Models\User;
 use BezhanSalleh\FilamentShield\Contracts\HasShieldPermissions;
 use BezhanSalleh\FilamentShield\Traits\HasShieldFormComponents;
@@ -23,7 +22,6 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -81,7 +79,6 @@ class UserResource extends Resource implements HasShieldPermissions
         return (bool) (
             $user?->can('impersonate', User::class) &&
             $record->isStandardUser() &&
-            (! ($record->phone && ! $record->hasVerifiedPhone())) &&
             (! ($record->email && ! $record->hasVerifiedEmail()))
         );
     }
@@ -93,10 +90,7 @@ class UserResource extends Resource implements HasShieldPermissions
         return (bool) (
             $user?->can('impersonate', User::class) &&
             $record->isStandardUser() &&
-            (
-                ($record->phone && ! $record->hasVerifiedPhone()) ||
-                ($record->email && ! $record->hasVerifiedEmail())
-            )
+            ($record->email && ! $record->hasVerifiedEmail())
         );
     }
 
@@ -112,9 +106,6 @@ class UserResource extends Resource implements HasShieldPermissions
 
     public static function form(Schema $schema): Schema
     {
-        // Check if both phone and email are required at registration
-        $requireBoth = Setting::getBooleanValue('features.phone_email_at_registration', false);
-
         return $schema
             ->schema([
                 TextInput::make('name')
@@ -127,28 +118,19 @@ class UserResource extends Resource implements HasShieldPermissions
                 TextInput::make('email')
                     ->label(__('message.email'))
                     ->email()
-                    ->required(
-                        fn (Get $get) => $requireBoth
-                            ? true
-                            : blank($get('phone')) // require if phone is empty
-                    )
+                    ->required()
                     ->maxLength(255)
-                    ->reactive()
                     ->unique(ignoreRecord: true)
                     ->dehydrateStateUsing(fn ($state) => strtolower($state)),
 
                 TextInput::make('phone')
                     ->label(__('message.phone'))
                     ->tel()
-                    ->required(
-                        fn (Get $get) => $requireBoth
-                            ? true
-                            : blank($get('email')) // require if email is empty
-                    )
+                    ->helperText(__('message.phone_login_helper'))
+                    ->nullable()
                     ->maxLength(20)
-                    ->reactive()
                     ->unique(ignoreRecord: true)
-                    ->dehydrateStateUsing(fn ($state) => strtolower($state)),
+                    ->dehydrateStateUsing(fn ($state) => filled($state) ? preg_replace('/\s+/', '', $state) : null),
 
                 Section::make()
                     ->schema([
@@ -190,7 +172,8 @@ class UserResource extends Resource implements HasShieldPermissions
                 TextColumn::make('phone')
                     ->label(__('message.phone'))
                     ->sortable()
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
                     ->label(__('message.created_at'))
                     ->dateTime()

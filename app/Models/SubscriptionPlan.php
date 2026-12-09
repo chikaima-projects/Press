@@ -58,11 +58,17 @@ class SubscriptionPlan extends Model
         });
     }
 
+    /**
+     * @return HasMany<PlanPrice, $this>
+     */
     public function prices(): HasMany
     {
         return $this->hasMany(PlanPrice::class, 'plan_id');
     }
 
+    /**
+     * @return HasMany<PlanFeature, $this>
+     */
     public function features(): HasMany
     {
         return $this->hasMany(PlanFeature::class, 'plan_id');

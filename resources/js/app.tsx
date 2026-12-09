@@ -5,6 +5,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
+import type { SharedData } from './types';
 
 declare global {
     const route: typeof routeFn;
@@ -16,6 +17,11 @@ createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')),
     setup({ el, App, props }) {
+        const features = (props.initialPage.props as Partial<SharedData>).features;
+
+        // Set light / dark mode on load, honouring the site-wide dark mode setting.
+        initializeTheme(features?.dark_mode ?? true);
+
         const root = createRoot(el);
 
         root.render(<App {...props} />);
@@ -24,6 +30,3 @@ createInertiaApp({
         color: '#4B5563',
     },
 });
-
-// This will set light / dark mode on load...
-initializeTheme();

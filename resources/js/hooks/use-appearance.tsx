@@ -4,8 +4,11 @@ export type Appearance = 'light' | 'dark' | 'system';
 
 const prefersDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
 
+// Administrators can switch dark mode off for the whole site (Site Settings).
+let darkModeAllowed = true;
+
 const applyTheme = (appearance: Appearance) => {
-    const isDark = appearance === 'dark' || (appearance === 'system' && prefersDark());
+    const isDark = darkModeAllowed && (appearance === 'dark' || (appearance === 'system' && prefersDark()));
 
     document.documentElement.classList.toggle('dark', isDark);
 };
@@ -17,7 +20,9 @@ const handleSystemThemeChange = () => {
     applyTheme(currentAppearance || 'system');
 };
 
-export function initializeTheme() {
+export function initializeTheme(allowDarkMode = true) {
+    darkModeAllowed = allowDarkMode;
+
     const savedAppearance = (localStorage.getItem('appearance') as Appearance) || 'system';
 
     applyTheme(savedAppearance);

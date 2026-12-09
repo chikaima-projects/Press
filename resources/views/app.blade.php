@@ -5,7 +5,14 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        {{-- Server-rendered head first (when SSR runs), so the fallback title is only printed when SSR did not provide one. --}}
+        @inertiaHead
+        @if (empty($__inertiaSsrResponse) || ! str_contains($__inertiaSsrResponse->head, '<title'))
+            <title inertia>{{ $seo['title'] ?? config('app.name', 'Laravel') }}</title>
+        @endif
+        @isset($seo)
+            @include('partials.seo')
+        @endisset
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -14,7 +21,10 @@
         @routes
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
-        @inertiaHead
+        @if (! empty($themeCss))
+            {{-- Website theme tokens (validated; see App\Services\Design\ThemeCss). --}}
+            <style id="site-theme">{!! $themeCss !!}</style>
+        @endif
     </head>
     <body class="font-sans antialiased">
         @inertia

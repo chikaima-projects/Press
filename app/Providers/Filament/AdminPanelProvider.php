@@ -6,7 +6,10 @@ use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\SiteSettings;
 use App\Http\Middleware\RequirePasswordChange;
 use App\Models\Setting;
+use App\Services\Design\AdminPalette;
+use App\Services\Design\SiteDesignService;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -15,6 +18,7 @@ use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -62,9 +66,18 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->profile(EditProfile::class)
             ->brandName($this->name())
-            ->colors([
-                'primary' => Color::Green,
+            ->brandLogo(fn () => view('filament.brand', ['name' => $this->name()]))
+            ->brandLogoHeight('2rem')
+            ->favicon(asset('favicon.svg'))
+            // The admin follows the live website theme's primary colour and font.
+            ->colors(fn () => [
+                'primary' => AdminPalette::from(app(SiteDesignService::class)->brand()['primary']),
+                'gray' => Color::Slate,
             ])
+            ->font(fn () => app(SiteDesignService::class)->brand()['font'], provider: LocalFontProvider::class)
+            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->sidebarWidth('16rem')
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.sidebar-accordion'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
@@ -73,10 +86,7 @@ class AdminPanelProvider extends PanelProvider
 
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
-            ->widgets([
-                Widgets\AccountWidget::class,
-                Widgets\FilamentInfoWidget::class,
-            ])
+            ->widgets([])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

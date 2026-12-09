@@ -1,0 +1,192 @@
+/*
+  Press by C admin theme. It follows the public website's look: Instrument
+  Sans (or the font chosen in the published website theme), slate greys,
+  the theme's primary colour, white bordered cards and soft violet glows.
+  Primary colour and font are set from the published theme in
+  AdminPanelProvider, so they change when the website theme changes.
+*/
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/source-serif-4';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* Layout: white chrome on a faint slate canvas, as on the website. */
+.fi-body {
+    @apply bg-slate-50/70 dark:bg-slate-950;
+}
+
+.fi-topbar {
+    @apply border-b border-slate-200 bg-white/90 shadow-none ring-0 backdrop-blur dark:border-white/10 dark:bg-slate-950/90;
+}
+
+@media (min-width: 64rem) {
+    .fi-body-has-topbar .fi-sidebar {
+        @apply border-e border-slate-200 bg-white dark:border-white/10 dark:bg-slate-950;
+    }
+}
+
+/* Compact navigation: smaller labels and icons, tighter rows. */
+.fi-sidebar-nav {
+    @apply gap-y-4 px-4 py-6;
+}
+
+.fi-sidebar-nav-groups {
+    @apply gap-y-4;
+}
+
+.fi-sidebar-group-btn {
+    @apply px-2.5 py-1.5;
+}
+
+.fi-sidebar-group-label {
+    @apply text-[0.6875rem] leading-5 font-semibold tracking-[0.08em] text-slate-500 uppercase dark:text-slate-400;
+}
+
+.fi-sidebar-group-items {
+    @apply gap-y-0.5;
+}
+
+.fi-sidebar-item-btn {
+    @apply gap-x-2.5 rounded-lg px-2.5 py-1.5 transition-colors;
+
+}
+
+.fi-sidebar-item-label {
+    @apply text-[0.8125rem] leading-5;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    @apply bg-primary-50 ring-primary-600/10 ring-1 dark:bg-primary-500/10 dark:ring-primary-400/20;
+
+    & > .fi-sidebar-item-label {
+        @apply font-semibold;
+    }
+}
+
+/* Page headings: bold and tight, like the website's section headings. */
+.fi-header-heading,
+.fi-simple-header-heading {
+    @apply font-bold tracking-tight text-slate-900 dark:text-white;
+}
+
+.fi-header-subheading,
+.fi-simple-header-subheading {
+    @apply text-slate-600 dark:text-slate-400;
+}
+
+/* Cards: white, slate border, rounded-xl, no heavy shadow. */
+.fi-section:not(.fi-section-not-contained),
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-fo-builder-item,
+.fi-fo-repeater-item {
+    @apply rounded-xl shadow-none ring-slate-200 dark:ring-white/10;
+}
+
+.fi-section-header-heading {
+    @apply font-semibold tracking-tight;
+}
+
+.fi-btn {
+    @apply rounded-lg font-semibold;
+}
+
+.fi-badge {
+    @apply rounded-md;
+}
+
+/* Sign-in and other simple pages: the website's hero glow behind a card. */
+.fi-simple-layout {
+    @apply relative isolate overflow-hidden bg-white dark:bg-slate-950;
+
+    &::before,
+    &::after {
+        @apply pointer-events-none absolute -z-10 rounded-full blur-3xl content-[''];
+    }
+
+    &::before {
+        @apply -top-40 -left-32 size-[34rem] bg-primary-200/50 dark:bg-primary-500/15;
+    }
+
+    &::after {
+        @apply -right-40 -bottom-48 size-[30rem] bg-blue-200/50 dark:bg-blue-500/10;
+    }
+}
+
+.fi-simple-main {
+    @apply rounded-2xl shadow-xl ring-slate-200 shadow-slate-900/5 dark:ring-white/10;
+}
+
+.fi-simple-header .fi-logo {
+    @apply mb-2;
+}
+
+/*
+  Coloured navigation icons: each icon sits on a soft tinted chip. Colours
+  cycle through a fixed palette within each group, so every screen keeps the
+  same colour wherever it appears.
+*/
+.fi-sidebar-item-btn > .fi-icon {
+    --chip: var(--color-violet-600);
+    --chip-dark: var(--color-violet-300);
+
+    @apply box-content size-4 rounded-md p-1 transition-colors;
+    color: var(--chip);
+    background-color: color-mix(in oklab, var(--chip) 12%, transparent);
+}
+
+.dark .fi-sidebar-item-btn > .fi-icon {
+    color: var(--chip-dark);
+    background-color: color-mix(in oklab, var(--chip-dark) 14%, transparent);
+}
+
+.fi-sidebar-group-items > .fi-sidebar-item:nth-child(8n + 2) > .fi-sidebar-item-btn > .fi-icon {
+    --chip: var(--color-blue-600);
+    --chip-dark: var(--color-blue-300);
+}
+
+.fi-sidebar-group-items > .fi-sidebar-item:nth-child(8n + 3) > .fi-sidebar-item-btn > .fi-icon {
+    --chip: var(--color-emerald-600);
+    --chip-dark: var(--color-emerald-300);
+}
+
+.fi-sidebar-group-items > .fi-sidebar-item:nth-child(8n + 4) > .fi-sidebar-item-btn > .fi-icon {
+    --chip: var(--color-amber-600);
+    --chip-dark: var(--color-amber-300);
+}
+
+.fi-sidebar-group-items > .fi-sidebar-item:nth-child(8n + 5) > .fi-sidebar-item-btn > .fi-icon {
+    --chip: var(--color-rose-600);
+    --chip-dark: var(--color-rose-300);
+}
+
+.fi-sidebar-group-items > .fi-sidebar-item:nth-child(8n + 6) > .fi-sidebar-item-btn > .fi-icon {
+    --chip: var(--color-cyan-600);
+    --chip-dark: var(--color-cyan-300);
+}
+
+.fi-sidebar-group-items > .fi-sidebar-item:nth-child(8n + 7) > .fi-sidebar-item-btn > .fi-icon {
+    --chip: var(--color-fuchsia-600);
+    --chip-dark: var(--color-fuchsia-300);
+}
+
+.fi-sidebar-group-items > .fi-sidebar-item:nth-child(8n) > .fi-sidebar-item-btn > .fi-icon {
+    --chip: var(--color-orange-600);
+    --chip-dark: var(--color-orange-300);
+}
+
+/* The current page's icon becomes a solid chip. */
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+    color: #fff;
+    background-color: var(--chip);
+}
+
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+    color: var(--color-slate-950);
+    background-color: var(--chip-dark);
+}

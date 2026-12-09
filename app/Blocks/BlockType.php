@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Blocks;
+
+/**
+ * Definition of one content block type.
+ *
+ * A block instance is stored as:
+ *   ['id' => 'stable-id', 'type' => 'hero', 'version' => 1, 'data' => [...], 'settings' => [...]]
+ *
+ * "data" holds the block's own fields, validated by rules(); "settings"
+ * holds the shared presentation controls listed in controls().
+ */
+abstract class BlockType
+{
+    /**
+     * Unique identifier stored in content, e.g. "hero". Never change it.
+     */
+    abstract public function type(): string;
+
+    abstract public function name(): string;
+
+    abstract public function description(): string;
+
+    /**
+     * Laravel validation rules for "data". The top-level keys (before the
+     * first ".") are the only fields a block accepts.
+     *
+     * @return array<string, mixed>
+     */
+    abstract public function rules(): array;
+
+    public function icon(): string
+    {
+        return 'heroicon-o-square-3-stack-3d';
+    }
+
+    /**
+     * Current schema version of "data". Increase it when the shape changes
+     * and implement upgrade() for the previous version.
+     */
+    public function schemaVersion(): int
+    {
+        return 1;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function defaults(): array
+    {
+        return [];
+    }
+
+    /**
+     * Allowed values for data.variant (predefined layouts). Empty when the
+     * block has a single layout.
+     *
+     * @return list<string>
+     */
+    public function variants(): array
+    {
+        return [];
+    }
+
+    /**
+     * Shared presentation controls this block supports (see BlockControls).
+     *
+     * @return list<string>
+     */
+    public function controls(): array
+    {
+        return ['anchor', 'background', 'padding', 'visibility'];
+    }
+
+    public function isContainer(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Additional validation that rules() cannot express.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, string> Messages keyed by path relative to "data".
+     */
+    public function validateData(array $data): array
+    {
+        return [];
+    }
+
+    /**
+     * Upgrade data saved with $fromVersion to $fromVersion + 1. Unknown
+     * fields must be carried over, never silently dropped.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function upgrade(int $fromVersion, array $data): array
+    {
+        return $data;
+    }
+
+    /**
+     * Media used by this block, keyed by path relative to "data".
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, int>
+     */
+    public function mediaReferences(array $data): array
+    {
+        return [];
+    }
+
+    /**
+     * Nested block lists for container blocks, keyed by path relative to "data".
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function childBlockLists(array $data): array
+    {
+        return [];
+    }
+
+    /**
+     * Extracted plain text, used for reading time and search.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function plainText(array $data): string
+    {
+        return '';
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function allowedFields(): array
+    {
+        $fields = array_map(
+            fn (string $key) => explode('.', $key)[0],
+            array_keys($this->rules()),
+        );
+
+        if ($this->variants() !== []) {
+            $fields[] = 'variant';
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    /**
+     * Metadata for editors and the frontend registry.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'type' => $this->type(),
+            'name' => $this->name(),
+            'description' => $this->description(),
+            'icon' => $this->icon(),
+            'version' => $this->schemaVersion(),
+            'defaults' => $this->defaults(),
+            'variants' => $this->variants(),
+            'controls' => $this->controls(),
+            'container' => $this->isContainer(),
+        ];
+    }
+}

@@ -4,8 +4,6 @@ SaaS PHP is a Laravel starter kit for building subscription-based products with 
 
 Official website: https://saasphp.com
 
-Documentation: `docs/`
-
 ## Installation
 
 ```bash

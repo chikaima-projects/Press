@@ -7,6 +7,7 @@ use App\Models\PlanPrice;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Billing\Concerns\HasStripeClient;
+use App\Services\Billing\Paystack\PaystackBilling;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -204,6 +205,10 @@ class SubscriptionService
             throw new \InvalidArgumentException('Upgrading from a free plan requires checkout so a payment method can be collected.');
         }
 
+        if ($provider === PaystackBilling::PROVIDER) {
+            throw new \InvalidArgumentException('Paystack subscriptions cannot change plan. Cancel this subscription, then subscribe to the new plan.');
+        }
+
         if ($provider === 'local') {
             return DB::transaction(function () use ($subscription, $newPlan, $interval, $newPrice) {
                 $subscription->update([
@@ -259,6 +264,12 @@ class SubscriptionService
     {
         $provider = data_get($subscription->metadata, 'provider');
 
+        if ($provider === PaystackBilling::PROVIDER) {
+            app(PaystackBilling::class)->cancel($subscription, $immediately);
+
+            return;
+        }
+
         if (in_array($provider, ['free', 'local'], true)) {
             DB::transaction(function () use ($subscription, $immediately) {
                 $endedAt = $immediately ? now() : $subscription->current_period_end;
@@ -311,6 +322,10 @@ class SubscriptionService
     public function resume(CustomerSubscription $subscription): CustomerSubscription
     {
         $provider = data_get($subscription->metadata, 'provider');
+
+        if ($provider === PaystackBilling::PROVIDER) {
+            return app(PaystackBilling::class)->resume($subscription);
+        }
 
         if (in_array($provider, ['free', 'local'], true)) {
             return DB::transaction(function () use ($subscription) {
@@ -741,6 +756,10 @@ class SubscriptionService
                 'invoice_now' => false,
                 'prorate' => false,
             ]);
+        }
+
+        if ($provider === PaystackBilling::PROVIDER) {
+            app(PaystackBilling::class)->stopRenewal($subscription);
         }
 
         $now = now();

@@ -244,6 +244,7 @@ class WebhookService
     public function retryFailedWebhooks(int $maxRetries = 3): void
     {
         $failedLogs = WebhookLog::where('processed', false)
+            ->where('provider', 'stripe')
             ->where('attempts', '<', $maxRetries)
             ->orderBy('created_at')
             ->limit(100)

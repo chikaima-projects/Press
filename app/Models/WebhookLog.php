@@ -12,6 +12,8 @@ class WebhookLog extends Model
     protected $table = 'webhook_logs';
 
     protected $fillable = [
+        'provider',
+        // The gateway's event id (Stripe) or a digest of the event (Paystack).
         'stripe_event_id',
         'event_type',
         'payload',

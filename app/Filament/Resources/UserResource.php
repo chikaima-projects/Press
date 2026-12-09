@@ -25,7 +25,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -249,7 +248,7 @@ class UserResource extends Resource implements HasShieldPermissions
                         return $query->whereHas('roles', fn ($q) => $q->where('name', $data['value']));
                     }),
 
-            ], layout: FiltersLayout::AboveContent)->filtersFormColumns(2)
+            ])->filtersFormColumns(2)
             ->recordActions([
 
                 Action::make('impersonate')

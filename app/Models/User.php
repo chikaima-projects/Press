@@ -28,6 +28,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $email
  * @property string|null $phone
  * @property string|null $stripe_id
+ * @property string|null $paystack_customer_code
  * @property Carbon|null $email_verified_at
  * @property Carbon|null $phone_verified_at
  * @property bool $must_change_password

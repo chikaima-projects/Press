@@ -27,7 +27,7 @@ class HeroBlock extends BlockType
 
     public function icon(): string
     {
-        return 'heroicon-o-sparkles';
+        return 'heroicon-o-window';
     }
 
     public function variants(): array

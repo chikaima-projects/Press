@@ -37,19 +37,21 @@ final class PortfolioTemplate extends StarterTemplate
 
     public function definition(): array
     {
+        // Illustrations drawn for the sample site (sources in resources/demo/portfolio/src).
         $projects = [
-            ['key' => 'p1', 'title' => 'Harbour Coffee', 'category' => 'Branding', 'colors' => ['#78350f', '#f59e0b'], 'shape' => 'circles', 'description' => 'Identity and packaging for a neighbourhood roaster.'],
-            ['key' => 'p2', 'title' => 'Field Notes App', 'category' => 'Digital', 'colors' => ['#065f46', '#34d399'], 'shape' => 'blocks', 'description' => 'Interface design for a note-taking app for researchers.'],
-            ['key' => 'p3', 'title' => 'North Gallery', 'category' => 'Branding', 'colors' => ['#1e1b4b', '#818cf8'], 'shape' => 'waves', 'description' => 'Visual identity and signage for a contemporary gallery.'],
-            ['key' => 'p4', 'title' => 'Open Kitchen', 'category' => 'Print', 'colors' => ['#9f1239', '#fda4af'], 'shape' => 'circles', 'description' => 'A cookbook designed to lie flat on the counter.'],
-            ['key' => 'p5', 'title' => 'Tidewater Festival', 'category' => 'Print', 'colors' => ['#0c4a6e', '#7dd3fc'], 'shape' => 'waves', 'description' => 'Posters and programme for a coastal music festival.'],
-            ['key' => 'p6', 'title' => 'Ledger', 'category' => 'Digital', 'colors' => ['#18181b', '#a1a1aa'], 'shape' => 'blocks', 'description' => 'Website and product design for a bookkeeping service.'],
+            ['key' => 'p1', 'title' => 'Harbour Coffee', 'category' => 'Branding', 'description' => 'Identity and packaging for a neighbourhood roaster.', 'alt' => 'Illustration of Harbour Coffee bags and a takeaway cup with an anchor logo, and a barista pouring coffee'],
+            ['key' => 'p2', 'title' => 'Field Notes App', 'category' => 'Digital', 'description' => 'Interface design for a note-taking app for researchers.', 'alt' => 'Illustration of a phone showing notes, a map and a checklist, held up by a researcher with a notebook'],
+            ['key' => 'p3', 'title' => 'North Gallery', 'category' => 'Branding', 'description' => 'Visual identity and signage for a contemporary gallery.', 'alt' => 'Illustration of a gallery wall with abstract paintings, a North sign and two visitors'],
+            ['key' => 'p4', 'title' => 'Open Kitchen', 'category' => 'Print', 'description' => 'A cookbook designed to lie flat on the counter.', 'alt' => 'Illustration of an open cookbook on a kitchen counter with herbs, tomatoes and a wooden spoon'],
+            ['key' => 'p5', 'title' => 'Tidewater Festival', 'category' => 'Print', 'description' => 'Posters and programme for a coastal music festival.', 'alt' => 'Illustration of Tidewater festival posters on a wall and a musician playing guitar'],
+            ['key' => 'p6', 'title' => 'Ledger', 'category' => 'Digital', 'description' => 'Website and product design for a bookkeeping service.', 'alt' => 'Illustration of a bookkeeper pointing at charts on a laptop dashboard'],
         ];
 
-        $media = ['studio' => ['file' => 'studio.jpg', 'alt' => 'Abstract artwork in soft grey tones', 'colors' => ['#27272a', '#d4d4d8'], 'shape' => 'circles']];
+        $media = ['studio' => ['file' => 'studio.jpg', 'source' => 'demo/portfolio/studio.jpg', 'alt' => 'Illustration of two designers at work in a bright studio']];
 
         foreach ($projects as $project) {
-            $media[$project['key']] = ['file' => str($project['title'])->slug().'.jpg', 'alt' => "Sample artwork for {$project['title']}", 'colors' => $project['colors'], 'shape' => $project['shape']];
+            $file = str($project['title'])->slug().'.jpg';
+            $media[$project['key']] = ['file' => $file, 'source' => "demo/portfolio/{$file}", 'alt' => $project['alt']];
         }
 
         $work = array_map(fn (array $project) => [
@@ -98,7 +100,7 @@ final class PortfolioTemplate extends StarterTemplate
                     'seo' => ['description' => 'About the studio and how we work together.'],
                     'blocks' => [
                         ['type' => 'image_text', 'data' => [
-                            'media_id' => '@media:studio', 'alt' => 'Abstract artwork in soft grey tones', 'image_position' => 'left',
+                            'media_id' => '@media:studio', 'alt' => 'Illustration of designers at work in a bright studio', 'image_position' => 'left',
                             'eyebrow' => 'About', 'heading' => 'A one-person studio, on purpose',
                             'text' => 'I have worked with cafés, galleries, publishers and start-ups for over ten years. Staying small means you work with me directly, from the first sketch to the final file.',
                             'buttons' => [$talk],

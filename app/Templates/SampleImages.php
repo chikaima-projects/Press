@@ -6,10 +6,10 @@ use Illuminate\Http\UploadedFile;
 use InvalidArgumentException;
 
 /**
- * Draws the placeholder pictures starter templates use: soft abstract
- * artwork in the template's colours. Drawing them at install time keeps
- * image files (and their licences) out of the repository, and they go
- * through the normal media upload so they can be replaced like any other.
+ * Draws placeholder pictures for starter templates that ship none of their
+ * own: soft abstract artwork in the template's colours. Templates with drawn
+ * illustrations (the portfolio, in resources/demo) use those instead. Either
+ * way they go through the normal media upload so they can be replaced.
  */
 final class SampleImages
 {

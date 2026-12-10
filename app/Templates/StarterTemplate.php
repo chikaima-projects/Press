@@ -31,7 +31,8 @@ abstract class StarterTemplate
     /**
      * What the template installs. Keys:
      *
-     * - media: key => [file, alt, colors (two #hex), shape]
+     * - media: key => [file, alt, and either source (a picture under resources/, such
+     *   as demo/portfolio/studio.jpg) or colors (two #hex) and shape to draw one]
      * - forms: key => [name, kind, success_message]
      * - categories / tags: key => name
      * - pages / posts: key => [title, slug, blocks, ...content fields]

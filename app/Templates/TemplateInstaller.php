@@ -22,10 +22,12 @@ use App\Services\Forms\FormFields;
 use App\Services\Media\MediaUploader;
 use App\Services\Website\Homepage;
 use App\Services\Website\PublicCache;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -144,7 +146,9 @@ final class TemplateInstaller
         }
 
         foreach ($definition['media'] ?? [] as $key => $spec) {
-            $file = $this->images->make($spec['file'], $spec['colors'], $spec['shape'] ?? 'waves', $spec['width'] ?? 1200, $spec['height'] ?? 800);
+            $file = isset($spec['source'])
+                ? $this->bundledImage($spec['source'], $spec['file'])
+                : $this->images->make($spec['file'], $spec['colors'], $spec['shape'] ?? 'waves', $spec['width'] ?? 1200, $spec['height'] ?? 800);
 
             try {
                 // Sample pictures are kept apart from the site's own uploads.
@@ -263,6 +267,24 @@ final class TemplateInstaller
         ]);
 
         return $result;
+    }
+
+    /**
+     * A copy of a picture that ships with the app (under resources/), so the
+     * upload can move and delete it without touching the original.
+     */
+    private function bundledImage(string $source, string $filename): UploadedFile
+    {
+        $original = resource_path($source);
+
+        if (str_contains($source, '..') || ! is_file($original)) {
+            throw new RuntimeException("Template picture [{$source}] is missing.");
+        }
+
+        $copy = (string) tempnam(sys_get_temp_dir(), 'cp-sample-');
+        copy($original, $copy);
+
+        return new UploadedFile($copy, $filename, (string) mime_content_type($original), null, true);
     }
 
     /**

@@ -233,3 +233,55 @@ test('a failed install leaves nothing behind', function () {
         ->and(Media::query()->count())->toBe(0)
         ->and(Storage::disk('public')->allFiles())->toBe([]);
 });
+
+test('the portfolio uses its drawn illustrations, copied into demo/portfolio', function () {
+    $this->installer->install($this->admin, template('portfolio'));
+
+    $studio = Media::query()->where('filename', 'studio.jpg')->sole();
+
+    expect(Media::query()->where('path', 'like', 'demo/portfolio/%')->count())->toBe(7)
+        ->and($studio->alt_text)->toContain('Illustration')
+        // Uploads are re-encoded to strip metadata, so compare the picture, not the bytes.
+        ->and([$studio->width, $studio->height, $studio->mime_type])->toBe([1200, 800, 'image/jpeg'])
+        ->and(Storage::disk('public')->exists($studio->path))->toBeTrue()
+        // The originals stay where they are for the next install.
+        ->and(is_file(resource_path('demo/portfolio/ledger.jpg')))->toBeTrue();
+});
+
+test('a template picture that is missing stops the install', function () {
+    $template = new class extends StarterTemplate
+    {
+        public function key(): string
+        {
+            return 'broken';
+        }
+
+        public function name(): string
+        {
+            return 'Broken';
+        }
+
+        public function description(): string
+        {
+            return 'Missing picture';
+        }
+
+        public function icon(): string
+        {
+            return 'heroicon-o-photo';
+        }
+
+        public function preset(): string
+        {
+            return 'clean';
+        }
+
+        public function definition(): array
+        {
+            return ['media' => ['one' => ['file' => 'one.jpg', 'source' => 'demo/missing.jpg']], 'forms' => [], 'pages' => [], 'posts' => []];
+        }
+    };
+
+    expect(fn () => $this->installer->install($this->admin, $template))->toThrow(RuntimeException::class, 'demo/missing.jpg');
+    expect(Media::query()->count())->toBe(0);
+});

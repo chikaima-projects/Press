@@ -6,6 +6,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight, ChevronDown, Menu, Search, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { FOCUS_RING, SmartLink } from './links';
+import { SECTION_LINK_EVENT } from './section-links';
 import { ThemeToggle } from './theme-toggle';
 
 function SearchButton() {
@@ -189,6 +190,14 @@ export function SiteHeader({ header, name }: { header: SiteHeaderConfig; name: s
             document.body.style.overflow = '';
         };
     }, [mobileOpen, header.mobile_navigation]);
+
+    // Following a link to a section of this page closes the mobile menu, so the section is in view.
+    useEffect(() => {
+        const close = () => setMobileOpen(false);
+
+        window.addEventListener(SECTION_LINK_EVENT, close);
+        return () => window.removeEventListener(SECTION_LINK_EVENT, close);
+    }, []);
 
     // Escape closes the mobile menu and puts focus back on its button, so
     // keyboard users are never left inside a menu they cannot see out of.

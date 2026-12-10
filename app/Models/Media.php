@@ -74,9 +74,17 @@ class Media extends Model
     {
         if ($this->visibility === MediaVisibility::Public) {
             // A bucket whose settings were removed has no disk any more.
-            return is_array(config('filesystems.disks.'.$this->disk))
-                ? Storage::disk($this->disk)->url($this->path)
-                : '';
+            if (! is_array(config('filesystems.disks.'.$this->disk))) {
+                return '';
+            }
+
+            $url = Storage::disk($this->disk)->url($this->path);
+            $base = rtrim((string) config('app.url'), '/');
+
+            // Files on this server get a site-relative address ("/storage/..."), so pictures load
+            // whichever address the site is opened at (localhost, 127.0.0.1:8000, a LAN IP).
+            // Cloud buckets keep their full address.
+            return $base !== '' && str_starts_with($url, $base.'/') ? substr($url, strlen($base)) : $url;
         }
 
         return URL::temporarySignedRoute(

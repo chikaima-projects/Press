@@ -30,7 +30,8 @@ class Seo
         $title = trim((string) ($options['title'] ?? ''));
         $description = $this->clean($options['description'] ?? null) ?: $this->clean($this->site->description());
         $canonical = $options['canonical'] ?? url()->current();
-        $image = $options['image'] ?? null;
+        // Social previews need a full address; pictures on this server are stored as /storage/...
+        $image = filled($options['image'] ?? null) ? url((string) $options['image']) : null;
 
         $this->meta = [
             'title' => $options['document_title'] ?? ($title === '' || $title === $siteName ? $siteName : "{$title} – {$siteName}"),

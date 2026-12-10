@@ -55,7 +55,7 @@ class MediaResource extends Resource
                 TextColumn::make('filename')->searchable()->weight('medium')
                     ->description(fn (Media $record) => $record->alt_text ?: ($record->isImage() ? 'No alternative text' : null))
                     ->copyable(fn (Media $record) => $record->visibility === MediaVisibility::Public)
-                    ->copyableState(fn (Media $record) => $record->url())
+                    ->copyableState(fn (Media $record) => url($record->url()))
                     ->copyMessage('Link copied')
                     ->tooltip(fn (Media $record) => $record->visibility === MediaVisibility::Public ? 'Click to copy the link' : null),
                 TextColumn::make('visibility')->badge()->formatStateUsing(fn (MediaVisibility $state) => ucfirst($state->value))

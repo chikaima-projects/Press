@@ -308,6 +308,7 @@ final class BlockForm
             $fields[] = $control === 'anchor'
                 ? TextInput::make("settings.{$control}")->label(self::SETTING_LABELS[$control])
                     ->regex('/^[a-z][a-z0-9-]*$/')->maxLength(64)->placeholder('e.g. contact')
+                    ->helperText('Link here with #contact: links on the same page glide to this section.')
                 : Select::make("settings.{$control}")->label(self::SETTING_LABELS[$control])
                     ->options($this->options($control))->placeholder('Default');
         }

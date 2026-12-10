@@ -38,8 +38,14 @@ class MediaUploader
         MediaVisibility $visibility = MediaVisibility::Public,
         ?string $altText = null,
         ?string $caption = null,
+        ?string $directory = null,
     ): Media {
         Gate::forUser($actor)->authorize('create', Media::class);
+
+        // Only the app chooses a folder (sample content goes to demo/...); uploads use media/YYYY/MM.
+        if ($directory !== null && preg_match('#^[a-z0-9-]+(/[a-z0-9-]+)*$#', $directory) !== 1) {
+            throw new InvalidArgumentException("Invalid media directory [{$directory}].");
+        }
 
         if (! $file->isValid()) {
             $this->fail('The upload did not complete.');
@@ -64,7 +70,12 @@ class MediaUploader
             ? config('cms.media.public_disk')
             : config('cms.media.private_disk');
 
-        $path = sprintf('%s/%s/%s.%s', config('cms.media.directory', 'media'), now()->format('Y/m'), Str::lower((string) Str::ulid()), $extension);
+        $path = sprintf(
+            '%s/%s.%s',
+            $directory ?? config('cms.media.directory', 'media').'/'.now()->format('Y/m'),
+            Str::lower((string) Str::ulid()),
+            $extension,
+        );
 
         $this->store($disk, $path, $contents, $visibility);
 

@@ -5,6 +5,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { Eye, Palette } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Analytics, type AnalyticsConfig } from './analytics';
+import { useSmoothSectionLinks } from './section-links';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 
@@ -57,6 +58,8 @@ export default function PublicLayout({
     const analyticsOff = preview || !!designPreview;
     const siteName = site?.name || 'Press by C';
     const design = shared ?? fallbackDesign(!!features?.blog);
+
+    useSmoothSectionLinks();
 
     return (
         <>

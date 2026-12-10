@@ -144,7 +144,8 @@ final class TemplateInstaller
             $file = $this->images->make($spec['file'], $spec['colors'], $spec['shape'] ?? 'waves', $spec['width'] ?? 1200, $spec['height'] ?? 800);
 
             try {
-                $media = $this->uploader->upload($actor, $file, MediaVisibility::Public, $spec['alt'] ?? null);
+                // Sample pictures are kept apart from the site's own uploads.
+                $media = $this->uploader->upload($actor, $file, MediaVisibility::Public, $spec['alt'] ?? null, directory: 'demo/'.$template->key());
             } finally {
                 @unlink($file->getRealPath());
             }

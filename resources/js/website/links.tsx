@@ -7,12 +7,16 @@ export const FOCUS_RING =
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-primary focus-visible:ring-offset-2 focus-visible:ring-offset-site-background';
 
 /**
- * Site-relative links navigate with Inertia; anchors, e-mail, phone and
- * external links are plain links (external ones without a referrer leak).
+ * Site-relative links navigate with Inertia; the admin, files, anchors,
+ * e-mail, phone and external links are plain links (external ones without a
+ * referrer leak).
  * URLs were validated on the server (App\Support\SafeUrl).
  */
+/** Addresses on this site that are not website pages: the admin and files. */
+const NOT_PAGES = /^\/(admin|storage|media|website-exports)(\/|$|\?|#)|^\/(feed\.xml|sitemap\.xml|robots\.txt)$/;
+
 export function SmartLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
-    if (href.startsWith('/') && !href.startsWith('//')) {
+    if (href.startsWith('/') && !href.startsWith('//') && !NOT_PAGES.test(href)) {
         return (
             <Link href={href} className={className}>
                 {children}

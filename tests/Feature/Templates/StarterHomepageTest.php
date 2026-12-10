@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Services\Content\ContentDraftService;
 use App\Services\Design\SiteDesignService;
 use App\Services\Website\Homepage;
+use App\Services\Website\Seo;
 use App\Templates\StarterHomepage;
 use Database\Seeders\DatabaseSeeder;
 use Filament\Facades\Filament;
@@ -98,4 +99,22 @@ test('without any homepage, visitors see a short placeholder and staff a hint', 
     $this->actingAs(cmsUser('admin'))->get('/')->assertInertia(fn (Assert $page) => $page
         ->component('website/no-homepage')
         ->where('auth.can_access_admin', true));
+});
+
+test('pictures on this server use site-relative links, so they load at any address; social previews get a full one', function () {
+    config(['app.url' => 'http://localhost']);
+    $this->seed(DatabaseSeeder::class);
+    $media = Media::query()->firstOrFail();
+
+    expect($media->url())->toStartWith('/storage/demo/starter/');
+
+    $seo = app(Seo::class)->page(['image' => $media->url()])->toArray();
+    expect($seo['og']['image'])->toBe(url($media->url()));
+});
+
+test('sample pictures are kept in the demo folder, apart from the site\'s own uploads', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    expect(Media::query()->pluck('path')->all())->each->toStartWith('demo/starter/');
+    Media::query()->each(fn (Media $media) => Storage::disk($media->disk)->assertExists($media->path));
 });

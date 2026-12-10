@@ -1,6 +1,6 @@
 import '../css/app.css';
 
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
@@ -11,6 +11,19 @@ import type { SharedData } from './types';
 declare global {
     const route: typeof routeFn;
 }
+
+// A link that leads outside this app (the Filament admin, a file) answers with an
+// ordinary page. Open it as one, rather than in Inertia's dialog over the current page.
+// Errors and form submissions keep the default, so problems still show where they happened.
+router.on('invalid', (event) => {
+    const { response } = event.detail;
+    const url: unknown = response.request?.responseURL;
+
+    if ((response.config?.method ?? 'get').toLowerCase() === 'get' && response.status < 400 && typeof url === 'string' && url !== '') {
+        event.preventDefault();
+        window.location.href = url;
+    }
+});
 
 createInertiaApp({
     title: documentTitle,

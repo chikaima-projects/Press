@@ -15,6 +15,13 @@ export function formatBillingDate(value: string | number) {
     }).format(date);
 }
 
+/** "Dec 9, 2026": for tight spaces such as stat tiles and lists. */
+export function formatShortDate(value: string | number) {
+    const date = typeof value === 'number' ? new Date(value * 1000) : new Date(value);
+
+    return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
+}
+
 /**
  * How much paying yearly saves against twelve monthly payments, rounded
  * down so it is never overstated. Null when a plan lacks either price or

@@ -128,6 +128,7 @@ return [
         'manage_redirects' => 'Manage redirects',
         'manage_forms' => 'Manage forms and submissions',
         'manage_sections' => 'Manage reusable sections',
+        'moderate_comments' => 'Moderate comments',
     ],
 
     'discovery' => [

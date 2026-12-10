@@ -86,6 +86,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('16rem')
             ->navigationGroups(['Website', 'Components', 'Billing', __('message.system_group')])
             ->breadcrumbs(false)
+            ->sidebarCollapsibleOnDesktop()
             // No search box in the top bar: the menu is short enough, and each list has its own search.
             ->globalSearch(false)
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.sidebar-accordion'))

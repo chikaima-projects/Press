@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\AuditEvent;
 use App\Models\BillingPayment;
 use App\Models\Category;
+use App\Models\Comment;
 use App\Models\CustomerSubscription;
 use App\Models\ErrorPage;
 use App\Models\Form;
@@ -20,6 +21,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Policies\AuditEventPolicy;
 use App\Policies\BillingPaymentPolicy;
+use App\Policies\CommentPolicy;
 use App\Policies\ErrorPagePolicy;
 use App\Policies\FormPolicy;
 use App\Policies\MediaPolicy;
@@ -62,6 +64,7 @@ class AuthServiceProvider extends ServiceProvider
         Gate::policy(FormSubmission::class, FormPolicy::class);
         Gate::policy(NewsletterSubscriber::class, FormPolicy::class);
         Gate::policy(ErrorPage::class, ErrorPagePolicy::class);
+        Gate::policy(Comment::class, CommentPolicy::class);
 
         Gate::before(function ($user, string $ability) {
             if (! config('filament-shield.super_admin.enabled')) {

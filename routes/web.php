@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\WebsiteExportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Media\PrivateMediaController;
 use App\Http\Controllers\Website\BlogController;
+use App\Http\Controllers\Website\CommentController;
 use App\Http\Controllers\Website\ContentPasswordController;
 use App\Http\Controllers\Website\DesignPreviewController;
 use App\Http\Controllers\Website\FormSubmissionController;
@@ -55,7 +56,13 @@ Route::middleware('feature:blog')->prefix('blog')->name('blog.')->group(function
     Route::get('category/{slug}', [BlogController::class, 'category'])->name('category');
     Route::get('tag/{slug}', [BlogController::class, 'tag'])->name('tag');
     Route::get('{slug}', [BlogController::class, 'show'])->name('show');
+    Route::post('{slug}/comments', [CommentController::class, 'store'])->middleware(['feature:comments', 'throttle:comments'])->name('comments.store');
 });
+
+Route::delete('comments/{comment}', [CommentController::class, 'destroy'])
+    ->whereNumber('comment')
+    ->middleware(['auth', 'throttle:30,1'])
+    ->name('comments.destroy');
 
 Route::get('preview/{token}', PreviewController::class)
     ->middleware('throttle:60,1')

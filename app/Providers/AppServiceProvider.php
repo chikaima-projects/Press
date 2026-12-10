@@ -159,6 +159,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Unlocking password-protected content: a few tries per minute for
         // each visitor and item, so passwords cannot be guessed quickly.
+        RateLimiter::for('comments', fn (Request $request) => [
+            Limit::perMinute(5)->by('comment:'.($request->user()?->getKey() ?? $request->ip())),
+            Limit::perHour(40)->by('comments:'.$request->ip()),
+        ]);
+
         RateLimiter::for('content-password', fn (Request $request) => Limit::perMinute(5)
             ->by($request->ip().'|'.$request->route('type').'|'.$request->route('id')));
     }

@@ -32,3 +32,7 @@ test('staff still open the admin', function (string $role) {
 test('visitors who are not signed in are asked to sign in', function () {
     $this->get('/admin')->assertRedirect('/admin/login');
 });
+
+test('the admin top bar has no search box', function () {
+    $this->actingAs(cmsUser('admin'))->get('/admin')->assertOk()->assertDontSee('fi-global-search', false);
+});

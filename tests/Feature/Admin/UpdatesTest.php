@@ -18,15 +18,15 @@ beforeEach(function () {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->admin = cmsUser('admin');
 
-    foreach (['updates.repository' => 'acme/cpress', 'updates.composer_path' => PHP_BINARY, 'updates.build_assets' => 'false'] as $key => $value) {
+    foreach (['updates.repository' => 'acme/press-by-c', 'updates.composer_path' => PHP_BINARY, 'updates.build_assets' => 'false'] as $key => $value) {
         Setting::query()->updateOrCreate(['key' => $key], ['value' => $value, 'type' => 'string', 'group' => 'updates']);
     }
 
-    Http::fake(['api.github.com/repos/acme/cpress/releases/latest' => Http::response([
+    Http::fake(['api.github.com/repos/acme/press-by-c/releases/latest' => Http::response([
         'tag_name' => 'v2.0.0',
         'name' => 'Version 2',
         'body' => "## New\n- Faster pages\n<script>alert(1)</script>",
-        'html_url' => 'https://github.com/acme/cpress/releases/tag/v2.0.0',
+        'html_url' => 'https://github.com/acme/press-by-c/releases/tag/v2.0.0',
         'published_at' => now()->subDay()->toIso8601String(),
     ])]);
 });
@@ -246,7 +246,7 @@ test('the release is fetched from the update repository, with the token kept out
 
     $fetch = collect(ranCommands())->first(fn (string $line) => str_contains($line, ' fetch '));
 
-    expect($fetch)->toContain('https://github.com/acme/cpress.git +refs/tags/v2.0.0:refs/tags/v2.0.0')
+    expect($fetch)->toContain('https://github.com/acme/press-by-c.git +refs/tags/v2.0.0:refs/tags/v2.0.0')
         ->and($fetch)->not->toContain('origin')
         ->and($fetch)->not->toContain('ghp_secret123')
         ->and($env['GIT_CONFIG_VALUE_0'] ?? '')->toBe('Authorization: Basic '.base64_encode('x-access-token:ghp_secret123'))

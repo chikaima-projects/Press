@@ -240,6 +240,33 @@ export interface TocHeading {
     level: number;
 }
 
+export interface PublicComment {
+    id: number;
+    author: string;
+    initials: string;
+    /** Written by the post's author. */
+    is_author: boolean;
+    body: string;
+    at: string;
+    /** Waiting for approval: only its writer sees it. */
+    pending: boolean;
+    mine: boolean;
+    can_delete: boolean;
+    replies?: PublicComment[];
+}
+
+export interface PostComments {
+    items: PublicComment[];
+    count: number;
+    can_comment: boolean;
+    signed_in: boolean;
+    needs_approval: boolean;
+    action: string;
+    token: string | null;
+    max_length: number;
+    login_url: string | null;
+}
+
 export interface PublicPost extends PostSummary {
     blocks: PublicBlock[];
     toc: TocHeading[];

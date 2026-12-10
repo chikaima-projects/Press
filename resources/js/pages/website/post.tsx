@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
-import type { PostSummary, PublicPost } from '@/types/website';
+import type { PostComments, PostSummary, PublicPost } from '@/types/website';
+import Comments from '@/website/comments';
 import { SiteImage } from '@/website/image';
 import { FOCUS_RING } from '@/website/links';
 import { PageRenderer } from '@/website/page-renderer';
@@ -39,11 +40,13 @@ function ShareLinks({ url, title }: { url: string; title: string }) {
 export default function WebsitePost({
     post,
     related,
+    comments,
     preview,
     document_title,
 }: {
     post: PublicPost;
     related: PostSummary[];
+    comments?: PostComments | null;
     preview: boolean;
     document_title: string;
 }) {
@@ -117,6 +120,8 @@ export default function WebsitePost({
                     {!preview && <ShareLinks url={post.url} title={post.title} />}
                 </footer>
             </article>
+
+            {!preview && comments && <Comments comments={comments} timeZone={timeZone} />}
 
             {related.length > 0 && (
                 <aside aria-labelledby="related-heading" className="border-site-border bg-site-surface py-site-section border-t">

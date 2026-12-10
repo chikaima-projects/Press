@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\ContentVersion;
 use App\Models\Post;
 use App\Models\Tag;
+use App\Services\Comments\Comments;
 use App\Services\Content\ContentValidator;
 use App\Services\Website\ContentAccess;
 use App\Services\Website\ContentPresenter;
@@ -16,6 +17,7 @@ use App\Services\Website\SiteInfo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -103,11 +105,40 @@ class BlogController extends Controller
         $response = Inertia::render('website/post', [
             'post' => $data,
             'related' => $related,
+            'comments' => $preview ? null : $this->comments($request, $post),
             'preview' => $preview,
             'document_title' => $seo->title(),
         ])->withViewData(['seo' => $seo->toArray()]);
 
         return $preview ? $this->private($request, $response->toResponse($request)) : $this->respond($request, $response, $version, $post);
+    }
+
+    /**
+     * The comment section, or null when comments are off for the site or this post.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function comments(Request $request, Post $post): ?array
+    {
+        $comments = app(Comments::class);
+
+        if (! $comments->openOn($post)) {
+            return null;
+        }
+
+        $user = $request->user();
+
+        return [
+            'items' => $comments->thread($post, $user),
+            'count' => $comments->approvedCount($post),
+            'can_comment' => $comments->canComment($post, $user),
+            'signed_in' => $user !== null,
+            'needs_approval' => ! $comments->canModerate($user) && $comments->approval() !== 'none',
+            'action' => route('blog.comments.store', ['slug' => $post->published_slug]),
+            'token' => $user === null ? $comments->token() : null,
+            'max_length' => Comments::MAX_LENGTH,
+            'login_url' => Route::has('login') ? route('login') : null,
+        ];
     }
 
     /**

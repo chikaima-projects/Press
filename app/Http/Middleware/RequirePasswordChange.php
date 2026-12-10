@@ -26,6 +26,8 @@ class RequirePasswordChange
         'settings.password.edit',
         'settings.password.update',
         'filament.admin.auth.profile',
+        // First-run setup asks for a new password itself.
+        'filament.admin.pages.setup',
         'filament.admin.auth.logout',
         'logout',
         '*livewire.update',

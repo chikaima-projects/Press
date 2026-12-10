@@ -1,0 +1,161 @@
+<?php
+
+use App\Filament\Pages\SetUp;
+use App\Models\Page;
+use App\Models\Setting;
+use App\Services\Design\SiteDesignService;
+use App\Services\Website\Homepage;
+use App\Templates\StarterTemplates;
+use App\Templates\TemplateInstaller;
+use Database\Seeders\DatabaseSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    Storage::fake('public');
+    Storage::fake('local');
+});
+
+function freshInstall(): void
+{
+    Setting::query()->updateOrCreate(['key' => SetUp::SETTING], ['value' => 'false', 'type' => 'boolean', 'group' => 'siteSettings']);
+}
+
+function setupData(array $overrides = []): array
+{
+    return [
+        'site_name' => 'Brightline',
+        'description' => 'Advice for growing companies.',
+        'language' => 'en',
+        'timezone' => 'Europe/London',
+        'name' => 'Ruth Owner',
+        'email' => 'ruth@brightline.test',
+        'password' => 'A-much-better-pass-42',
+        'password_confirmation' => 'A-much-better-pass-42',
+        'template' => 'corporate',
+        'preset' => 'clean',
+        'homepage' => 'template',
+        ...$overrides,
+    ];
+}
+
+test('a fresh install sends the super admin to setup, and only them', function () {
+    freshInstall();
+
+    $this->actingAs(cmsUser('admin'))->get('/admin')->assertRedirect(SetUp::getUrl());
+    $this->get(SetUp::getUrl())->assertOk()->assertSee('Set up your website');
+});
+
+test('other staff are never sent to setup', function () {
+    freshInstall();
+
+    $this->actingAs(cmsUser('administrator'))->get('/admin')->assertOk();
+    $this->get(SetUp::getUrl())->assertForbidden();
+});
+
+test('installs upgraded from earlier versions never see setup', function () {
+    $this->actingAs(cmsUser('admin'))->get('/admin')->assertOk();
+    $this->get(SetUp::getUrl())->assertForbidden();
+});
+
+test('setup names the site, replaces the starter account and installs the chosen template', function () {
+    freshInstall();
+    $admin = cmsUser('admin');
+    $admin->forceFill(['email' => 'demo@press.chikaima.com', 'password' => 'password', 'must_change_password' => true])->save();
+    $this->actingAs($admin);
+
+    Livewire::test(SetUp::class)
+        ->assertSet('data.email', '')
+        ->fillForm(setupData())
+        ->call('finish')
+        ->assertHasNoFormErrors()
+        ->assertRedirect('/admin');
+
+    $admin->refresh();
+    expect(Setting::getValue('site.name'))->toBe('Brightline')
+        ->and(Setting::getValue('site.timezone'))->toBe('Europe/London')
+        ->and($admin->email)->toBe('ruth@brightline.test')
+        ->and($admin->name)->toBe('Ruth Owner')
+        ->and(Hash::check('A-much-better-pass-42', $admin->password))->toBeTrue()
+        ->and($admin->must_change_password)->toBeFalse()
+        ->and(SetUp::pending())->toBeFalse()
+        ->and(app(Homepage::class)->configuredId())->toBe(Page::query()->where('published_slug', 'home')->sole()->id);
+
+    $this->get('/')->assertOk()->assertSee('Clear advice for growing companies');
+
+    // Setup closes for good.
+    $this->get(SetUp::getUrl())->assertForbidden();
+    $this->get('/admin')->assertOk();
+});
+
+test('the starter password cannot be kept', function () {
+    freshInstall();
+    $admin = cmsUser('admin');
+    $admin->forceFill(['password' => 'password'])->save();
+    $admin->forceFill(['must_change_password' => true])->save();
+    $this->actingAs($admin);
+
+    Livewire::test(SetUp::class)
+        ->fillForm(setupData(['password' => null, 'password_confirmation' => null]))
+        ->call('finish')
+        ->assertHasFormErrors(['password' => 'required']);
+
+    Livewire::test(SetUp::class)
+        ->fillForm(setupData(['password' => 'password', 'password_confirmation' => 'password']))
+        ->call('finish')
+        ->assertHasFormErrors(['password']);
+
+    expect(SetUp::pending())->toBeTrue();
+});
+
+test('starting empty keeps the built-in homepage and applies the chosen theme', function () {
+    freshInstall();
+    $this->actingAs(cmsUser('admin'));
+
+    Livewire::test(SetUp::class)
+        ->fillForm(setupData(['template' => 'blank', 'preset' => 'bold']))
+        ->call('finish')
+        ->assertHasNoFormErrors();
+
+    expect(Page::query()->count())->toBe(0)
+        ->and(app(Homepage::class)->configuredId())->toBeNull()
+        ->and(app(SiteDesignService::class)->published()['theme']['preset'])->toBe('bold');
+});
+
+test('a different theme than the template\'s own is respected', function () {
+    freshInstall();
+    $this->actingAs(cmsUser('admin'));
+
+    Livewire::test(SetUp::class)
+        ->fillForm(setupData(['template' => 'portfolio', 'preset' => 'editorial', 'homepage' => 'starter']))
+        ->call('finish')
+        ->assertHasNoFormErrors();
+
+    expect(app(SiteDesignService::class)->published()['theme']['preset'])->toBe('editorial')
+        ->and(app(Homepage::class)->configuredId())->toBeNull()
+        ->and(Page::query()->where('published_slug', 'about')->exists())->toBeTrue();
+});
+
+test('setup can be skipped once and does not come back', function () {
+    freshInstall();
+    $this->actingAs(cmsUser('admin'));
+
+    Livewire::test(SetUp::class)->callAction('skip')->assertRedirect('/admin');
+
+    expect(SetUp::pending())->toBeFalse();
+    $this->get('/admin')->assertOk();
+});
+
+test('seeding a fresh database turns setup on, but not for a site that has content', function () {
+    $this->seed(DatabaseSeeder::class);
+    expect(SetUp::pending())->toBeTrue();
+
+    Setting::query()->where('key', SetUp::SETTING)->delete();
+    app(TemplateInstaller::class)->install(cmsUser('admin'), app(StarterTemplates::class)->get('blog'));
+    $this->seed(DatabaseSeeder::class);
+
+    expect(SetUp::pending())->toBeFalse();
+});

@@ -1,13 +1,11 @@
 <?php
 
 use App\Filament\Pages\Design;
+use App\Filament\Pages\ThemePresets as ThemePresetsPage;
 use App\Models\DesignPreviewToken;
 use App\Models\DesignVersion;
-use App\Models\ThemePreset;
 use App\Services\Design\DesignDocument;
 use App\Services\Design\SiteDesignService;
-use App\Services\Design\ThemePresetLibrary;
-use App\Services\Design\ThemePresets;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Support\Exceptions\Halt;
@@ -96,42 +94,13 @@ test('creating and revoking a preview link from the page', function () {
     expect($link->fresh()->isActive())->toBeFalse();
 });
 
-test('presets are shown as cards, with the one in use marked', function () {
-    $page = Livewire::test(Design::class)->set('data.theme', ['preset' => 'bold', ...ThemePresets::get('bold')]);
-
-    $cards = collect($page->instance()->presetCards())->keyBy('key');
-
-    expect($cards->keys()->all())->toContain('clean', 'editorial', 'bold', 'minimal')
-        ->and($cards['bold']['current'])->toBeTrue()
-        ->and($cards['bold']['changed'])->toBeFalse()
-        ->and($cards['clean']['current'])->toBeFalse();
-
-    $page->set('data.theme.colors.light.primary', '#123456');
-    expect(collect($page->instance()->presetCards())->firstWhere('key', 'bold')['changed'])->toBeTrue();
-});
-
-test('choosing a preset card asks first, and warns when your own changes would be lost', function () {
+test('the Design page links to the theme presets, saving unsaved changes first', function () {
     Livewire::test(Design::class)
         ->set('data.theme.colors.light.primary', '#123456')
-        ->mountAction(TestAction::make('applyPreset')->arguments(['preset' => 'editorial']))
-        ->assertMountedActionModalSee(['Use the Editorial theme?', 'Your own changes to the current theme will be lost']);
-});
+        ->callAction(TestAction::make('choosePreset')->schemaComponent('themePreset', 'form'))
+        ->assertRedirect(ThemePresetsPage::getUrl());
 
-test('applying, saving and deleting presets from the page', function () {
-    $page = Livewire::test(Design::class)
-        ->callAction(TestAction::make('applyPreset')->arguments(['preset' => 'bold']))
-        ->assertSet('data.theme.preset', 'bold')
-        ->assertSet('data.theme.colors.light.primary', ThemePresets::get('bold')['colors']['light']['primary']);
-
-    $page->callAction(TestAction::make('savePreset')->schemaComponent('presetActions', 'form'), ['name' => 'Launch'])
-        ->assertHasNoActionErrors();
-
-    $preset = ThemePreset::query()->sole();
-    $page->assertSet('data.theme.preset', ThemePresetLibrary::SAVED.$preset->getKey());
-
-    $page->callAction(TestAction::make('deletePreset')->schemaComponent('presetActions', 'form'), ['preset' => ThemePresetLibrary::SAVED.$preset->getKey()]);
-
-    expect(ThemePreset::query()->count())->toBe(0);
+    expect(app(SiteDesignService::class)->draft()['theme']['colors']['light']['primary'])->toBe('#123456');
 });
 
 test('the custom design permission is listed in the roles screen', function () {

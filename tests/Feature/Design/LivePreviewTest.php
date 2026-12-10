@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Pages\Design;
+use App\Filament\Pages\ThemePresets as ThemePresetsPage;
 use App\Models\DesignVersion;
 use App\Services\Design\ThemePresets;
 use Filament\Actions\Testing\TestAction;
@@ -66,9 +67,12 @@ test('unsaved changes only show in the preview of the person making them', funct
         ->where('designPreview.label', 'the draft website design'));
 });
 
-test('applying a preset shows it in the preview straight away', function () {
-    Livewire::test(Design::class)
-        ->callAction(TestAction::make('applyPreset')->arguments(['preset' => 'bold']))
-        ->assertDispatched('design-preview-changed', fn (string $name, array $params) => $params['reload'] === false
-            && str_contains($params['themeCss'], ThemePresets::get('bold')['colors']['light']['primary']));
+test('a preset chosen on the presets page shows in the draft preview', function () {
+    Livewire::test(ThemePresetsPage::class)
+        ->callAction(TestAction::make('applyPreset')->arguments(['preset' => 'bold']));
+
+    $this->get('/design-preview/start?to=/');
+    $this->get('/')
+        ->assertInertia(fn (Assert $page) => $page->where('designPreview.label', 'the draft website design'))
+        ->assertSee(ThemePresets::get('bold')['colors']['light']['primary'], false);
 });

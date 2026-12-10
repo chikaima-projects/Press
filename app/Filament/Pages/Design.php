@@ -33,14 +33,12 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Support\Collection;
@@ -408,18 +406,20 @@ class Design extends Page implements HasForms
         return [
             Section::make('Theme preset')
                 ->icon('heroicon-o-swatch')
-                ->description(fn () => $this->presetDescription().' Click a preset to use it.')
-                ->schema([
-                    Hidden::make('theme.preset'),
-                    View::make('filament.design.preset-cards'),
-                    Actions::make([
-                        $this->savePresetAction(),
-                        ActionGroup::make([
-                            $this->duplicatePresetAction(),
-                            $this->deletePresetAction(),
-                            $this->resetThemeAction(),
-                        ])->label('More')->icon('heroicon-m-chevron-down')->button()->color('gray')->size('sm'),
-                    ])->key('presetActions'),
+                ->description(fn () => $this->presetDescription())
+                ->compact()
+                ->key('themePreset')
+                ->schema([Hidden::make('theme.preset')])
+                ->headerActions([
+                    Action::make('choosePreset')
+                        ->label('Choose a preset')
+                        ->icon('heroicon-o-squares-2x2')
+                        ->size('sm')
+                        ->action(function (): void {
+                            // Keep what is unsaved here: presets work on the saved draft.
+                            $this->saveIfChanged();
+                            $this->redirect(ThemePresets::getUrl());
+                        }),
                 ]),
             $colorSection('light', 'Colours: light mode', 'heroicon-o-sun'),
             $colorSection('dark', 'Colours: dark mode', 'heroicon-o-moon'),
@@ -685,170 +685,17 @@ class Design extends Page implements HasForms
     // Presets
     // ---------------------------------------------------------------------
 
-    /**
-     * Opened from a preset card, with the preset's key as an argument.
-     */
-    public function applyPresetAction(): Action
-    {
-        return Action::make('applyPreset')
-            ->requiresConfirmation()
-            ->modalIcon('heroicon-o-swatch')
-            ->modalHeading(fn (array $arguments) => 'Use the '.($this->presets()->label((string) ($arguments['preset'] ?? '')) ?? 'chosen').' theme?')
-            ->modalDescription(fn (array $arguments) => $this->presetWarning((string) ($arguments['preset'] ?? '')))
-            ->modalSubmitActionLabel('Use this theme')
-            ->action(function (array $arguments): void {
-                $data = ['preset' => (string) ($arguments['preset'] ?? '')];
-                $theme = $this->presets()->theme($data['preset']);
-
-                if ($theme === null) {
-                    Notification::make()->title('That preset no longer exists')->warning()->send();
-
-                    return;
-                }
-
-                $this->data['theme'] = ['preset' => $data['preset'], ...$theme];
-                Notification::make()->title('Theme applied to the draft')->body('Save the draft to keep it, and publish when you are ready.')->success()->send();
-            });
-    }
-
-    private function presetWarning(string $key): string
-    {
-        $theme = (array) data_get($this->data, 'theme', []);
-        $customised = ! $this->presets()->matches($theme);
-
-        return 'This replaces the colours, fonts and layout in your draft.'
-            .($customised ? ' Your own changes to the current theme will be lost: use Save as preset first to keep them.' : '')
-            .' The header, footer, menus and pages stay as they are, and visitors see nothing until you publish.';
-    }
-
-    /**
-     * Each preset as a card: a small sample page in its colours and heading font.
-     *
-     * @return list<array<string, mixed>>
-     */
-    public function presetCards(): array
-    {
-        $theme = (array) data_get($this->data, 'theme', []);
-        $current = (string) ($theme['preset'] ?? '');
-        $cards = [];
-
-        foreach ($this->presets()->options() as $key => $label) {
-            $preset = $this->presets()->theme($key);
-
-            if ($preset === null) {
-                continue;
-            }
-
-            $colors = $preset['colors']['light'];
-            $fonts = ThemeOptions::FONTS;
-            $heading = $fonts[$preset['typography']['heading_font']] ?? $fonts['instrument_sans'];
-            $body = $fonts[$preset['typography']['body_font']] ?? $fonts['instrument_sans'];
-
-            $cards[] = [
-                'key' => $key,
-                'name' => Str::before($label, ' (saved)'),
-                'saved' => str_starts_with($key, ThemePresetLibrary::SAVED),
-                'current' => $key === $current,
-                'changed' => $key === $current && ! $this->presets()->matches($theme),
-                'background' => $colors['background'],
-                'text' => $colors['text'],
-                'muted' => $colors['text_muted'],
-                'primary' => $colors['primary'],
-                'swatches' => [$colors['primary'], $colors['secondary'], $colors['accent'], $colors['surface']],
-                'heading_font' => $heading['stack'],
-                'fonts' => $heading['label'] === $body['label'] ? $heading['label'] : $heading['label'].' and '.$body['label'],
-                'radius' => ThemeOptions::RADIUS[$preset['layout']['button'] === 'pill' ? 'lg' : $preset['layout']['radius']] ?? '0.5rem',
-            ];
-        }
-
-        return $cards;
-    }
-
-    private function savePresetAction(): Action
-    {
-        return Action::make('savePreset')
-            ->label('Save as preset')
-            ->icon('heroicon-o-bookmark')
-            ->color('gray')
-            ->size('sm')
-            ->modalDescription('Keep the current colours, typography and layout to reuse later.')
-            ->schema([TextInput::make('name')->label('Preset name')->required()->maxLength(60)])
-            ->action(function (array $data): void {
-                $preset = $this->presetCall(fn () => $this->presets()->save($this->actor(), $data['name'], (array) $this->data['theme']));
-                $this->data['theme']['preset'] = ThemePresetLibrary::SAVED.$preset->getKey();
-                Notification::make()->title('Preset "'.$preset->name.'" saved')->success()->send();
-            });
-    }
-
-    private function duplicatePresetAction(): Action
-    {
-        return Action::make('duplicatePreset')
-            ->label('Duplicate a preset')
-            ->icon('heroicon-o-document-duplicate')
-            ->schema([
-                Select::make('source')->label('Preset to copy')->options(fn () => $this->presets()->options())->required(),
-                TextInput::make('name')->label('Name of the copy')->required()->maxLength(60),
-            ])
-            ->action(function (array $data): void {
-                $preset = $this->presetCall(fn () => $this->presets()->duplicate($this->actor(), $data['source'], $data['name']));
-                Notification::make()->title('Saved a copy as "'.$preset->name.'"')->success()->send();
-            });
-    }
-
-    private function deletePresetAction(): Action
-    {
-        return Action::make('deletePreset')
-            ->label('Delete a saved preset')
-            ->icon('heroicon-o-trash')
-            ->color('danger')
-            ->visible(fn () => $this->presets()->savedOptions() !== [])
-            ->schema([Select::make('preset')->label('Saved preset')->options(fn () => $this->presets()->savedOptions())->required()])
-            ->action(function (array $data): void {
-                $this->presetCall(fn () => $this->presets()->delete($this->actor(), $data['preset']));
-                Notification::make()->title('Preset deleted')->success()->send();
-            });
-    }
-
-    private function resetThemeAction(): Action
-    {
-        return Action::make('resetTheme')
-            ->label('Reset theme to defaults')
-            ->icon('heroicon-o-arrow-path')
-            ->requiresConfirmation()
-            ->modalDescription('Sets colours, typography and layout back to the Clean preset in the draft.')
-            ->action(function (): void {
-                $this->data['theme'] = DesignDocument::defaults()['theme'];
-                Notification::make()->title('Theme reset. Save the draft to keep it.')->success()->send();
-            });
-    }
-
-    /**
-     * @template T
-     *
-     * @param  \Closure(): T  $call
-     * @return T
-     */
-    private function presetCall(\Closure $call): mixed
-    {
-        try {
-            return $call();
-        } catch (ValidationException $e) {
-            Notification::make()->title(collect($e->errors())->flatten()->first() ?? 'The preset could not be saved')->danger()->send();
-
-            throw new Halt;
-        }
-    }
-
     private function presetDescription(): string
     {
         $theme = (array) data_get($this->data, 'theme', []);
         $label = $this->presets()->label((string) ($theme['preset'] ?? ''));
 
         if ($label === null) {
-            return 'A custom theme. Apply a preset to start again from one.';
+            return 'A custom theme. Choose a preset to start again from one.';
         }
 
-        return $this->presets()->matches($theme) ? "Based on {$label}." : "Based on {$label}, with your changes.";
+        return ($this->presets()->matches($theme) ? "Based on {$label}." : "Based on {$label}, with your changes.")
+            .' Choosing a preset saves your changes here first.';
     }
 
     private function contrastDescription(): HtmlString

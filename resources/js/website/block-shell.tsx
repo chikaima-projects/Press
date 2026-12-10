@@ -68,6 +68,10 @@ export function BlockShell({
 }) {
     const width = settings.width ?? defaultWidth;
     const hasBackground = !!settings.background && settings.background !== 'none';
+    // A coloured background already picks a readable text colour for itself;
+    // a text colour on top could make the text unreadable (white on a light
+    // primary in dark mode, for example).
+    const coloured = ['primary', 'secondary', 'accent', 'dark'].includes(settings.background ?? 'none');
 
     return (
         <section
@@ -75,7 +79,7 @@ export function BlockShell({
             className={cn(
                 'scroll-mt-24',
                 BACKGROUNDS[settings.background ?? 'none'],
-                TEXT_COLORS[settings.text_color ?? 'default'],
+                coloured ? '' : TEXT_COLORS[settings.text_color ?? 'default'],
                 ALIGNMENT[settings.alignment ?? 'left'],
                 VISIBILITY[settings.visibility ?? 'all'],
                 nested ? (hasBackground ? 'rounded-site p-site-card' : '') : PADDING[settings.padding ?? defaultPadding],

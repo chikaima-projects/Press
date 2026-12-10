@@ -17,6 +17,15 @@ export function BlockIntro({ heading, intro, centered = false }: { heading: stri
     );
 }
 
+/**
+ * Heading level for the titles of a block's items: one level below the
+ * block's own heading, or h2 when the block has none, so the outline never
+ * skips a level.
+ */
+export function itemHeadingTag(heading: string | null | undefined): 'h2' | 'h3' {
+    return heading ? 'h3' : 'h2';
+}
+
 export const GRID_COLUMNS = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4' } as const;
 
 /** A text link with an arrow, for "Learn more" style links. */

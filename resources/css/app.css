@@ -194,7 +194,8 @@
 /* Blocks on a strong background: text and borders follow the block's colour. */
 .site-inverse {
     --site-text: currentColor;
-    --site-text-muted: color-mix(in srgb, currentColor 78%, transparent);
+    /* Full strength: theme colours such as a rose primary only just reach 4.5:1 with white, so any lightening fails. */
+    --site-text-muted: currentColor;
     --site-border: color-mix(in srgb, currentColor 22%, transparent);
     --site-surface: color-mix(in srgb, currentColor 8%, transparent);
     --site-muted: color-mix(in srgb, currentColor 12%, transparent);

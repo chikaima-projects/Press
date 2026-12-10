@@ -181,12 +181,32 @@ export function SiteHeader({ header, name }: { header: SiteHeaderConfig; name: s
     const half = Math.ceil(menu.length / 2);
     const hasMobileMenu = header.menu.length > 0 || account.length > 0 || !!header.secondary_cta || (!!register && !!header.primary_cta);
 
+    const menuButton = useRef<HTMLButtonElement>(null);
+
     useEffect(() => {
         document.body.style.overflow = mobileOpen && header.mobile_navigation === 'fullscreen' ? 'hidden' : '';
         return () => {
             document.body.style.overflow = '';
         };
     }, [mobileOpen, header.mobile_navigation]);
+
+    // Escape closes the mobile menu and puts focus back on its button, so
+    // keyboard users are never left inside a menu they cannot see out of.
+    useEffect(() => {
+        if (!mobileOpen) {
+            return;
+        }
+
+        const close = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setMobileOpen(false);
+                menuButton.current?.focus();
+            }
+        };
+
+        document.addEventListener('keydown', close);
+        return () => document.removeEventListener('keydown', close);
+    }, [mobileOpen]);
 
     const actions = (
         <div className="flex items-center gap-1.5">
@@ -206,6 +226,7 @@ export function SiteHeader({ header, name }: { header: SiteHeaderConfig; name: s
             )}
             {hasMobileMenu && (
                 <button
+                    ref={menuButton}
                     type="button"
                     className={cn(
                         'text-site-text hover:bg-site-muted inline-flex size-10 items-center justify-center rounded-lg lg:hidden',

@@ -7,6 +7,7 @@ use App\Models\SystemUpdate;
 use App\Services\Updates\UpdateManager;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
@@ -75,9 +76,24 @@ test('super admins see the updates tab in site settings', function () {
 
     $this->actingAs($this->admin)->get(SiteSettings::getUrl())
         ->assertOk()
+        ->assertSee('Checking for updates');
+
+    // The panel loads after the page, so GitHub never holds Site Settings up.
+    Livewire::test(UpdatesPanel::class)
         ->assertSee('Pre-flight checks')
         ->assertSee('v2.0.0')
         ->assertSee('Update available');
+});
+
+test('site settings still opens when github cannot be reached', function () {
+    fakeCommands();
+    Http::fake(['api.github.com/*' => fn () => throw new ConnectionException('Connection timed out')]);
+    $this->actingAs($this->admin);
+
+    $this->get(SiteSettings::getUrl())->assertOk();
+
+    expect(app(UpdateManager::class)->latestRelease(fresh: true))->toBeNull();
+    Livewire::test(UpdatesPanel::class)->assertOk()->assertSee('Pre-flight checks');
 });
 
 test('other administrators get no updates tab and cannot load the panel', function () {
@@ -267,15 +283,16 @@ test('a waiting update is remembered for the menu badge without calling github a
 
 test('the updates tab is flagged and the status card glows when an update is waiting', function () {
     fakeCommands();
+    $this->actingAs($this->admin);
 
-    $this->actingAs($this->admin)->get(SiteSettings::getUrl())
-        ->assertOk()
-        ->assertSee('data-glow', false)
-        ->assertSee('New');
+    // Loading the panel (or the hourly check) records what it found.
+    Livewire::test(UpdatesPanel::class)->assertSeeHtml('data-glow');
+
+    $this->get(SiteSettings::getUrl())->assertOk()->assertSee('New');
 
     fakeCommands(['describe --tags --abbrev=0' => [0, 'v2.0.0']]);
+    Livewire::test(UpdatesPanel::class)->assertDontSeeHtml('data-glow');
 
-    $this->get(SiteSettings::getUrl())->assertOk()->assertDontSee('data-glow', false);
     expect(app(UpdateManager::class)->updateWaiting())->toBeFalse();
 });
 

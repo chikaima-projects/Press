@@ -232,6 +232,14 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
         return app(UpdateManager::class);
     }
 
+    /**
+     * Shown while the panel loads, so Site Settings never waits on GitHub.
+     */
+    public function placeholder(): string
+    {
+        return '<div class="cp-updates"><p class="text-sm text-gray-500 dark:text-gray-400">Checking for updates…</p></div>';
+    }
+
     public function render(): View
     {
         return view('filament.settings.updates');

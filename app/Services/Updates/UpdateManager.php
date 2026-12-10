@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Process\ProcessResult;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
@@ -115,14 +116,20 @@ class UpdateManager
         }
 
         $release = Cache::remember(self::RELEASE_CACHE, now()->addMinutes(30), function () use ($repository) {
-            $request = Http::acceptJson()->timeout(10)->withHeaders(['User-Agent' => 'CPress-Updater', 'X-GitHub-Api-Version' => '2022-11-28']);
+            $request = Http::acceptJson()->connectTimeout(3)->timeout(5)->withHeaders(['User-Agent' => 'CPress-Updater', 'X-GitHub-Api-Version' => '2022-11-28']);
             $token = trim((string) Setting::getValue('updates.token', ''));
 
             if ($token !== '') {
                 $request = $request->withToken($token);
             }
 
-            $response = $request->get("https://api.github.com/repos/{$repository}/releases/latest");
+            // GitHub being slow or unreachable must never break the admin
+            // page that asks; the release is simply unknown for now.
+            try {
+                $response = $request->get("https://api.github.com/repos/{$repository}/releases/latest");
+            } catch (ConnectionException) {
+                return false;
+            }
 
             if (! $response->successful() || ! is_string($response->json('tag_name'))) {
                 return false;

@@ -182,7 +182,14 @@ class ReusableSections
         $usage = [];
 
         $versions = ContentVersion::query()
-            ->where(fn ($q) => $q->where('content', 'like', '%"section_id":'.$id.',%')->orWhere('content', 'like', '%"section_id":'.$id.'}%'))
+            // A quick text filter first (MySQL's JSON type and PostgreSQL's
+            // jsonb write a space after the colon, SQLite does not); the exact
+            // check is made on the decoded blocks below.
+            ->where(function ($q) use ($id): void {
+                foreach (['"section_id":', '"section_id": '] as $key) {
+                    $q->orWhere('content', 'like', '%'.$key.$id.',%')->orWhere('content', 'like', '%'.$key.$id.'}%');
+                }
+            })
             ->get(['id', 'versionable_type', 'versionable_id', 'content']);
 
         foreach ($versions as $version) {

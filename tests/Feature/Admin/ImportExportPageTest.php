@@ -1,14 +1,17 @@
 <?php
 
 use App\Filament\Pages\ImportExport;
+use App\Http\Middleware\LimitTemporaryUploads;
 use App\Jobs\ExportWebsite;
 use App\Models\Page;
 use App\Services\Portability\SiteExporter;
 use App\Templates\StarterTemplates;
 use App\Templates\TemplateInstaller;
 use Filament\Facades\Filament;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -49,12 +52,26 @@ test('an export is created, listed, downloaded and deleted', function () {
     expect($exports)->toHaveCount(1)
         ->and($exports[0]['name'])->toMatch(ExportWebsite::FILE_PATTERN);
 
-    $page->call('download', $exports[0]['name'])->assertFileDownloaded($exports[0]['name']);
+    // Streamed from a route, not through Livewire, so size never matters.
+    $this->get($exports[0]['url'])->assertDownload($exports[0]['name']);
     $page->call('deleteExport', $exports[0]['name']);
     expect($page->instance()->exports())->toBe([]);
+    $this->get($exports[0]['url'])->assertNotFound();
 
-    // Only export files can be fetched, never another path.
-    Livewire::test(ImportExport::class)->call('download', '../../.env')->assertStatus(404);
+    // Only export files can be fetched or deleted, never another path.
+    $this->get(route('website-exports.download', ['name' => '.env']))->assertNotFound();
+    Livewire::test(ImportExport::class)->call('deleteExport', '../../.env')->assertStatus(404);
+});
+
+test('other staff cannot download an export', function () {
+    app(TemplateInstaller::class)->install($this->admin, app(StarterTemplates::class)->get('blog'));
+    $this->actingAs($this->admin);
+    Livewire::test(ImportExport::class)->callAction('export', ['with_media' => false]);
+    $url = Livewire::test(ImportExport::class)->instance()->exports()[0]['url'];
+
+    auth()->logout();
+    $this->get($url)->assertRedirect();
+    $this->actingAs(cmsUser('administrator'))->get($url)->assertNotFound();
 });
 
 test('an upload is checked first and only then imported', function () {
@@ -90,3 +107,26 @@ test('a file that is not an export is explained, not crashed on', function () {
         ->assertSet('report.ok', false)
         ->assertSee('not a Press by C export');
 });
+
+test('the browser cannot mark an upload as checked', function () {
+    $this->actingAs($this->admin);
+
+    expect(fn () => Livewire::test(ImportExport::class)->set('report', ['ok' => true, 'dry_run' => true]))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+});
+
+test('only super admins get the larger upload ceiling that website imports need', function (string $role, bool $raised) {
+    $request = Request::create('/livewire/upload-file', 'POST');
+    $request->setUserResolver(fn () => cmsUser($role));
+    $default = config('livewire.temporary_file_upload.rules');
+
+    (new LimitTemporaryUploads)->handle($request, fn () => response('ok'));
+
+    expect(config('livewire.temporary_file_upload.rules'))
+        ->toBe($raised ? ['required', 'file', 'max:'.LimitTemporaryUploads::IMPORT_MAX_KB] : $default)
+        ->and($default)->toContain('max:12288');
+})->with([
+    'super admin' => ['admin', true],
+    'administrator' => ['administrator', false],
+    'editor' => ['editor', false],
+]);

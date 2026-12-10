@@ -2,8 +2,14 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
+use App\Services\Analytics\AnalyticsIntegrations;
+use App\Services\Design\Navigation;
+use App\Services\Design\SiteDesignService;
 use App\Support\Features;
+use App\Support\ImpersonationSession;
 use Filament\Facades\Filament;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -38,6 +44,10 @@ class HandleInertiaRequests extends Middleware
      *
      * @see https://inertiajs.com/shared-data
      *
+     * Everything is read per request, never once at boot, so the values
+     * are right in long-running servers and straight after a change.
+     * Error pages for addresses no route matches use these too.
+     *
      * @return array<string, mixed>
      */
     public function share(Request $request): array
@@ -47,7 +57,28 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'site' => fn () => [
+                'name' => Setting::getValue('site.name', 'Press by C'),
+                'url' => Setting::getValue('site.url', 'https://press.chikaima.com'),
+                'description' => Setting::getValue('site.description', ''),
+                'logo' => Setting::getValue('site.logo', '/logos/logo.png'),
+                'favicon' => Setting::getValue('site.favicon', '/favicon.ico'),
+                'timezone' => Setting::getValue('site.timezone', 'UTC'),
+                'language' => app()->getLocale(),
+            ],
             'quote' => ['message' => trim($message), 'author' => trim($author)],
+            // The public website's header, footer and menus.
+            'design' => fn () => $this->design($request),
+            // Outside analytics for the public layout: checked identifiers only, never script code.
+            'analytics' => fn () => app(AnalyticsIntegrations::class)->forWebsite(),
+            // Visitors previewing an unpublished design see a banner to leave it.
+            'designPreview' => fn () => $request->attributes->has('design.preview_banner')
+                ? [...$request->attributes->get('design.preview_banner'), 'exit_url' => route('design.preview.exit')]
+                : null,
+            'twoFactorEnabled' => fn () => Setting::getBooleanValue('features.enable_two_factor_auth', false),
+            'maintenanceModeEnabled' => fn () => Setting::getBooleanValue('features.maintenance_mode', false),
+            'isImpersonating' => fn () => ImpersonationSession::isImpersonating(),
+            'impersonator' => fn () => ImpersonationSession::impersonator()?->only(['id', 'name', 'email']),
             'auth' => [
                 'user' => $request->user(),
                 'can_access_admin' => (bool) $request->user()?->canAccessPanel(Filament::getPanel('admin')),
@@ -73,5 +104,22 @@ class HandleInertiaRequests extends Middleware
                 'location' => $request->url(),
             ],
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function design(Request $request): ?array
+    {
+        // Website pages (and error pages, which have no route) only.
+        if (! $request->routeIs('home', 'website.*', 'blog.*') && ! $request->attributes->has('design.preview') && $request->route() !== null) {
+            return null;
+        }
+
+        try {
+            return app(Navigation::class)->resolve(app(SiteDesignService::class)->forRequest());
+        } catch (QueryException) {
+            return null;
+        }
     }
 }

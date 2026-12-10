@@ -12,6 +12,7 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Services\Content\ContentDraftService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -22,7 +23,7 @@ beforeEach(function () {
 
 function builderBlock(string $type, array $data): array
 {
-    return [(string) \Illuminate\Support\Str::uuid() => ['type' => $type, 'data' => $data + ['settings' => []]]];
+    return [(string) Str::uuid() => ['type' => $type, 'data' => $data + ['settings' => []]]];
 }
 
 test('editors can open the page list and the create screen', function () {
@@ -66,7 +67,8 @@ test('creating a page stores a validated draft through the content services', fu
         ->and($page->isLive())->toBeFalse()
         ->and($blocks[0]['type'])->toBe('hero')
         ->and($blocks[0]['data']['buttons'][0]['url'])->toBe('/contact')
-        ->and($blocks[1]['data']['content']['content'][0])->toBe(['type' => 'paragraph', 'content' => [
+        // toEqual: MySQL returns JSON object keys in its own order.
+        ->and($blocks[1]['data']['content']['content'][0])->toEqual(['type' => 'paragraph', 'content' => [
             ['type' => 'text', 'text' => 'Bold', 'marks' => [['type' => 'bold']]],
             ['type' => 'text', 'text' => ' link', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://example.com', 'target' => '_blank']]]],
         ]]);

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Content\Exceptions\ContentConflictException;
 use App\Services\Website\PublicCache;
+use App\Support\JsonDocument;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -136,7 +137,7 @@ class SiteDesignService
             $state = $this->lockedState($lockVersion);
             $current = $state->draftVersion ?? $state->publishedVersion;
 
-            if ($current !== null && $current->data === $data && $restoredFrom === null) {
+            if ($current !== null && JsonDocument::same($current->data, $data) && $restoredFrom === null) {
                 return $state;
             }
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Http\Middleware\LimitTemporaryUploads;
 use App\Jobs\ExportWebsite;
 use App\Models\Setting;
 use App\Models\User;
@@ -24,8 +25,8 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Starter templates, website exports and imports, for super admins.
@@ -51,7 +52,8 @@ class ImportExport extends Page implements HasForms
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
-    /** @var array<string, mixed>|null The last check or import. */
+    /** @var array<string, mixed>|null The last check or import: set only here, never by the browser. */
+    #[Locked]
     public ?array $report = null;
 
     public static function getNavigationGroup(): ?string
@@ -80,7 +82,7 @@ class ImportExport extends Page implements HasForms
                     ->label('Export file')
                     ->helperText('A .zip made by Export on any Press by C website. Very large sites import faster with php artisan cms:import.')
                     ->acceptedFileTypes(['application/zip', 'application/x-zip-compressed', 'application/octet-stream'])
-                    ->maxSize(262144)
+                    ->maxSize(LimitTemporaryUploads::IMPORT_MAX_KB)
                     ->storeFiles(false)
                     ->live()
                     ->afterStateUpdated(fn () => $this->report = null)
@@ -96,11 +98,11 @@ class ImportExport extends Page implements HasForms
                     ->required(),
                 Toggle::make('design')
                     ->label('Replace the design (theme, header, footer and menus)')
-                    ->helperText('The current design stays in Design history.')
+                    ->helperText('The current design stays in Design history. Your custom CSS is kept.')
                     ->live()
                     ->afterStateUpdated(fn () => $this->report = null),
                 Toggle::make('settings')
-                    ->label('Replace public settings (site name, language, homepage, modules)')
+                    ->label('Replace public settings (site name, language, homepage, modules and the privacy banner)')
                     ->live()
                     ->afterStateUpdated(fn () => $this->report = null),
             ]);
@@ -205,18 +207,16 @@ class ImportExport extends Page implements HasForms
         $disk = Storage::disk(ExportWebsite::DISK);
 
         return collect($disk->files(ExportWebsite::DIRECTORY))
-            ->map(fn (string $path) => ['name' => basename($path), 'size' => $disk->size($path), 'created' => $disk->lastModified($path)])
+            ->map(fn (string $path) => [
+                'name' => basename($path),
+                'size' => $disk->size($path),
+                'created' => $disk->lastModified($path),
+                'url' => route('website-exports.download', ['name' => basename($path)]),
+            ])
             ->filter(fn (array $file) => preg_match(ExportWebsite::FILE_PATTERN, $file['name']) === 1)
             ->sortByDesc('created')
             ->values()
             ->all();
-    }
-
-    public function download(string $name): StreamedResponse
-    {
-        abort_unless(self::canAccess() && preg_match(ExportWebsite::FILE_PATTERN, $name) === 1, 404);
-
-        return Storage::disk(ExportWebsite::DISK)->download(ExportWebsite::DIRECTORY.'/'.$name);
     }
 
     public function deleteExport(string $name): void

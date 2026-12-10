@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\WebsiteExportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Media\PrivateMediaController;
 use App\Http\Controllers\Website\BlogController;
@@ -41,6 +42,10 @@ Route::prefix('newsletter')->name('website.newsletter.')->middleware(['signed', 
 Route::get('section-preview/{section}', SectionPreviewController::class)
     ->middleware(['auth', 'throttle:60,1'])
     ->name('website.section-preview');
+
+Route::get('website-exports/{name}', WebsiteExportController::class)
+    ->middleware(['auth', 'throttle:30,1'])
+    ->name('website-exports.download');
 
 Route::get('search', SearchController::class)->middleware('throttle:60,1')->name('website.search');
 

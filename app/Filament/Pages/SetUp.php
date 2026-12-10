@@ -2,13 +2,13 @@
 
 namespace App\Filament\Pages;
 
-use App\Support\SiteLanguages;
 use App\Actions\Settings\UpdateSettings;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Design\SiteDesignService;
 use App\Services\Design\ThemePresets;
+use App\Support\SiteLanguages;
 use App\Templates\StarterTemplates;
 use App\Templates\TemplateInstaller;
 use DateTimeZone;
@@ -85,6 +85,7 @@ class SetUp extends Page implements HasForms
             'timezone' => (string) Setting::getValue('site.timezone', 'UTC'),
             'name' => $user->name,
             'email' => str_ends_with($user->email, '@press.chikaima.com') ? '' : $user->email,
+            'email_confirmation' => str_ends_with($user->email, '@press.chikaima.com') ? '' : $user->email,
             'template' => 'corporate',
             'preset' => 'clean',
             'homepage' => 'template',
@@ -123,10 +124,13 @@ class SetUp extends Page implements HasForms
                         ->description('Replace the starter sign-in')
                         ->columns(2)
                         ->schema([
-                            TextInput::make('name')->label('Your name')->required()->maxLength(255),
+                            TextInput::make('name')->label('Your name')->required()->maxLength(255)->columnSpanFull(),
                             TextInput::make('email')->label('Your email')->email()->required()->maxLength(255)
                                 ->unique('users', 'email', ignorable: fn () => $this->user())
                                 ->helperText('You sign in with this from now on.'),
+                            // Password reset links go to this address, so a typo must not slip through.
+                            TextInput::make('email_confirmation')->label('Repeat your email')->email()->required()
+                                ->same('email')->dehydrated(false),
                             TextInput::make('password')
                                 ->label('New password')
                                 ->password()

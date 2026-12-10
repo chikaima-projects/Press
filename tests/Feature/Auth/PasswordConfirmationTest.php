@@ -34,7 +34,8 @@ test('user can confirm their password', function () {
         ]);
 
     $response->assertRedirect();
-    // $response->assertSessionHasNoErrors();
+    $response->assertSessionHasNoErrors();
+    expect(session('auth.password_confirmed_at'))->not->toBeNull();
 });
 
 test('password is not confirmed with invalid password', function () {
@@ -47,4 +48,5 @@ test('password is not confirmed with invalid password', function () {
     ]);
 
     $response->assertSessionHasErrors();
+    expect(session('auth.password_confirmed_at'))->toBeNull();
 });

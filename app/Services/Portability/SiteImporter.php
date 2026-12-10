@@ -14,6 +14,7 @@ use App\Models\Tag;
 use App\Models\ThemePreset;
 use App\Models\User;
 use App\Models\VersionedModel;
+use App\Services\Analytics\AnalyticsIntegrations;
 use App\Services\Audit\AuditLogger;
 use App\Services\Content\ContentDraftService;
 use App\Services\Content\ContentPublisher;
@@ -25,6 +26,7 @@ use App\Services\Design\ThemePresets;
 use App\Services\Forms\FormFields;
 use App\Services\Media\MediaUploader;
 use App\Services\Website\PublicCache;
+use App\Support\SiteLanguages;
 use DateTimeZone;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -199,7 +201,7 @@ final class SiteImporter
             $this->context = 'Media “'.$item['filename'].'”';
 
             // The same file already in this library is reused, not copied.
-            $existing = $item['checksum'] === null ? null : Media::query()->where('checksum', $item['checksum'])->value('id');
+            $existing = ($item['checksum'] ?? null) === null ? null : Media::query()->where('checksum', $item['checksum'])->value('id');
 
             if ($existing !== null) {
                 $this->map['media'][$item['id']] = (int) $existing;
@@ -208,7 +210,7 @@ final class SiteImporter
                 continue;
             }
 
-            $contents = $item['file'] === null ? null : $archive->file($item['file']);
+            $contents = ($item['file'] ?? null) === null ? null : $archive->file($item['file']);
 
             if ($contents === null) {
                 $this->warn('The file is not in the export, so content using it loses this picture or file.');
@@ -224,8 +226,8 @@ final class SiteImporter
                     $actor,
                     new UploadedFile($temp, $item['filename'], null, null, true),
                     MediaVisibility::from($item['visibility']),
-                    $item['alt_text'],
-                    $item['caption'],
+                    $item['alt_text'] ?? null,
+                    $item['caption'] ?? null,
                 );
                 $stored[] = $media;
                 $this->map['media'][$item['id']] = $media->getKey();
@@ -340,12 +342,12 @@ final class SiteImporter
                 $this->attempt(function () use ($actor, $section, $item): void {
                     $section = $section->fresh() ?? $section;
 
-                    if ($item['published'] !== null) {
+                    if (($item['published'] ?? null) !== null) {
                         $section = $this->sections->saveDraft($actor, $section, $item['name'], $this->references($item['published']), $section->lock_version, $item['description'] ?? null);
                         $section = $this->sections->publish($actor, $section, $section->lock_version);
                     }
 
-                    if ($item['draft'] !== null) {
+                    if (($item['draft'] ?? null) !== null) {
                         $this->sections->saveDraft($actor, $section, $item['name'], $this->references($item['draft']), $section->lock_version, $item['description'] ?? null);
                     }
                 });
@@ -369,7 +371,7 @@ final class SiteImporter
             $used = [];
 
             foreach ($content[$group] as $item) {
-                $snapshot = $item['published'] ?? $item['draft'];
+                $snapshot = $item['published'] ?? $item['draft'] ?? null;
                 $slug = $snapshot['slug'];
 
                 if ($this->slugTaken($class, $slug) || isset($used[$slug])) {
@@ -415,7 +417,7 @@ final class SiteImporter
             return;
         }
 
-        $snapshot = $item['published'] ?? $item['draft'];
+        $snapshot = $item['published'] ?? $item['draft'] ?? null;
         $label = ($kind === 'page' ? 'Page' : 'Post').' “'.$snapshot['title'].'”';
         $this->context = $label;
 
@@ -435,7 +437,7 @@ final class SiteImporter
             return $input;
         };
 
-        $needsLater = $this->hasPendingReferences($item['published']) || $this->hasPendingReferences($item['draft']);
+        $needsLater = $this->hasPendingReferences($item['published'] ?? null) || $this->hasPendingReferences($item['draft'] ?? null);
 
         $this->attempt(function () use ($actor, $class, $item, $snapshot, $prepare, $needsLater, $kind, $label, &$later): void {
             $first = $prepare($snapshot);
@@ -453,15 +455,15 @@ final class SiteImporter
                 $content = $content->fresh() ?? $content;
 
                 if ($needsLater) {
-                    $this->drafts->saveDraft($actor, $content, $prepare($item['published'] ?? $item['draft']), $content->lock_version, 'Imported');
+                    $this->drafts->saveDraft($actor, $content, $prepare($item['published'] ?? $item['draft'] ?? null), $content->lock_version, 'Imported');
                     $content = $content->fresh() ?? $content;
                 }
 
-                if ($item['published'] !== null) {
+                if (($item['published'] ?? null) !== null) {
                     $this->publisher->publish($actor, $content);
                     $content = $content->fresh() ?? $content;
 
-                    if ($item['draft'] !== null) {
+                    if (($item['draft'] ?? null) !== null) {
                         $this->drafts->saveDraft($actor, $content, $prepare($item['draft']), $content->lock_version, 'Imported draft');
                         $content = $content->fresh() ?? $content;
                     }
@@ -491,12 +493,19 @@ final class SiteImporter
         $this->context = 'Design';
 
         $this->attempt(function () use ($actor, $design): void {
+            // Custom CSS is the site owner's own work (and the admin part is
+            // shown to every member of staff), so an import never replaces it.
+            $css = $this->design->draft()['custom_css'];
+            $ignoredCss = false;
+
             foreach (['published', 'draft'] as $which) {
                 if (! is_array($design[$which] ?? null)) {
                     continue;
                 }
 
                 $document = DesignDocument::hydrate($design[$which]);
+                $ignoredCss = $ignoredCss || $document['custom_css'] != $css;
+                $document['custom_css'] = $css;
 
                 foreach ($document['menus'] as $m => $menu) {
                     $document['menus'][$m]['items'] = $this->menuItems($menu['items']);
@@ -507,6 +516,10 @@ final class SiteImporter
                 if ($which === 'published') {
                     $this->design->publish($actor, $this->design->state()->lock_version);
                 }
+            }
+
+            if ($ignoredCss) {
+                $this->warn('Custom CSS in the file was not imported: this site keeps its own.');
             }
         });
     }
@@ -544,6 +557,10 @@ final class SiteImporter
     }
 
     /**
+     * Only whitelisted settings are imported, and each is checked against
+     * its own rule here: the type and value in the file are never trusted
+     * as they are.
+     *
      * @param  array<string, array{value: string|null, type: string}>  $settings
      */
     private function importSettings(array $settings): void
@@ -555,7 +572,8 @@ final class SiteImporter
                 continue;
             }
 
-            $value = (string) ($setting['value'] ?? '');
+            $value = trim((string) ($setting['value'] ?? ''));
+            $type = in_array($key, ExportFormat::BOOLEAN_SETTINGS, true) ? 'boolean' : 'string';
 
             if (in_array($key, ExportFormat::PAGE_SETTINGS, true)) {
                 $value = $value === '' ? '' : (string) ($this->map['page'][(int) $value] ?? '');
@@ -565,21 +583,35 @@ final class SiteImporter
 
                     continue;
                 }
-            }
+            } elseif (! $this->validSetting($key, $value)) {
+                $this->warn("{$key} was not imported: its value is not one this site accepts.");
 
-            if ($setting['type'] === 'boolean' && ! in_array($value, ['true', 'false'], true)) {
                 continue;
             }
 
-            if ($key === 'site.timezone' && ! in_array($value, DateTimeZone::listIdentifiers(), true)) {
-                continue;
+            if ($key === AnalyticsIntegrations::CONSENT_REQUIRED && $value === 'false'
+                && Setting::getBooleanValue($key, true)) {
+                $this->warn('This import turns off the request for consent before analytics load. Check Site Settings › Privacy.');
             }
 
             Setting::query()->updateOrCreate(
                 ['key' => $key],
-                ['value' => $value, 'type' => $setting['type'], 'group' => Str::before($key, '.')],
+                ['value' => $value, 'type' => $type, 'group' => Str::before($key, '.')],
             );
         }
+    }
+
+    private function validSetting(string $key, string $value): bool
+    {
+        return match (true) {
+            in_array($key, ExportFormat::BOOLEAN_SETTINGS, true) => in_array($value, ['true', 'false'], true),
+            $key === 'site.name' => $value !== '' && mb_strlen($value) <= 255,
+            $key === 'site.description' => mb_strlen($value) <= 255,
+            $key === 'site.timezone' => in_array($value, DateTimeZone::listIdentifiers(), true),
+            $key === 'site.language' => SiteLanguages::supports($value),
+            $key === AnalyticsIntegrations::BANNER_TEXT => mb_strlen($value) <= 300,
+            default => false,
+        };
     }
 
     // ---------------------------------------------------------------------

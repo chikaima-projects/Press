@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\LimitTemporaryUploads;
+
 /*
  * Only the settings Press by C changes; everything else keeps Livewire's
  * defaults (the package merges its own config under this one).
@@ -13,7 +15,7 @@ return [
         // admins only, whose website imports can be far bigger.
         'rules' => ['required', 'file', 'max:'.max(12288, (int) env('CMS_MEDIA_MAX_UPLOAD_KB', 10240))],
         'directory' => null,
-        'middleware' => ['throttle:60,1', App\Http\Middleware\LimitTemporaryUploads::class],
+        'middleware' => ['throttle:60,1', LimitTemporaryUploads::class],
         'preview_mimes' => [
             'png', 'gif', 'bmp', 'svg', 'wav', 'mp4',
             'mov', 'avi', 'wmv', 'mp3', 'm4a',

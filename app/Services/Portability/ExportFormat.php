@@ -63,6 +63,16 @@ final class ExportFormat
         AnalyticsIntegrations::COOKIE_PAGE,
     ];
 
+    /** Settings that hold "true" or "false". */
+    public const BOOLEAN_SETTINGS = [
+        'features.blog',
+        'features.newsletter',
+        'features.contact_forms',
+        'features.public_search',
+        'features.dark_mode',
+        AnalyticsIntegrations::CONSENT_REQUIRED,
+    ];
+
     /** Settings that hold a page ID. */
     public const PAGE_SETTINGS = [Homepage::SETTING, AnalyticsIntegrations::POLICY_PAGE, AnalyticsIntegrations::COOKIE_PAGE];
 

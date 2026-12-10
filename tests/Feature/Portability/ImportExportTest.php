@@ -238,6 +238,82 @@ test('the design and settings stay unless the import is asked to replace them', 
         ->and(app(Homepage::class)->configuredId())->toBe($home);
 });
 
+test('imported settings are checked here, whatever the file says about them', function () {
+    [$manifest, $content] = readArchive(exportSite(withMedia: false));
+    $content['settings'] = [
+        // A locale the translator refuses would break every request.
+        'site.language' => ['value' => '../x', 'type' => 'string'],
+        'site.name' => ['value' => str_repeat('a', 300), 'type' => 'string'],
+        // The type comes from the server, never the file.
+        'features.blog' => ['value' => 'false', 'type' => 'string'],
+        'site.timezone' => ['value' => 'Europe/Paris', 'type' => 'boolean'],
+        'privacy.consent_required' => ['value' => 'false', 'type' => 'boolean'],
+    ];
+    Setting::query()->updateOrCreate(['key' => 'site.language'], ['value' => 'en', 'type' => 'string', 'group' => 'site']);
+    Setting::query()->updateOrCreate(['key' => 'site.name'], ['value' => 'Mine', 'type' => 'string', 'group' => 'site']);
+
+    $report = importSite(archiveWith(['manifest.json' => json_encode($manifest), 'content.json' => json_encode($content)]), ['settings' => true]);
+
+    expect($report['ok'])->toBeTrue()
+        ->and(Setting::getValue('site.language'))->toBe('en')
+        ->and(Setting::getValue('site.name'))->toBe('Mine')
+        ->and(Setting::query()->where('key', 'features.blog')->value('type'))->toBe('boolean')
+        ->and(Setting::getBooleanValue('features.blog', true))->toBeFalse()
+        ->and(Setting::query()->where('key', 'site.timezone')->value('type'))->toBe('string')
+        ->and(Setting::getValue('site.timezone'))->toBe('Europe/Paris')
+        ->and(implode("\n", $report['warnings']))
+        ->toContain('site.language was not imported')
+        ->toContain('site.name was not imported')
+        ->toContain('turns off the request for consent');
+});
+
+test('a stored language the site does not support falls back to English instead of failing', function () {
+    Setting::query()->updateOrCreate(['key' => 'site.language'], ['value' => '../x', 'type' => 'string', 'group' => 'site']);
+
+    $this->get('/')->assertOk();
+    expect(app()->getLocale())->toBe('en');
+});
+
+test('importing a design keeps the custom CSS this site already has', function () {
+    $designs = app(SiteDesignService::class);
+    $mine = ['website' => '.mine { color: red; }', 'admin' => '.fi-topbar { outline: 0; }'];
+    $designs->saveDraft($this->admin, [...$designs->draft(), 'custom_css' => ['website' => '.theirs { color: blue; }', 'admin' => '.fi-main { display: none; }']], $designs->state()->lock_version, 'test');
+    $designs->publish($this->admin, $designs->state()->lock_version);
+    $path = exportSite(withMedia: false);
+
+    $designs->saveDraft($this->admin, [...$designs->draft(), 'custom_css' => $mine], $designs->state()->lock_version, 'test');
+    $designs->publish($this->admin, $designs->state()->lock_version);
+
+    $report = importSite($path, ['design' => true]);
+
+    expect($report['ok'])->toBeTrue()
+        ->and($designs->published()['custom_css'])->toBe($mine)
+        ->and($designs->draft()['custom_css'])->toBe($mine)
+        ->and(implode("\n", $report['warnings']))->toContain('Custom CSS in the file was not imported');
+});
+
+test('an export without its optional details still imports, with a report rather than a crash', function () {
+    app(TemplateInstaller::class)->install($this->admin, app(StarterTemplates::class)->get('blog'));
+    [$manifest, $content] = readArchive(exportSite(withMedia: false));
+
+    foreach ($content['media'] as $i => $item) {
+        unset($content['media'][$i]['checksum'], $content['media'][$i]['file'], $content['media'][$i]['alt_text'], $content['media'][$i]['caption']);
+    }
+
+    foreach (['pages', 'posts'] as $group) {
+        foreach ($content[$group] as $i => $item) {
+            unset($content[$group][$i]['draft']);
+        }
+    }
+
+    wipeWebsite();
+    $report = importSite(archiveWith(['manifest.json' => json_encode($manifest), 'content.json' => json_encode($content)]));
+
+    expect($report['ok'])->toBeTrue()
+        ->and(Page::query()->count())->toBe(count($content['pages']))
+        ->and(Post::query()->count())->toBe(count($content['posts']));
+});
+
 test('an import with a problem is rolled back completely and says what is wrong', function () {
     app(TemplateInstaller::class)->install($this->admin, app(StarterTemplates::class)->get('corporate'));
     [$manifest, $content] = readArchive(exportSite(withMedia: false));

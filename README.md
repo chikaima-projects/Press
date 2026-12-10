@@ -8,15 +8,13 @@ Website: https://press.chikaima.com
 
 CPress is distributed from this repository only; it is not published to Packagist.
 
-## Status
-
-CPress is released in small steps. v0.1 (foundations) is complete: the content model, versioning, editorial workflow, scheduled publishing, roles and permissions, and secure media. The public renderer, blog and SEO arrive in v0.2, and the admin editing screens in v0.3.
+This README covers installation only. How to use CPress is explained on the documentation website.
 
 ## Requirements
 
 - PHP 8.3+ and Composer
 - Node.js 20+ and npm
-- MySQL, PostgreSQL or SQLite
+- MySQL 8.0+, PostgreSQL or SQLite
 - Docker, if you use Laravel Sail for local development
 
 ## Installation
@@ -51,23 +49,39 @@ For a production-style frontend build instead of the Vite dev server:
 
 A fresh install comes with these accounts, all using the password `password`, so you can sign in straight away:
 
-| Account | Email | Signs in to |
-| --- | --- | --- |
-| Administrator | `demo@press.chikaima.com` | `/admin` |
+| Account       | Email                      | Signs in to  |
+| ------------- | -------------------------- | ------------ |
+| Administrator | `demo@press.chikaima.com`  | `/admin`     |
 | Sample member | `user1@press.chikaima.com` | `/dashboard` |
 | Sample member | `user2@press.chikaima.com` | `/dashboard` |
 
 When `APP_ENV=production`, any account still using the default password must choose a new one before it can do anything else: administrators are taken to their admin profile page, members to their password settings. Delete the sample members if you do not need them.
 
+### First sign-in
+
+On a fresh install, the administrator's first visit to `/admin` opens a short setup: the site's name, language and timezone, your own sign-in details in place of the default account, and an optional starter template (business, blog, product or portfolio). It can be skipped, and it does not appear on sites that already have content.
+
 ## Scheduler
 
-Scheduled publishing and revision pruning run through Laravel's scheduler. In production, add a cron entry that runs every minute:
+Scheduled publishing, revision pruning and the clean-up of old website exports run through Laravel's scheduler. In production, add a cron entry that runs every minute:
 
 ```cron
 * * * * * cd /path/to/cpress && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 Locally, run `./vendor/bin/sail artisan schedule:work`.
+
+## Queue worker
+
+Website exports, emails and other slow work run on the queue (`QUEUE_CONNECTION=database` by default). In production, keep a worker running with your process manager:
+
+```bash
+php artisan queue:work --tries=3
+```
+
+Locally, run `./vendor/bin/sail artisan queue:work`. Restart workers after each deployment with `php artisan queue:restart`.
+
+Large website exports and imports can also be run from the command line: `php artisan cms:export` and `php artisan cms:import`.
 
 ## Server-side rendering
 
@@ -76,17 +90,13 @@ Public pages and posts are rendered on the server, so search engines and link pr
 1. Build both bundles: `npm run build:ssr`.
 2. Run the render server and keep it running with your process manager (Supervisor, systemd, Forge daemon, ...):
 
-   ```bash
-   php artisan inertia:start-ssr
-   ```
+    ```bash
+    php artisan inertia:start-ssr
+    ```
 
-   It listens on `127.0.0.1:13714`; change it with `INERTIA_SSR_URL`. After each deployment, rebuild and run `php artisan inertia:stop-ssr` so your process manager restarts it with the new bundle.
+    It listens on `127.0.0.1:13714`; change it with `INERTIA_SSR_URL`. After each deployment, rebuild and run `php artisan inertia:stop-ssr` so your process manager restarts it with the new bundle.
 
 **If the render server is down**, pages are still served and work normally. They are rendered in the visitor's browser instead. Titles, descriptions, canonical URLs, Open Graph and Twitter tags and JSON-LD are always printed by Laravel itself, so crawlers and social previews keep working; only the page body is missing from the initial HTML. Each outage is logged as a warning (`Server-side rendering is unavailable`), at most once every five minutes, so it can be alerted on. Set `INERTIA_SSR_ENABLED=false` to switch SSR off on purpose. The admin panel never uses SSR.
-
-## Choosing the homepage
-
-New sites show the built-in starter homepage. To use one of your own pages, publish it with public visibility and some content, then choose it under **Site Settings → Website → Homepage**. Its normal URL then redirects to `/`. If that page is later unpublished, made non-public or emptied, the starter homepage is shown again.
 
 ## Stack
 
@@ -98,11 +108,14 @@ New sites show the built-in starter homepage. To use one of your own pages, publ
 
 ```bash
 ./vendor/bin/sail artisan test   # test suite
+php artisan test --testsuite=Browser   # real-browser workflows
 composer analyse                 # PHPStan (Larastan), level 5
 ./vendor/bin/pint --test         # PHP code style
 npm run lint                     # ESLint
 npm run types                    # TypeScript
 ```
+
+The browser tests need Chromium for Playwright once: `npx playwright install chromium`, and built assets (`npm run build`).
 
 Older billing and Filament code has known static analysis issues recorded in `phpstan-baseline.neon`. New code must pass without adding to the baseline.
 

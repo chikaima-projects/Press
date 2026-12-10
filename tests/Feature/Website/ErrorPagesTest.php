@@ -31,3 +31,19 @@ test('access denied and maintenance use the branded page', function (int $status
         ->assertInertia(fn (Assert $page) => $page->component('error')->where('status', $status))
         ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
 })->with([403, 503]);
+
+test('an address no route matches still gets the site name, header and footer', function () {
+    $this->get('/no/route/matches/this/address')
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $page) => $page->component('error')
+            ->where('status', 404)
+            ->has('site.name')
+            ->has('site.logo')
+            ->has('design.header')
+            ->has('design.footer'));
+});
+
+test('website pages share the site details on every request', function () {
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->has('site.name')->has('design.header')->has('analytics'));
+    $this->get('/blog')->assertInertia(fn (Assert $page) => $page->has('site.name')->has('design.header'));
+});

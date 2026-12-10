@@ -40,26 +40,19 @@ use App\Models\Redirect;
 use App\Models\ReusableSection;
 use App\Models\Setting;
 use App\Models\Tag;
-use App\Services\Analytics\AnalyticsIntegrations;
-use App\Services\Design\Navigation;
 use App\Services\Design\SiteDesignService;
 use App\Services\Search\DatabaseSearch;
 use App\Services\Search\SearchEngine;
 use App\Services\Search\SearchIndex;
 use App\Services\Website\PublicCache;
-use App\Support\ImpersonationSession;
 use App\Support\Ssr\MonitoredSsrGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use Inertia\Inertia;
 use Inertia\Ssr\Gateway;
-use Throwable;
 
 /**
  * Class AppServiceProvider.
@@ -136,28 +129,6 @@ class AppServiceProvider extends ServiceProvider
             'customCss' => app(SiteDesignService::class)->customCss('website'),
         ]));
 
-        Inertia::share('design', function () {
-            $request = request();
-
-            if (! $request->routeIs('home', 'website.*', 'blog.*') && ! $request->attributes->has('design.preview') && $request->route() !== null) {
-                return null;
-            }
-
-            try {
-                return app(Navigation::class)->resolve(app(SiteDesignService::class)->forRequest());
-            } catch (QueryException) {
-                return null;
-            }
-        });
-
-        // Outside analytics for the public layout: checked identifiers only, never script code.
-        Inertia::share('analytics', fn () => app(AnalyticsIntegrations::class)->forWebsite());
-
-        // Visitors previewing an unpublished design see a banner to leave it.
-        Inertia::share('designPreview', fn () => request()->attributes->has('design.preview_banner')
-            ? [...request()->attributes->get('design.preview_banner'), 'exit_url' => route('design.preview.exit')]
-            : null);
-
         // Public website data (sitemap, feed, sections) is rebuilt when what it shows changes.
         foreach ([Setting::class, Category::class, Tag::class, Redirect::class, Media::class] as $model) {
             $model::saved(fn () => app(PublicCache::class)->flush());
@@ -190,27 +161,5 @@ class AppServiceProvider extends ServiceProvider
         // each visitor and item, so passwords cannot be guessed quickly.
         RateLimiter::for('content-password', fn (Request $request) => Limit::perMinute(5)
             ->by($request->ip().'|'.$request->route('type').'|'.$request->route('id')));
-
-        // Guard Setting access until table exists
-        if (! $this->settingsTableExists()) {
-            return;
-        }
-
-        // Flags
-        Inertia::share([
-            'twoFactorEnabled' => fn () => Setting::getBooleanValue('features.enable_two_factor_auth', false),
-            'maintenanceModeEnabled' => fn () => Setting::getBooleanValue('features.maintenance_mode', false),
-            'isImpersonating' => fn () => ImpersonationSession::isImpersonating(),
-            'impersonator' => fn () => ImpersonationSession::impersonator()?->only(['id', 'name', 'email']),
-        ]);
-    }
-
-    private function settingsTableExists(): bool
-    {
-        try {
-            return Schema::hasTable('settings');
-        } catch (Throwable) {
-            return false;
-        }
     }
 }

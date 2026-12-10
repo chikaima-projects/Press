@@ -49,3 +49,4 @@ Homestead.yaml
 # Project
 site-defaults-copy.php
 /bootstrap/ssr
+/tests/Browser/Screenshots

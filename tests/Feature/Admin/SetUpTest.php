@@ -33,6 +33,7 @@ function setupData(array $overrides = []): array
         'timezone' => 'Europe/London',
         'name' => 'Ruth Owner',
         'email' => 'ruth@brightline.test',
+        'email_confirmation' => 'ruth@brightline.test',
         'password' => 'A-much-better-pass-42',
         'password_confirmation' => 'A-much-better-pass-42',
         'template' => 'corporate',
@@ -109,6 +110,20 @@ test('the starter password cannot be kept', function () {
         ->assertHasFormErrors(['password']);
 
     expect(SetUp::pending())->toBeTrue();
+});
+
+test('a mistyped email is caught before it replaces the sign-in', function () {
+    freshInstall();
+    $admin = cmsUser('admin');
+    $this->actingAs($admin);
+
+    Livewire::test(SetUp::class)
+        ->fillForm(setupData(['email_confirmation' => 'ruth@brightlnie.test']))
+        ->call('finish')
+        ->assertHasFormErrors(['email_confirmation']);
+
+    expect($admin->fresh()->email)->not->toBe('ruth@brightline.test')
+        ->and(SetUp::pending())->toBeTrue();
 });
 
 test('starting empty keeps the built-in homepage and applies the chosen theme', function () {

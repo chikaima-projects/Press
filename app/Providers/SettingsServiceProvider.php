@@ -7,10 +7,10 @@ use App\Services\LoadBillingConfig;
 use App\Services\LoadEmailConfig;
 use App\Services\LoadOAuthConfig;
 use App\Services\Media\MediaStorage;
+use App\Support\SiteLanguages;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
-use Inertia\Inertia;
 use Throwable;
 
 /**
@@ -38,22 +38,11 @@ class SettingsServiceProvider extends ServiceProvider
                 return;
             }
 
-            // Set application locale from settings (default 'en')
-            $language = Setting::getValue('site.language', 'en');
-            if (! empty($language)) {
-                App::setLocale($language);
-            }
-
-            // Share core site settings with Inertia views
-            Inertia::share('site', [
-                'name' => Setting::getValue('site.name', 'Press by C'),
-                'url' => Setting::getValue('site.url', 'https://press.chikaima.com'),
-                'description' => Setting::getValue('site.description', ''),
-                'logo' => Setting::getValue('site.logo', '/logos/logo.png'),
-                'favicon' => Setting::getValue('site.favicon', '/favicon.ico'),
-                'timezone' => Setting::getValue('site.timezone', 'UTC'),
-                'language' => $language,
-            ]);
+            // Set the application locale from settings. Only a known language
+            // is used: anything else (a hand-edited or imported value) falls
+            // back to English rather than failing every request.
+            $language = Setting::getValue('site.language', SiteLanguages::FALLBACK);
+            App::setLocale(SiteLanguages::supports($language) ? $language : SiteLanguages::FALLBACK);
 
             $this->loadBillingConfig();
             $this->loadOAuthConfig();

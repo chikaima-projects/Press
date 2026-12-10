@@ -36,7 +36,7 @@
                         <x-filament::icon icon="heroicon-m-document-arrow-down" class="cp-transfer-icon" />
                         <span class="cp-transfer-name">{{ $export['name'] }}</span>
                         <span class="cp-transfer-meta">{{ \Illuminate\Support\Number::fileSize($export['size'], 1) }} · {{ \Illuminate\Support\Carbon::createFromTimestamp($export['created'])->diffForHumans() }}</span>
-                        <x-filament::link tag="button" wire:click="download('{{ $export['name'] }}')" icon="heroicon-m-arrow-down-tray" size="sm">Download</x-filament::link>
+                        <x-filament::link :href="$export['url']" icon="heroicon-m-arrow-down-tray" size="sm" download>Download</x-filament::link>
                         <x-filament::link tag="button" color="danger" wire:click="deleteExport('{{ $export['name'] }}')" wire:confirm="Delete this export?" icon="heroicon-m-trash" size="sm">Delete</x-filament::link>
                     </li>
                 @endforeach

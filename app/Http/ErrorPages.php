@@ -2,6 +2,7 @@
 
 namespace App\Http;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Services\Website\Seo;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -33,6 +34,12 @@ final class ErrorPages
         }
 
         try {
+            // An address no route matches never ran the Inertia middleware,
+            // so its shared props (site, design, auth) are added here.
+            if ($request->route() === null) {
+                Inertia::share(app(HandleInertiaRequests::class)->share($request));
+            }
+
             $seo = app(Seo::class)->restricted(self::title($status));
             $page = Inertia::render('error', ['status' => $status, 'document_title' => $seo->title()])
                 ->withViewData(['seo' => $seo->toArray()])

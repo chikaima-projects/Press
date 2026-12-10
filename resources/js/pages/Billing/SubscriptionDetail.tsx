@@ -1,8 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { BillingNav } from '@/modules/billing/components/BillingNav';
-import { BillingPageHeader } from '@/modules/billing/components/BillingPageHeader';
 import { BillingStatusBadge } from '@/modules/billing/components/BillingStatusBadge';
 import { PlanFeatureList } from '@/modules/billing/components/PlanFeatureList';
 import { annualSavingPercent, formatBillingDate, formatBillingPrice } from '@/modules/billing/lib/format';
@@ -97,8 +95,8 @@ interface BillingActionResponse {
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Subscriptions', href: '/subscriptions' },
+    { title: 'Overview', href: '/dashboard' },
+    { title: 'Subscription', href: '/subscriptions' },
 ];
 
 function RenewCard({ subscription, plans, prepaid }: { subscription: Subscription; plans: AvailablePlan[]; prepaid: Prepaid }) {
@@ -246,17 +244,14 @@ export default function SubscriptionDetailPage({ subscription, availablePlans, p
     };
 
     return (
-        <AppLayout breadcrumbs={[...breadcrumbs, { title: subscription.plan.name, href: route('subscriptions.show', subscription.id) }]}>
+        <AppLayout
+            breadcrumbs={[...breadcrumbs, { title: subscription.plan.name, href: route('subscriptions.show', subscription.id) }]}
+            title={subscription.plan.name}
+            description="Plan details, billing cycle and changes."
+            actions={<BillingStatusBadge status={subscription.status} />}
+        >
             <Head title={`Subscription - ${subscription.plan.name}`} />
-            <div className="flex h-full flex-1 flex-col gap-6 rounded-xl p-4">
-                <div className="flex items-center justify-between gap-4">
-                    <BillingPageHeader
-                        title={subscription.plan.name}
-                        description="Review your plan details, billing cycle, and subscription actions."
-                    />
-                    <BillingStatusBadge status={subscription.status} />
-                </div>
-                <BillingNav />
+            <div className="space-y-5">
 
                 <div className="mb-8 grid gap-8 md:grid-cols-3">
                     <div className="md:col-span-2">

@@ -1,8 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { BillingNav } from '@/modules/billing/components/BillingNav';
-import { BillingPageHeader } from '@/modules/billing/components/BillingPageHeader';
 import { BillingStatusBadge } from '@/modules/billing/components/BillingStatusBadge';
 import { formatBillingDate, formatBillingPrice } from '@/modules/billing/lib/format';
 import { type BreadcrumbItem } from '@/types';
@@ -44,14 +42,9 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function SubscriptionsPage({ subscriptions }: Props) {
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Subscriptions" />
-            <div className="flex h-full flex-1 flex-col gap-6 rounded-xl p-4">
-                <BillingPageHeader
-                    title="Your Subscriptions"
-                    description="Manage your active subscriptions and billing information."
-                />
-                <BillingNav />
+        <AppLayout breadcrumbs={breadcrumbs} title="Subscription" description="Your plan, renewals and payments.">
+            <Head title="Subscription" />
+            <div className="space-y-5">
 
                 {subscriptions.data.length === 0 ? (
                     <Card>

@@ -1,7 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { BillingNav } from '@/modules/billing/components/BillingNav';
-import { BillingPageHeader } from '@/modules/billing/components/BillingPageHeader';
 import { BillingStatusBadge } from '@/modules/billing/components/BillingStatusBadge';
 import { formatBillingDate, formatBillingPrice } from '@/modules/billing/lib/format';
 import { type BreadcrumbItem } from '@/types';
@@ -62,14 +60,11 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                 { title: subscription.plan.name, href: route('subscriptions.show', subscription.id) },
                 { title: 'Invoices', href: route('subscriptions.invoices', subscription.id) },
             ]}
+            title="Invoices"
+            description={`Billing history for ${subscription.plan.name}.`}
         >
             <Head title="Invoices" />
-            <div className="flex h-full flex-1 flex-col gap-6 rounded-xl p-4">
-                <BillingPageHeader
-                    title="Invoices"
-                    description={`Billing history for ${subscription.plan.name}.`}
-                />
-                <BillingNav />
+            <div className="space-y-5">
 
                 <div className="grid gap-4 md:grid-cols-3">
                     <Card>

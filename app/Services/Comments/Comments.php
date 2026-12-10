@@ -7,10 +7,15 @@ use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\NewComment;
 use App\Services\Forms\FormSubmitter;
 use App\Support\Features;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -38,13 +43,22 @@ class Comments
     /** Whether visitors without an account may comment (name and email). */
     public const GUESTS = 'comments.guests';
 
+    /** Whether moderators get an email when someone comments. */
+    public const NOTIFY = 'comments.notify';
+
+    /** At most one email to moderators in this many minutes. */
+    public const NOTIFY_EVERY_MINUTES = 15;
+
     public const APPROVAL_OPTIONS = [
         'all' => 'Approve every comment before it shows',
-        'first' => 'Approve a person\'s first comment, then show theirs straight away',
+        'first' => 'Approve a member\'s first comment, then show theirs straight away (visitors always wait)',
         'none' => 'Show comments straight away',
     ];
 
     public const MAX_LENGTH = 3000;
+
+    /** IP addresses and browsers are kept this long, to deal with spam, then forgotten. */
+    public const KEEP_DETAILS_DAYS = 90;
 
     private const MIN_SECONDS = 3;
 
@@ -74,7 +88,55 @@ class Comments
 
     public function canComment(Post $post, ?User $user): bool
     {
+        // Staff signed in as a member must not post in that member's name.
+        if ($user !== null && Impersonation::isImpersonating()) {
+            return false;
+        }
+
         return $this->openOn($post) && ($user !== null || $this->guestsAllowed());
+    }
+
+    public function notifies(): bool
+    {
+        return Setting::getBooleanValue(self::NOTIFY, true);
+    }
+
+    /**
+     * Email everyone who may moderate comments, at most once every
+     * NOTIFY_EVERY_MINUTES, so a burst of comments (or spam) sends one email.
+     */
+    public function notifyModerators(Comment $comment): void
+    {
+        if (! $this->notifies() || ! Cache::add('comments:moderators-notified', true, now()->addMinutes(self::NOTIFY_EVERY_MINUTES))) {
+            return;
+        }
+
+        try {
+            $moderators = $this->moderators();
+
+            if ($moderators->isNotEmpty()) {
+                Notification::send($moderators, new NewComment($comment->loadMissing('post'), Comment::query()->pending()->count()));
+            }
+        } catch (Throwable $e) {
+            // The comment is saved either way.
+            Log::warning('Moderators could not be told about a new comment.', ['comment' => $comment->getKey(), 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * People who may moderate comments: by permission (directly or through a role) and super admins.
+     *
+     * @return Collection<int, User>
+     */
+    public function moderators(): Collection
+    {
+        $byPermission = rescue(fn () => User::permission(self::ABILITY)->get(), new Collection, false);
+
+        return $byPermission
+            ->merge(User::role(User::superAdminRoleName())->get())
+            ->unique('id')
+            ->filter(fn (User $user) => filled($user->email))
+            ->values();
     }
 
     public function canModerate(?User $user): bool
@@ -146,8 +208,12 @@ class Comments
 
         $comment->save();
 
-        if ($this->approvedStraightAway($user, $email)) {
+        if ($this->approvedStraightAway($user)) {
             $comment->approve($this->canModerate($user) ? $user : null);
+        }
+
+        if (! $this->canModerate($user)) {
+            $this->notifyModerators($comment);
         }
 
         return $comment;
@@ -181,6 +247,47 @@ class Comments
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * A moderator's reply from the admin, published straight away. Replies
+     * stay one level deep.
+     */
+    public function reply(Comment $comment, User $moderator, string $body): Comment
+    {
+        $reply = Comment::query()->create([
+            'post_id' => $comment->post_id,
+            'parent_id' => $comment->parent_id ?? $comment->getKey(),
+            'user_id' => $moderator->getKey(),
+            'author_name' => $moderator->name,
+            'body' => $this->clean($body),
+            'status' => CommentStatus::Pending,
+        ]);
+        $reply->approve($moderator);
+
+        return $reply;
+    }
+
+    /**
+     * Plain text as stored: control characters removed, at most two blank lines in a row.
+     */
+    public function clean(string $body): string
+    {
+        $body = (string) preg_replace('/[^\P{C}\n\t]/u', '', str_replace("\r\n", "\n", $body));
+
+        return trim((string) preg_replace("/\n{3,}/", "\n\n", $body));
+    }
+
+    /**
+     * Forget the IP address and browser of comments older than
+     * KEEP_DETAILS_DAYS. The comments themselves stay.
+     */
+    public function forgetOldDetails(): int
+    {
+        return Comment::withTrashed()
+            ->where('created_at', '<', now()->subDays(self::KEEP_DETAILS_DAYS))
+            ->where(fn ($q) => $q->whereNotNull('ip_address')->orWhereNotNull('user_agent'))
+            ->update(['ip_address' => null, 'user_agent' => null]);
     }
 
     public function approvedCount(Post $post): int
@@ -227,29 +334,18 @@ class Comments
         return $parent->parent_id !== null ? $parent->parent()->first() : $parent;
     }
 
-    private function approvedStraightAway(?User $user, ?string $email): bool
+    private function approvedStraightAway(?User $user): bool
     {
-        if ($this->canModerate($user) && ! Impersonation::isImpersonating()) {
+        if ($this->canModerate($user)) {
             return true;
         }
 
         return match ($this->approval()) {
             'none' => true,
-            'first' => Comment::query()->approved()
-                ->when($user, fn ($q) => $q->where('user_id', $user?->getKey()), fn ($q) => $q->whereNull('user_id')->where('author_email', $email))
-                ->exists(),
+            // Only members earn trust: a visitor's email address is not checked, so anyone could reuse it.
+            'first' => $user !== null && Comment::query()->approved()->where('user_id', $user->getKey())->exists(),
             default => false,
         };
-    }
-
-    /**
-     * Plain text only: control characters removed, at most two blank lines in a row.
-     */
-    private function clean(string $body): string
-    {
-        $body = (string) preg_replace('/[^\P{C}\n\t]/u', '', str_replace("\r\n", "\n", $body));
-
-        return trim((string) preg_replace("/\n{3,}/", "\n\n", $body));
     }
 
     private function humanTiming(mixed $token): bool

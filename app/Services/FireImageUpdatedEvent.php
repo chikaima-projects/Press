@@ -34,7 +34,7 @@ trait FireImageUpdatedEvent
             }
 
             // Check for logo or favicon in value field
-            if ($model->isDirty('value') && in_array($model->key, ['site.logo'])) {
+            if ($model->isDirty('value') && in_array($model->key, ['site.logo', 'site.logo_dark'])) {
                 $old = $model->getOriginal('value');
                 $new = $model->value;
 
@@ -63,7 +63,7 @@ trait FireImageUpdatedEvent
             }
 
             // Handle logo or favicon on delete (value field)
-            if (in_array($model->key ?? '', ['site.logo']) && ! empty($model->value)) {
+            if (in_array($model->key ?? '', ['site.logo', 'site.logo_dark']) && ! empty($model->value)) {
                 event(new ImageUpdated(
                     $model,
                     [$model->value],

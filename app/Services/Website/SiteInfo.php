@@ -3,6 +3,7 @@
 namespace App\Services\Website;
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -20,18 +21,61 @@ class SiteInfo
         return (string) (Setting::getValue('site.description') ?: '');
     }
 
+    public const LOGO = 'site.logo';
+
+    public const DARK_LOGO = 'site.logo_dark';
+
+    public const DEFAULT_LOGO = '/logos/logo.png';
+
+    /**
+     * Address of the logo for pages: an upload from Site Settings, or the
+     * bundled default.
+     */
+    public function logo(): string
+    {
+        return $this->logoAddress(Setting::getValue(self::LOGO)) ?? self::DEFAULT_LOGO;
+    }
+
+    /**
+     * Address of the logo for dark mode, or null to use the normal logo.
+     */
+    public function darkLogo(): ?string
+    {
+        return $this->logoAddress(Setting::getValue(self::DARK_LOGO));
+    }
+
     /**
      * Absolute URL of the logo, for structured data and social cards.
      */
     public function logoUrl(): string
     {
-        $logo = (string) (Setting::getValue('site.logo') ?: '/logos/logo.png');
+        $logo = $this->logo();
 
-        if (Str::startsWith($logo, ['http://', 'https://'])) {
-            return $logo;
+        return Str::startsWith($logo, ['http://', 'https://']) ? $logo : url($logo);
+    }
+
+    /**
+     * Uploads are stored as "logos/name.png" on the public disk (served
+     * under /storage), while bundled files live in public/. Older values may
+     * already carry a "storage/" prefix or be full addresses.
+     */
+    private function logoAddress(mixed $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        if ($value === '' || str_contains($value, '..')) {
+            return null;
         }
 
-        return url(Str::start($logo, '/'));
+        if (Str::startsWith($value, ['http://', 'https://', '/'])) {
+            return $value;
+        }
+
+        if (Str::startsWith($value, 'storage/') || is_file(public_path($value))) {
+            return '/'.$value;
+        }
+
+        return Storage::disk('public')->exists($value) ? '/storage/'.$value : '/'.$value;
     }
 
     public function postsPerPage(): int

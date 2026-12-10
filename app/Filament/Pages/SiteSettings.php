@@ -210,8 +210,25 @@ class SiteSettings extends Page implements HasForms
                                             '1:1',
                                         ])
                                         ->reactive()
-                                        ->nullable()
-                                        ->columnSpanFull(),
+                                        ->nullable(),
+                                    FileUpload::make('site.logo_dark')
+                                        ->uploadingMessage('Uploading logo...')
+                                        ->disk('public')
+                                        ->previewable()
+                                        ->directory('logos')
+                                        ->visibility('public')
+                                        ->multiple(false)
+                                        ->label('Logo for dark mode')
+                                        ->helperText('Optional. Shown instead of the logo while visitors use dark mode.')
+                                        ->maxSize(1024)
+                                        ->image()
+                                        ->imageEditor()
+                                        ->imageEditorAspectRatioOptions([
+                                            '16:9',
+                                            '4:3',
+                                            '1:1',
+                                        ])
+                                        ->nullable(),
                                 ])->heading(__('message.logo_section')),
                             Section::make('Miscellaneous')
                                 ->heading(__('message.miscellaneous_section'))
@@ -800,6 +817,7 @@ class SiteSettings extends Page implements HasForms
             'data.site.timezone' => ['required'],
             'data.site.language' => ['required', Rule::in(SiteLanguages::codes())],
             'data.site.logo' => ['nullable', 'image'],
+            'data.site.logo_dark' => ['nullable', 'image'],
         ];
 
         return $rules;

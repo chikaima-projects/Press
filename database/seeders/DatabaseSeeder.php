@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Filament\Pages\SetUp;
+use App\Models\Page;
+use App\Models\Post;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -30,6 +33,13 @@ class DatabaseSeeder extends Seeder
                     ]
                 );
             }
+        }
+
+        // Seeding an install that already has a website must not send its
+        // administrators back through first-run setup.
+        if (Page::query()->withTrashed()->exists() || Post::query()->withTrashed()->exists()) {
+            // Through the model: setting values are stored encrypted.
+            Setting::query()->where('key', SetUp::SETTING)->first()?->update(['value' => 'true']);
         }
 
         $adminRole = Role::firstOrCreate([

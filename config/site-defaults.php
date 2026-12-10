@@ -8,6 +8,8 @@ return [
         'site.logo' => ['value' => 'logos/logo.png', 'type' => 'string'],
         'site.timezone' => ['value' => 'UTC', 'type' => 'string'],
         'site.language' => ['value' => 'en', 'type' => 'string'],
+        // A fresh install opens the setup wizard once (Filament\Pages\SetUp).
+        'site.setup_completed' => ['value' => false, 'type' => 'boolean'],
     ],
 
     'socialProviders' => [

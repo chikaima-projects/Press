@@ -2,6 +2,8 @@
 
 namespace App\Filament\Pages;
 
+use App\Support\SiteLanguages;
+use Illuminate\Validation\Rule;
 use App\Actions\Settings\UpdateSettings;
 use App\Livewire\Admin\UpdatesPanel;
 use App\Models\Page as WebsitePage;
@@ -228,18 +230,7 @@ class SiteSettings extends Page implements HasForms
                                         ->required(),
                                     Select::make('site.language')
                                         ->label(__('message.site_language'))
-                                        ->options([
-                                            'ar' => 'Arabic',
-                                            'de' => 'German',
-                                            'en' => 'English',
-                                            'es' => 'Spanish',
-                                            'fr' => 'French',
-                                            'ig' => 'Igbo',
-                                            'it' => 'Italian',
-                                            'ja' => 'Japanese',
-                                            'nl' => 'Dutch',
-                                            'zh' => 'Chinese (Simplified)',
-                                        ])
+                                        ->options(SiteLanguages::OPTIONS)
                                         ->searchable()
                                         ->required(),
                                 ]),
@@ -709,7 +700,8 @@ class SiteSettings extends Page implements HasForms
                         ->visible(fn () => UpdatesPanel::canAccess())
                         ->extraAttributes(['data-cp-tab' => 'updates'])
                         ->schema([
-                            EmbeddedLivewire::make(UpdatesPanel::class)->key('updates-panel'),
+                            // Loaded after the page: it asks GitHub for the latest release.
+                            EmbeddedLivewire::make(UpdatesPanel::class)->key('updates-panel')->lazy(),
                         ]),
                 ]),
             Actions::make([
@@ -803,7 +795,7 @@ class SiteSettings extends Page implements HasForms
             'data.site.url' => ['required', 'max:255', 'regex:/^([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/', 'not_regex:/http[s]?:\/\//', 'not_regex:/\//'],
             'data.site.description' => ['required', 'max:255'],
             'data.site.timezone' => ['required'],
-            'data.site.language' => ['required'],
+            'data.site.language' => ['required', Rule::in(SiteLanguages::codes())],
             'data.site.logo' => ['nullable', 'image'],
         ];
 

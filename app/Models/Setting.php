@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\FireImageUpdatedEvent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,6 +16,9 @@ class Setting extends Model
     use FireImageUpdatedEvent, HasFactory;
 
     protected $table = 'settings';
+
+    /** Cached in place of a setting that does not exist. */
+    private const MISSING = "\0cp-missing-setting";
 
     /**
      * The attributes that are mass assignable.
@@ -58,9 +62,14 @@ class Setting extends Model
      */
     public static function getValue(string $key, $default = null)
     {
-        return cache()->remember("setting.{$key}", 3600, function () use ($key) {
-            return static::where('key', $key)->value('value');
-        }) ?? $default;
+        // Memoised for the rest of the request (and reset between requests
+        // and queued jobs), so a value read many times costs one cache read.
+        // A missing setting is cached too, or it would cost a query every time.
+        $value = Cache::memo()->remember("setting.{$key}", 3600, function () use ($key) {
+            return static::where('key', $key)->value('value') ?? self::MISSING;
+        });
+
+        return $value === self::MISSING ? $default : $value;
     }
 
     /**
@@ -86,8 +95,8 @@ class Setting extends Model
 
         // Again after the commit, so a request in between cannot re-cache the old value.
         foreach (array_unique($keys) as $key) {
-            cache()->forget("setting.{$key}");
-            DB::afterCommit(fn () => cache()->forget("setting.{$key}"));
+            Cache::memo()->forget("setting.{$key}");
+            DB::afterCommit(fn () => Cache::memo()->forget("setting.{$key}"));
         }
     }
 }

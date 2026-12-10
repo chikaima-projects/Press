@@ -3,6 +3,7 @@
 namespace App\Http;
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\ErrorPage;
 use App\Services\Website\Seo;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,13 +13,11 @@ use Throwable;
 /**
  * Branded error pages for the website and member area. The admin panel,
  * Livewire and JSON clients keep Laravel's default responses, and server
- * errors keep the detailed debug page while APP_DEBUG is on. Exception
- * details are never passed to the page.
+ * errors keep the detailed debug page while APP_DEBUG is on. The words come
+ * from Components › Error pages. Exception details are never passed to the page.
  */
 final class ErrorPages
 {
-    private const STATUSES = [403, 404, 429, 500, 503];
-
     private const SERVER_ERRORS = [500, 503];
 
     public static function render(Response $response, Throwable $e, Request $request): Response
@@ -40,8 +39,9 @@ final class ErrorPages
                 Inertia::share(app(HandleInertiaRequests::class)->share($request));
             }
 
-            $seo = app(Seo::class)->restricted(self::title($status));
-            $page = Inertia::render('error', ['status' => $status, 'document_title' => $seo->title()])
+            $content = ErrorPage::contentFor($status);
+            $seo = app(Seo::class)->restricted($content['heading']);
+            $page = Inertia::render('error', ['status' => $status, 'content' => $content, 'document_title' => $seo->title()])
                 ->withViewData(['seo' => $seo->toArray()])
                 ->toResponse($request);
         } catch (Throwable) {
@@ -62,7 +62,7 @@ final class ErrorPages
 
     private static function applies(int $status, Request $request): bool
     {
-        if (! in_array($status, self::STATUSES, true)) {
+        if (! in_array($status, ErrorPage::STATUSES, true)) {
             return false;
         }
 
@@ -75,16 +75,5 @@ final class ErrorPages
         }
 
         return $request->header('X-Inertia') !== null || ! $request->expectsJson();
-    }
-
-    private static function title(int $status): string
-    {
-        return match ($status) {
-            403 => __('Access denied'),
-            404 => __('Page not found'),
-            429 => __('Too many requests'),
-            503 => __('Down for maintenance'),
-            default => __('Something went wrong'),
-        };
     }
 }

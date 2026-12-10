@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Filament\Pages\SetUp;
+use App\Models\ErrorPage;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -68,6 +69,9 @@ class DatabaseSeeder extends Seeder
 
         // A new site starts with a real, editable homepage (Website › Pages › Home).
         app(StarterHomepage::class)->installIfNew($adminUser);
+
+        // The error pages (404, 403 ...), with default text to edit.
+        ErrorPage::ensureAll();
     }
 
     private function starterAccount(string $email, string $name): User

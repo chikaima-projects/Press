@@ -44,6 +44,9 @@ final class TemplateInstaller
 
     public const SKIP = 'skip';
 
+    /** The website type: the template whose design and home page the site uses. */
+    public const SITE_TYPE = 'site.template';
+
     public function __construct(
         private readonly ContentDraftService $drafts,
         private readonly ContentPublisher $publisher,
@@ -236,6 +239,14 @@ final class TemplateInstaller
                 );
                 $result['homepage'] = $page->getKey();
             }
+        }
+
+        // A template installed with its design and home page is what the site now is.
+        if ($options['design'] && $result['homepage'] !== null) {
+            Setting::query()->updateOrCreate(
+                ['key' => self::SITE_TYPE],
+                ['value' => $template->key(), 'type' => 'string', 'group' => 'site'],
+            );
         }
 
         if ($options['design'] && isset($definition['design'])) {

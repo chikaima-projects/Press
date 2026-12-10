@@ -5,7 +5,7 @@ import { Check, Minus } from 'lucide-react';
 import { useState } from 'react';
 import { BlockShell } from '../block-shell';
 import { FOCUS_RING, SmartLink } from '../links';
-import { BlockIntro } from './intro';
+import { BlockIntro, itemHeadingTag } from './intro';
 import type { BlockProps } from './types';
 
 const INTERVAL_LABELS: Record<BillingInterval, { toggle: string; per: string }> = {
@@ -64,6 +64,7 @@ function Action({
 
 export default function PricingTableBlock({ block, nested }: BlockProps<'pricing_table'>) {
     const { heading, intro, intervals, currency, payments_available, checkout_url, plans } = block.data;
+    const Title = itemHeadingTag(heading);
     const [interval, setInterval] = useState<BillingInterval>(block.data.interval);
     const saving = Math.max(
         0,
@@ -91,9 +92,7 @@ export default function PricingTableBlock({ block, nested }: BlockProps<'pricing
                                 )}
                             >
                                 {INTERVAL_LABELS[option].toggle}
-                                {option === 'annually' && saving > 0 && (
-                                    <span className="text-site-primary ml-1.5 text-xs">Save up to {saving}%</span>
-                                )}
+                                {option === 'annually' && saving > 0 && <span className="ml-1.5 text-xs font-semibold">Save up to {saving}%</span>}
                             </button>
                         ))}
                     </div>
@@ -110,7 +109,7 @@ export default function PricingTableBlock({ block, nested }: BlockProps<'pricing
                                     Most popular
                                 </p>
                             )}
-                            <h3 className="font-site-heading text-xl font-semibold">{plan.name}</h3>
+                            <Title className="font-site-heading text-xl font-semibold">{plan.name}</Title>
                             {plan.description && <p className="text-site-text-muted mt-2 text-sm leading-relaxed">{plan.description}</p>}
                             {!plan.contact && price && (
                                 <p className="mt-6">

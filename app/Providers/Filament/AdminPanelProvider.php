@@ -17,6 +17,7 @@ use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -82,7 +83,14 @@ class AdminPanelProvider extends PanelProvider
             ->font(fn () => app(SiteDesignService::class)->brand()['font'], provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarWidth('16rem')
-            ->navigationGroups(['Website', 'Components', 'Billing', __('message.system_group')])
+            // Group icons show only while the sidebar is collapsed: each group
+            // then opens as a flyout (see the sidebar group view override).
+            ->navigationGroups([
+                NavigationGroup::make('Website')->icon(Heroicon::OutlinedGlobeAlt),
+                NavigationGroup::make('Components')->icon(Heroicon::OutlinedSquares2x2),
+                NavigationGroup::make('Billing')->icon(Heroicon::OutlinedCreditCard),
+                NavigationGroup::make(__('message.system_group'))->icon(Heroicon::OutlinedCog6Tooth),
+            ])
             ->breadcrumbs(false)
             ->sidebarCollapsibleOnDesktop()
             // No search box in the top bar: the menu is short enough, and each list has its own search.

@@ -6,7 +6,7 @@ use App\Services\Analytics\AnalyticsIntegrations;
 use App\Services\Website\Homepage;
 
 /**
- * The CPress export format, version 1: a zip archive holding
+ * The Press by C export format, version 1: a zip archive holding
  *
  * - manifest.json: format name, version, when and from what it was made;
  * - content.json: pages, posts, categories, tags, reusable sections,
@@ -55,6 +55,7 @@ final class ExportFormat
         'features.blog',
         'features.newsletter',
         'features.contact_forms',
+        'features.comments',
         'features.public_search',
         'features.dark_mode',
         AnalyticsIntegrations::CONSENT_REQUIRED,
@@ -68,6 +69,7 @@ final class ExportFormat
         'features.blog',
         'features.newsletter',
         'features.contact_forms',
+        'features.comments',
         'features.public_search',
         'features.dark_mode',
         AnalyticsIntegrations::CONSENT_REQUIRED,

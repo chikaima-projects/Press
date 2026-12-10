@@ -48,11 +48,17 @@ export default function WebsiteBlog({
                 {list.length === 0 && archive.featured.length === 0 ? (
                     <p className="text-site-text-muted mt-12">No posts yet. Check back soon.</p>
                 ) : (
-                    <div className={cn('mt-12 grid gap-10', layout === 'grid' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'max-w-site-content')}>
-                        {list.map((post) => (
-                            <PostCard key={post.id} post={post} layout={layout} timeZone={timeZone} />
-                        ))}
-                    </div>
+                    <section aria-labelledby="latest-heading">
+                        {/* Post titles are h3, so the list needs an h2 above them. */}
+                        <h2 id="latest-heading" className="sr-only">
+                            Latest posts
+                        </h2>
+                        <div className={cn('mt-12 grid gap-10', layout === 'grid' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'max-w-site-content')}>
+                            {list.map((post) => (
+                                <PostCard key={post.id} post={post} layout={layout} timeZone={timeZone} />
+                            ))}
+                        </div>
+                    </section>
                 )}
 
                 {posts.last_page > 1 && (

@@ -861,35 +861,7 @@
     @apply flex justify-end;
 }
 
-/* Templates, import and export */
-.cp-templates {
-    @apply grid gap-3 sm:grid-cols-2;
-}
-.cp-template {
-    @apply flex items-start gap-3 rounded-lg border border-slate-200 p-3 dark:border-white/10;
-}
-.cp-template-icon {
-    @apply bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400 size-9 shrink-0 rounded-lg p-2;
-}
-.cp-template[data-template='blog'] .cp-template-icon {
-    @apply bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400;
-}
-.cp-template[data-template='saas'] .cp-template-icon {
-    @apply bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400;
-}
-.cp-template[data-template='portfolio'] .cp-template-icon {
-    @apply bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400;
-}
-.cp-template-body {
-    @apply min-w-0 flex-1;
-}
-.cp-template-name {
-    @apply text-sm font-semibold text-slate-900 dark:text-white;
-}
-.cp-template-text {
-    @apply mt-0.5 text-xs text-slate-500 dark:text-slate-400;
-}
-
+/* Import and export */
 .cp-transfer-empty {
     @apply text-sm text-slate-500 dark:text-slate-400;
 }

@@ -65,6 +65,7 @@ class ListComments extends ListRecords
                     'enabled' => Features::enabled(Features::COMMENTS),
                     'approval' => app(Comments::class)->approval(),
                     'guests' => app(Comments::class)->guestsAllowed(),
+                    'notify' => app(Comments::class)->notifies(),
                 ])
                 ->schema([
                     Toggle::make('enabled')
@@ -77,12 +78,16 @@ class ListComments extends ListRecords
                     Toggle::make('guests')
                         ->label('Let visitors without an account comment')
                         ->helperText('They give a name and email. Otherwise people sign in first.'),
+                    Toggle::make('notify')
+                        ->label('Email moderators about new comments')
+                        ->helperText('Sent to everyone who can moderate comments, at most once every '.Comments::NOTIFY_EVERY_MINUTES.' minutes.'),
                 ])
                 ->action(function (array $data): void {
                     $save = fn (string $key, string $value, string $type, string $group) => Setting::query()->updateOrCreate(['key' => $key], ['value' => $value, 'type' => $type, 'group' => $group]);
                     $save(Features::COMMENTS, $data['enabled'] ? 'true' : 'false', 'boolean', 'features');
                     $save(Comments::APPROVAL, (string) $data['approval'], 'string', 'comments');
                     $save(Comments::GUESTS, $data['guests'] ? 'true' : 'false', 'boolean', 'comments');
+                    $save(Comments::NOTIFY, ($data['notify'] ?? true) ? 'true' : 'false', 'boolean', 'comments');
 
                     Notification::make()->title('Comment settings saved')->success()->send();
                 }),

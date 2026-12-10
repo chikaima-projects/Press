@@ -6,6 +6,7 @@ use App\Enums\CommentStatus;
 use App\Filament\Resources\PostResource;
 use App\Models\Comment;
 use App\Models\User;
+use App\Services\Comments\Comments;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -84,17 +85,7 @@ final class CommentTable
                     ->schema([Textarea::make('body')->label('Your reply')->rows(4)->required()->maxLength(3000)])
                     ->modalSubmitActionLabel('Publish reply')
                     ->action(function (Comment $record, array $data): void {
-                        $actor = self::actor();
-                        $reply = Comment::query()->create([
-                            'post_id' => $record->post_id,
-                            // Replies stay one level deep.
-                            'parent_id' => $record->parent_id ?? $record->getKey(),
-                            'user_id' => $actor->getKey(),
-                            'author_name' => $actor->name,
-                            'body' => trim((string) $data['body']),
-                            'status' => CommentStatus::Pending,
-                        ]);
-                        $reply->approve($actor);
+                        app(Comments::class)->reply($record, self::actor(), (string) $data['body']);
                         Notification::make()->title('Reply published')->success()->send();
                     }),
                 ActionGroup::make([
@@ -113,7 +104,8 @@ final class CommentTable
                         ->label('Edit comment')
                         ->modalHeading('Edit comment')
                         ->modalWidth('lg')
-                        ->schema([Textarea::make('body')->label('Comment')->rows(5)->required()->maxLength(3000)]),
+                        ->schema([Textarea::make('body')->label('Comment')->rows(5)->required()->maxLength(3000)])
+                        ->mutateDataUsing(fn (array $data) => ['body' => app(Comments::class)->clean((string) $data['body'])]),
                     Action::make('unapprove')
                         ->label('Unapprove')
                         ->icon('heroicon-o-clock')

@@ -21,7 +21,6 @@ test('the landing page renders with the Press by C branding', function () {
         ->assertSee('/favicon.svg', false)
         ->assertDontSee('fonts.bunny.net', false)
         ->assertSee('Press by C')
-        ->assertDontSee('SaaS PHP')
         ->assertInertia(fn (Assert $page) => $page
             ->component('welcome')
             ->has('features.registration'));

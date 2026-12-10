@@ -3,13 +3,13 @@ import ImpersonatorNotice from '@/components/impersonator-notice';
 import { isActive, useMemberNav } from '@/components/member/member-nav';
 import { TONES } from '@/components/member/tones';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { UserMenuContent } from '@/components/user-menu-content';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { UserInfo } from '@/components/user-info';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, ArrowUpRight, ChevronDown, LayoutDashboard } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown, LayoutDashboard, LogOut } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 export interface MemberLayoutProps {
@@ -189,7 +189,19 @@ function UserMenu() {
                 <span className="sr-only">Open the account menu</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-60 rounded-lg" align="end">
-                <UserMenuContent user={auth.user} />
+                {/* Everything else lives in the side menu: only who is signed in, and a way out. */}
+                <DropdownMenuLabel className="p-0 font-normal">
+                    <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                        <UserInfo user={auth.user} showEmail={true} />
+                    </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                    <Link className="block w-full" method="post" href={route('logout')} as="button">
+                        <LogOut className="mr-2" />
+                        Log out
+                    </Link>
+                </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
     );

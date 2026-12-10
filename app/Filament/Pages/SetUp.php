@@ -9,6 +9,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Design\SiteDesignService;
 use App\Services\Design\ThemePresets;
 use App\Support\SiteLanguages;
+use App\Support\StarterAccounts;
 use App\Templates\StarterHomepage;
 use App\Templates\StarterTemplates;
 use App\Templates\TemplateInstaller;
@@ -85,8 +86,8 @@ class SetUp extends Page implements HasForms
             'language' => (string) Setting::getValue('site.language', 'en'),
             'timezone' => (string) Setting::getValue('site.timezone', 'UTC'),
             'name' => $user->name,
-            'email' => str_ends_with($user->email, '@press.chikaima.com') ? '' : $user->email,
-            'email_confirmation' => str_ends_with($user->email, '@press.chikaima.com') ? '' : $user->email,
+            'email' => StarterAccounts::isStarterEmail($user->email) ? '' : $user->email,
+            'email_confirmation' => StarterAccounts::isStarterEmail($user->email) ? '' : $user->email,
             'template' => 'corporate',
             'preset' => 'clean',
             'homepage' => 'template',
@@ -137,7 +138,7 @@ class SetUp extends Page implements HasForms
                                 ->label('New password')
                                 ->password()
                                 ->revealable()
-                                ->required(fn () => $this->user()->must_change_password || str_ends_with($this->user()->email, '@press.chikaima.com'))
+                                ->required(fn () => $this->user()->must_change_password || StarterAccounts::isStarterEmail($this->user()->email))
                                 ->rule(Password::default())
                                 ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
                                     if (is_string($value) && Hash::check($value, (string) $this->user()->getAuthPassword())) {
@@ -147,6 +148,9 @@ class SetUp extends Page implements HasForms
                                 ->same('password_confirmation')
                                 ->helperText('The starter password is public, so choose your own.'),
                             TextInput::make('password_confirmation')->label('Repeat the password')->password()->revealable()->dehydrated(false),
+                            Text::make('The demo member sign-ins ('.implode(' and ', StarterAccounts::MEMBERS).') are removed, as their password is public.')
+                                ->visible(fn () => StarterAccounts::unusedMembersExist())
+                                ->columnSpanFull(),
                         ]),
                     Step::make('Starting point')
                         ->icon('heroicon-o-squares-2x2')
@@ -226,8 +230,10 @@ class SetUp extends Page implements HasForms
                 $this->applyPreset($user, $data['preset']);
             }
 
+            $removed = StarterAccounts::removeUnusedMembers($user);
+
             Setting::query()->updateOrCreate(['key' => self::SETTING], ['value' => 'true', 'type' => 'boolean', 'group' => 'siteSettings']);
-            app(AuditLogger::class)->record('site.setup_completed', $user, null, ['template' => $data['template'], 'preset' => $data['preset']]);
+            app(AuditLogger::class)->record('site.setup_completed', $user, null, ['template' => $data['template'], 'preset' => $data['preset'], 'demo_members_removed' => $removed]);
         });
 
         Notification::make()->success()->title('Your website is ready')->body('Edit anything under Website, or visit the site to see it.')->send();
@@ -243,9 +249,11 @@ class SetUp extends Page implements HasForms
             ->color('gray')
             ->requiresConfirmation()
             ->modalHeading('Skip setup?')
-            ->modalDescription('You can change everything later in Site Settings and Website › Design. This page will not open again.')
+            ->modalDescription('You can change everything later in Site Settings and Website › Design. The demo member sign-ins are removed. This page will not open again.')
             ->action(function (): void {
                 abort_unless(self::canAccess(), 403);
+                // The demo members' password is public, so they go even when setup is skipped.
+                StarterAccounts::removeUnusedMembers($this->user());
                 Setting::query()->updateOrCreate(['key' => self::SETTING], ['value' => 'true', 'type' => 'boolean', 'group' => 'siteSettings']);
                 $this->redirect(Dashboard::getUrl());
             });

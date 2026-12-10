@@ -7,6 +7,7 @@ use App\Models\ErrorPage;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\StarterAccounts;
 use App\Templates\StarterHomepage;
 use Illuminate\Database\Seeder;
 
@@ -56,12 +57,14 @@ class DatabaseSeeder extends Seeder
         // Starter accounts share the password "password" so a fresh download
         // can be explored immediately. In production they must choose a new
         // password before doing anything else (RequirePasswordChange).
-        $adminUser = $this->starterAccount('demo@press.chikaima.com', 'Admin User');
+        $adminUser = $this->starterAccount(StarterAccounts::ADMIN, 'Admin User');
         $adminUser->markEmailAsVerified();
         $adminUser->syncRoles([$adminRole]);
 
-        $this->starterAccount('user1@press.chikaima.com', 'User One')->syncRoles([$userRole]);
-        $this->starterAccount('user2@press.chikaima.com', 'User Two')->syncRoles([$userRole]);
+        // Demo members for trying the member area; setup removes them.
+        foreach (StarterAccounts::MEMBERS as $number => $email) {
+            $this->starterAccount($email, 'User '.['One', 'Two'][$number])->syncRoles([$userRole]);
+        }
 
         if ((bool) config('billing.enabled')) {
             $this->call(BillingSeeder::class);
@@ -76,7 +79,7 @@ class DatabaseSeeder extends Seeder
 
     private function starterAccount(string $email, string $name): User
     {
-        $user = User::firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password']);
+        $user = User::firstOrCreate(['email' => $email], ['name' => $name, 'password' => StarterAccounts::PASSWORD]);
 
         if ($user->wasRecentlyCreated) {
             $user->forceFill(['must_change_password' => true])->save();

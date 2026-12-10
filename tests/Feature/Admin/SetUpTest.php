@@ -3,8 +3,10 @@
 use App\Filament\Pages\SetUp;
 use App\Models\Page;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\Design\SiteDesignService;
 use App\Services\Website\Homepage;
+use App\Support\StarterAccounts;
 use App\Templates\StarterTemplates;
 use App\Templates\TemplateInstaller;
 use Database\Seeders\DatabaseSeeder;
@@ -181,4 +183,32 @@ test('seeding a fresh database turns setup on, but not for a site that has conte
     $this->seed(DatabaseSeeder::class);
 
     expect(SetUp::pending())->toBeFalse();
+});
+
+test('setup removes the demo members, whose password is public, unless someone took one over', function () {
+    freshInstall();
+    expect(User::query()->whereIn('email', StarterAccounts::MEMBERS)->count())->toBe(2);
+
+    // user2 chose a real password, so it is someone's account now.
+    User::where('email', 'user2@press.chikaima.com')->firstOrFail()->forceFill(['password' => 'A-real-secret-99', 'must_change_password' => false])->save();
+
+    $this->actingAs(cmsUser('admin'));
+
+    Livewire::test(SetUp::class)
+        ->assertSee('The demo member sign-ins')
+        ->fillForm(setupData())
+        ->call('finish')
+        ->assertHasNoFormErrors();
+
+    expect(User::withTrashed()->where('email', 'user1@press.chikaima.com')->exists())->toBeFalse()
+        ->and(User::where('email', 'user2@press.chikaima.com')->exists())->toBeTrue();
+});
+
+test('skipping setup removes the demo members too', function () {
+    freshInstall();
+    $this->actingAs(cmsUser('admin'));
+
+    Livewire::test(SetUp::class)->callAction('skip');
+
+    expect(User::withTrashed()->whereIn('email', StarterAccounts::MEMBERS)->exists())->toBeFalse();
 });

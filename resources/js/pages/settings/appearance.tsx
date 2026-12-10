@@ -1,30 +1,22 @@
 import { Head } from '@inertiajs/react';
+import { Palette } from 'lucide-react';
 
 import AppearanceTabs from '@/components/appearance-tabs';
-import HeadingSmall from '@/components/heading-small';
-import { type BreadcrumbItem } from '@/types';
-
-import ImpersonatorNotice from '@/components/impersonator-notice';
+import { Panel } from '@/components/member/panel';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { type BreadcrumbItem } from '@/types';
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Appearance settings',
-        href: '/settings/appearance',
-    },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Appearance', href: '/settings/appearance' }];
 
 export default function Appearance() {
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Appearance settings" />
-            <ImpersonatorNotice />
+        <AppLayout breadcrumbs={breadcrumbs} title="Appearance" description="How your account pages look on this device.">
+            <Head title="Appearance" />
             <SettingsLayout>
-                <div className="space-y-6">
-                    <HeadingSmall title="Appearance settings" description="Update your account's appearance settings" />
+                <Panel icon={Palette} tone="slate" title="Theme" description="System follows your device's light or dark setting.">
                     <AppearanceTabs />
-                </div>
+                </Panel>
             </SettingsLayout>
         </AppLayout>
     );

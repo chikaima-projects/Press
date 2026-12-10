@@ -1,11 +1,11 @@
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Transition } from '@headlessui/react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { UserRound } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import DeleteUser from '@/components/delete-user';
-import HeadingSmall from '@/components/heading-small';
-import ImpersonatorNotice from '@/components/impersonator-notice';
+import { Panel } from '@/components/member/panel';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,14 +37,11 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Profile settings" />
-            <ImpersonatorNotice />
+        <AppLayout breadcrumbs={breadcrumbs} title="Profile" description="Your name and the email address you sign in with.">
+            <Head title="Profile" />
             <SettingsLayout>
-                <div className="space-y-6">
-                    <HeadingSmall title="Profile information" description="Update your name and email address" />
-
-                    <form onSubmit={submit} className="space-y-6">
+                <Panel icon={UserRound} tone="sky" title="Profile information" description="Shown on your account and used for emails.">
+                    <form onSubmit={submit} className="space-y-5">
                         <div className="grid gap-2">
                             <Label htmlFor="name">Name</Label>
 
@@ -79,8 +76,8 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                         </div>
 
                         {mustVerifyEmail && auth.user.email_verified_at === null && (
-                            <div>
-                                <p className="text-muted-foreground -mt-4 text-sm">
+                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 dark:border-amber-500/30 dark:bg-amber-500/10">
+                                <p className="text-sm text-amber-900 dark:text-amber-100">
                                     Your email address is unverified.{' '}
                                     <Link
                                         href={route('verification.send')}
@@ -100,8 +97,8 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             </div>
                         )}
 
-                        <div className="flex items-center gap-4">
-                            <Button disabled={processing}>Save</Button>
+                        <div className="flex items-center gap-4 border-t pt-4">
+                            <Button disabled={processing}>Save changes</Button>
 
                             <Transition
                                 show={recentlySuccessful}
@@ -110,11 +107,11 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="text-sm text-neutral-600">Saved</p>
+                                <p className="text-sm font-medium text-emerald-600">Saved</p>
                             </Transition>
                         </div>
                     </form>
-                </div>
+                </Panel>
 
                 <DeleteUser />
             </SettingsLayout>

@@ -2,6 +2,7 @@
 
 use App\Jobs\ExportWebsite;
 use App\Jobs\QueueHeartbeat;
+use App\Models\AccountEvent;
 use App\Services\Analytics\AnalyticsReport;
 use App\Services\Billing\WebhookService;
 use App\Services\Operations\HealthChecks;
@@ -38,6 +39,9 @@ Schedule::command('analytics:prune')->daily()->onOneServer();
 
 // Website exports are kept for a week (System > Import and export).
 Schedule::call(fn () => ExportWebsite::prune())->dailyAt('04:00')->name('cms:prune-exports')->onOneServer();
+
+// Members' account activity is kept for 90 days.
+Schedule::command('model:prune', ['--model' => [AccountEvent::class]])->dailyAt('04:15')->onOneServer();
 
 Schedule::command('billing:renewals')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
 

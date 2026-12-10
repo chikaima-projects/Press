@@ -5,8 +5,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Renames the product from Press by C to Press by C (short name CPress
- * is unchanged). Like the earlier rebrand, only settings that still hold a
+ * Renames the product to Press by C. Like the earlier rebrand, only settings that still hold a
  * starter default are changed; anything an administrator typed is kept.
  */
 return new class extends Migration

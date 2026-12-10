@@ -116,7 +116,7 @@ class UpdateManager
         }
 
         $release = Cache::remember(self::RELEASE_CACHE, now()->addMinutes(30), function () use ($repository) {
-            $request = Http::acceptJson()->connectTimeout(3)->timeout(5)->withHeaders(['User-Agent' => 'CPress-Updater', 'X-GitHub-Api-Version' => '2022-11-28']);
+            $request = Http::acceptJson()->connectTimeout(3)->timeout(5)->withHeaders(['User-Agent' => 'Press by C-Updater', 'X-GitHub-Api-Version' => '2022-11-28']);
             $token = trim((string) Setting::getValue('updates.token', ''));
 
             if ($token !== '') {

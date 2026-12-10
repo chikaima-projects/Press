@@ -96,16 +96,30 @@ test('creating and revoking a preview link from the page', function () {
     expect($link->fresh()->isActive())->toBeFalse();
 });
 
-test('the preset picker opens on the preset the draft is based on', function () {
+test('presets are shown as cards, with the one in use marked', function () {
+    $page = Livewire::test(Design::class)->set('data.theme', ['preset' => 'bold', ...ThemePresets::get('bold')]);
+
+    $cards = collect($page->instance()->presetCards())->keyBy('key');
+
+    expect($cards->keys()->all())->toContain('clean', 'editorial', 'bold', 'minimal')
+        ->and($cards['bold']['current'])->toBeTrue()
+        ->and($cards['bold']['changed'])->toBeFalse()
+        ->and($cards['clean']['current'])->toBeFalse();
+
+    $page->set('data.theme.colors.light.primary', '#123456');
+    expect(collect($page->instance()->presetCards())->firstWhere('key', 'bold')['changed'])->toBeTrue();
+});
+
+test('choosing a preset card asks first, and warns when your own changes would be lost', function () {
     Livewire::test(Design::class)
-        ->set('data.theme.preset', 'bold')
-        ->mountAction(TestAction::make('applyPreset')->schemaComponent('presetActions', 'form'))
-        ->assertActionDataSet(['preset' => 'bold']);
+        ->set('data.theme.colors.light.primary', '#123456')
+        ->mountAction(TestAction::make('applyPreset')->arguments(['preset' => 'editorial']))
+        ->assertMountedActionModalSee(['Use the Editorial theme?', 'Your own changes to the current theme will be lost']);
 });
 
 test('applying, saving and deleting presets from the page', function () {
     $page = Livewire::test(Design::class)
-        ->callAction(TestAction::make('applyPreset')->schemaComponent('presetActions', 'form'), ['preset' => 'bold'])
+        ->callAction(TestAction::make('applyPreset')->arguments(['preset' => 'bold']))
         ->assertSet('data.theme.preset', 'bold')
         ->assertSet('data.theme.colors.light.primary', ThemePresets::get('bold')['colors']['light']['primary']);
 

@@ -40,6 +40,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Support\Collection;
@@ -405,13 +406,13 @@ class Design extends Page implements HasForms
             ));
 
         return [
-            Section::make('Preset')
-                ->icon('heroicon-o-rectangle-stack')
-                ->description(fn () => $this->presetDescription())
+            Section::make('Theme preset')
+                ->icon('heroicon-o-swatch')
+                ->description(fn () => $this->presetDescription().' Click a preset to use it.')
                 ->schema([
                     Hidden::make('theme.preset'),
+                    View::make('filament.design.preset-cards'),
                     Actions::make([
-                        $this->applyPresetAction(),
                         $this->savePresetAction(),
                         ActionGroup::make([
                             $this->duplicatePresetAction(),
@@ -684,18 +685,19 @@ class Design extends Page implements HasForms
     // Presets
     // ---------------------------------------------------------------------
 
-    private function applyPresetAction(): Action
+    /**
+     * Opened from a preset card, with the preset's key as an argument.
+     */
+    public function applyPresetAction(): Action
     {
         return Action::make('applyPreset')
-            ->label('Apply a preset')
-            ->icon('heroicon-o-swatch')
-            ->size('sm')
-            ->modalDescription('Replaces the colours, typography and layout in the draft. Header, footer and menus stay as they are.')
-            ->schema([
-                Select::make('preset')->label('Preset')->options(fn () => $this->presets()->options())->required()->selectablePlaceholder(false),
-            ])
-            ->fillForm(fn (): array => ['preset' => $this->currentPreset()])
-            ->action(function (array $data): void {
+            ->requiresConfirmation()
+            ->modalIcon('heroicon-o-swatch')
+            ->modalHeading(fn (array $arguments) => 'Use the '.($this->presets()->label((string) ($arguments['preset'] ?? '')) ?? 'chosen').' theme?')
+            ->modalDescription(fn (array $arguments) => $this->presetWarning((string) ($arguments['preset'] ?? '')))
+            ->modalSubmitActionLabel('Use this theme')
+            ->action(function (array $arguments): void {
+                $data = ['preset' => (string) ($arguments['preset'] ?? '')];
                 $theme = $this->presets()->theme($data['preset']);
 
                 if ($theme === null) {
@@ -705,8 +707,61 @@ class Design extends Page implements HasForms
                 }
 
                 $this->data['theme'] = ['preset' => $data['preset'], ...$theme];
-                Notification::make()->title('Preset applied. Save the draft to keep it.')->success()->send();
+                Notification::make()->title('Theme applied to the draft')->body('Save the draft to keep it, and publish when you are ready.')->success()->send();
             });
+    }
+
+    private function presetWarning(string $key): string
+    {
+        $theme = (array) data_get($this->data, 'theme', []);
+        $customised = ! $this->presets()->matches($theme);
+
+        return 'This replaces the colours, fonts and layout in your draft.'
+            .($customised ? ' Your own changes to the current theme will be lost: use Save as preset first to keep them.' : '')
+            .' The header, footer, menus and pages stay as they are, and visitors see nothing until you publish.';
+    }
+
+    /**
+     * Each preset as a card: a small sample page in its colours and heading font.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function presetCards(): array
+    {
+        $theme = (array) data_get($this->data, 'theme', []);
+        $current = (string) ($theme['preset'] ?? '');
+        $cards = [];
+
+        foreach ($this->presets()->options() as $key => $label) {
+            $preset = $this->presets()->theme($key);
+
+            if ($preset === null) {
+                continue;
+            }
+
+            $colors = $preset['colors']['light'];
+            $fonts = ThemeOptions::FONTS;
+            $heading = $fonts[$preset['typography']['heading_font']] ?? $fonts['instrument_sans'];
+            $body = $fonts[$preset['typography']['body_font']] ?? $fonts['instrument_sans'];
+
+            $cards[] = [
+                'key' => $key,
+                'name' => Str::before($label, ' (saved)'),
+                'saved' => str_starts_with($key, ThemePresetLibrary::SAVED),
+                'current' => $key === $current,
+                'changed' => $key === $current && ! $this->presets()->matches($theme),
+                'background' => $colors['background'],
+                'text' => $colors['text'],
+                'muted' => $colors['text_muted'],
+                'primary' => $colors['primary'],
+                'swatches' => [$colors['primary'], $colors['secondary'], $colors['accent'], $colors['surface']],
+                'heading_font' => $heading['stack'],
+                'fonts' => $heading['label'] === $body['label'] ? $heading['label'] : $heading['label'].' and '.$body['label'],
+                'radius' => ThemeOptions::RADIUS[$preset['layout']['button'] === 'pill' ? 'lg' : $preset['layout']['radius']] ?? '0.5rem',
+            ];
+        }
+
+        return $cards;
     }
 
     private function savePresetAction(): Action
@@ -782,16 +837,6 @@ class Design extends Page implements HasForms
 
             throw new Halt;
         }
-    }
-
-    /**
-     * The preset the draft is based on, when it still exists, so the picker opens on it.
-     */
-    private function currentPreset(): ?string
-    {
-        $key = (string) data_get($this->data, 'theme.preset', '');
-
-        return $this->presets()->label($key) !== null ? $key : null;
     }
 
     private function presetDescription(): string

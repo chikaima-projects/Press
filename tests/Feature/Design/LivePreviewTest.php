@@ -68,7 +68,7 @@ test('unsaved changes only show in the preview of the person making them', funct
 
 test('applying a preset shows it in the preview straight away', function () {
     Livewire::test(Design::class)
-        ->callAction(TestAction::make('applyPreset')->schemaComponent('presetActions', 'form'), ['preset' => 'bold'])
+        ->callAction(TestAction::make('applyPreset')->arguments(['preset' => 'bold']))
         ->assertDispatched('design-preview-changed', fn (string $name, array $params) => $params['reload'] === false
             && str_contains($params['themeCss'], ThemePresets::get('bold')['colors']['light']['primary']));
 });

@@ -18,6 +18,7 @@ import {
     LogIn,
     type LucideIcon,
     MailCheck,
+    MessageSquare,
     Monitor,
     ShieldAlert,
     ShieldCheck,
@@ -81,6 +82,70 @@ interface DashboardProps {
     activity: ActivityItem[];
     /** Null when sessions are not kept in the database. */
     devices: Device[] | null;
+    /** Null while comments are off and the member has written none. */
+    comments: MemberComments | null;
+}
+
+interface MemberComments {
+    total: number;
+    waiting: number;
+    items: { id: number; body: string; status: 'pending' | 'approved' | 'spam'; at: string; post_title: string | null; url: string | null }[];
+}
+
+const COMMENT_STATUS: Record<string, { label: string; className: string }> = {
+    approved: { label: 'Published', className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
+    pending: { label: 'Waiting for approval', className: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
+    spam: { label: 'Not published', className: 'bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-300' },
+};
+
+function CommentsPanel({ comments }: { comments: MemberComments }) {
+    const description =
+        comments.total === 0
+            ? 'Comments you leave on posts appear here'
+            : `${comments.total} in all${comments.waiting > 0 ? `, ${comments.waiting} waiting for approval` : ''}`;
+
+    return (
+        <Panel icon={MessageSquare} tone="fuchsia" title="Your comments" description={description} bodyClassName="p-0">
+            {comments.items.length === 0 ? (
+                <p className="text-muted-foreground px-5 py-4 text-sm">
+                    You have not commented yet.{' '}
+                    <Link href="/blog" className="text-primary font-medium hover:underline">
+                        Read the blog
+                    </Link>
+                </p>
+            ) : (
+                <ul className="divide-y">
+                    {comments.items.map((comment) => {
+                        const status = COMMENT_STATUS[comment.status] ?? COMMENT_STATUS.pending;
+
+                        return (
+                            <li key={comment.id} className="px-5 py-3">
+                                <div className="flex items-center gap-2 text-xs">
+                                    <span className={cn('rounded-full px-2 py-0.5 font-medium', status.className)}>{status.label}</span>
+                                    <span className="text-muted-foreground" title={fullDate(comment.at)}>
+                                        {timeAgo(comment.at)}
+                                    </span>
+                                </div>
+                                <p className="mt-1 line-clamp-2 text-sm">{comment.body}</p>
+                                {comment.post_title && (
+                                    <p className="text-muted-foreground mt-0.5 truncate text-xs">
+                                        On{' '}
+                                        {comment.url ? (
+                                            <a href={comment.url} className="text-primary font-medium hover:underline">
+                                                {comment.post_title}
+                                            </a>
+                                        ) : (
+                                            comment.post_title
+                                        )}
+                                    </p>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </Panel>
+    );
 }
 
 const ICONS: Record<string, LucideIcon> = {
@@ -365,7 +430,7 @@ function DevicesPanel({ devices, previous }: { devices: Device[]; previous: Stat
     );
 }
 
-export default function Dashboard({ subscription, paymentsAvailable, stats, activity, devices }: DashboardProps) {
+export default function Dashboard({ subscription, paymentsAvailable, stats, activity, devices, comments }: DashboardProps) {
     const { auth, modules, status } = usePage<SharedData & { status?: string }>().props;
     const billingEnabled = modules.billing.enabled;
     const firstName = auth.user?.name?.split(' ')[0];
@@ -446,9 +511,18 @@ export default function Dashboard({ subscription, paymentsAvailable, stats, acti
             </div>
 
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-                <Panel icon={Activity} tone="indigo" title="Recent activity" description="Sign-ins, account changes and payments" bodyClassName="p-0">
-                    <ActivityList items={activity} />
-                </Panel>
+                <div className="space-y-5">
+                    <Panel
+                        icon={Activity}
+                        tone="indigo"
+                        title="Recent activity"
+                        description="Sign-ins, account changes and payments"
+                        bodyClassName="p-0"
+                    >
+                        <ActivityList items={activity} />
+                    </Panel>
+                    {comments && <CommentsPanel comments={comments} />}
+                </div>
 
                 <div className="space-y-5">
                     {billingEnabled &&

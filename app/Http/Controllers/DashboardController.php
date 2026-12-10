@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AccountEvent;
 use App\Models\BillingEvent;
 use App\Models\BillingPayment;
+use App\Models\Comment;
 use App\Models\CustomerSubscription;
 use App\Models\NewsletterSubscriber;
 use App\Models\Setting;
@@ -19,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,7 +46,39 @@ class DashboardController extends Controller
             'stats' => $this->stats($user),
             'activity' => $this->activity($user),
             'devices' => $this->devices($request, $user),
+            'comments' => $this->comments($user),
         ]);
+    }
+
+    /**
+     * The member's latest comments and where each stands, while comments are on
+     * (or once they have written any).
+     *
+     * @return array{total: int, waiting: int, items: list<array<string, mixed>>}|null
+     */
+    private function comments(User $user): ?array
+    {
+        $query = Comment::query()->where('user_id', $user->getKey());
+        $total = (clone $query)->count();
+
+        if ($total === 0 && ! (Features::enabled(Features::BLOG) && Features::enabled(Features::COMMENTS))) {
+            return null;
+        }
+
+        return [
+            'total' => $total,
+            'waiting' => (clone $query)->pending()->count(),
+            'items' => $query->with('post')->latest()->limit(5)->get()->map(fn (Comment $comment) => [
+                'id' => $comment->getKey(),
+                'body' => Str::limit($comment->body, 140),
+                'status' => $comment->status->value,
+                'at' => $comment->created_at->toIso8601String(),
+                'post_title' => $comment->post?->draft_title,
+                'url' => $comment->post?->isLive() && ! $comment->post->trashed() && $comment->isApproved()
+                    ? route('blog.show', ['slug' => $comment->post->published_slug]).'#comments'
+                    : null,
+            ])->values()->all(),
+        ];
     }
 
     /**

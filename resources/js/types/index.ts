@@ -32,6 +32,7 @@ export interface Features {
     blog: boolean;
     newsletter: boolean;
     contact_forms: boolean;
+    comments: boolean;
     public_search: boolean;
     dark_mode: boolean;
 }

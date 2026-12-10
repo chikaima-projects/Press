@@ -55,6 +55,7 @@ trait EditsContent
             }
 
             $editor->syncPlans($record, $data);
+            $editor->syncComments($record, $data);
         });
 
         return $this->refreshContent();

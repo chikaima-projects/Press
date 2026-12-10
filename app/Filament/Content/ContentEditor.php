@@ -37,6 +37,10 @@ final class ContentEditor
         unset($input['password_hash']);
         $input['plan_ids'] = array_map('intval', $content->plans()->pluck('subscription_plans.id')->all());
 
+        if ($content instanceof Post) {
+            $input['comments_enabled'] = $content->comments_enabled;
+        }
+
         return $input;
     }
 
@@ -106,6 +110,19 @@ final class ContentEditor
         if ($changes['attached'] !== [] || $changes['detached'] !== []) {
             app(PublicCache::class)->flush();
             app(SearchIndex::class)->sync($content);
+        }
+    }
+
+    /**
+     * Allow or stop comments on a post. Like plans, this is not part of the
+     * versioned draft, so it applies straight away.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function syncComments(VersionedModel $content, array $data): void
+    {
+        if ($content instanceof Post && array_key_exists('comments_enabled', $data)) {
+            $content->forceFill(['comments_enabled' => (bool) $data['comments_enabled']])->saveQuietly();
         }
     }
 

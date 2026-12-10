@@ -3,19 +3,28 @@
 namespace App\Filament\Content;
 
 use App\Enums\ContentState;
+use App\Filament\Resources\PageResource;
+use App\Filament\Resources\PostResource;
 use App\Models\Post;
+use App\Models\User;
 use App\Models\VersionedModel;
 use App\Services\Content\ContentPublisher;
+use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * List screen shared by pages and posts.
@@ -78,9 +87,14 @@ final class ContentTable
                     }),
                 TrashedFilter::make(),
             ])
+            // Clicking a row edits it; "View" opens the live page in a new tab.
+            ->recordUrl(fn (VersionedModel $record) => $record->trashed() || Gate::denies('update', $record)
+                ? null
+                : ($isPost ? PostResource::getUrl('edit', ['record' => $record]) : PageResource::getUrl('edit', ['record' => $record])))
             ->recordActions([
                 EditAction::make()->hidden(fn (VersionedModel $record) => $record->trashed()),
-                Action::make('view')
+                // Not named "view": Filament would open it when a row is clicked.
+                Action::make('viewLive')
                     ->label('View')
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->color('gray')
@@ -92,6 +106,66 @@ final class ContentTable
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->visible(fn (VersionedModel $record) => $record->trashed() && Gate::allows('restore', $record))
                     ->action(fn (VersionedModel $record) => app(ContentPublisher::class)->restoreTrashed(Auth::user(), $record)),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    self::bulk('publish', 'Publish', 'heroicon-o-rocket-launch', 'success', 'publish', 'published',
+                        fn (ContentPublisher $p, User $u, VersionedModel $c) => $c->trashed() || $c->isArchived() ? false : $p->publish($u, $c)),
+                    self::bulk('unpublish', 'Unpublish', 'heroicon-o-eye-slash', 'gray', 'publish', 'taken offline',
+                        fn (ContentPublisher $p, User $u, VersionedModel $c) => $c->trashed() || ! $c->isLive() ? false : $p->unpublish($u, $c)),
+                    self::bulk('archive', 'Archive', 'heroicon-o-archive-box', 'gray', 'publish', 'archived',
+                        fn (ContentPublisher $p, User $u, VersionedModel $c) => $c->trashed() || $c->isArchived() ? false : $p->archive($u, $c)),
+                    self::bulk('trash', 'Move to trash', 'heroicon-o-trash', 'danger', 'delete', 'moved to the trash',
+                        fn (ContentPublisher $p, User $u, VersionedModel $c) => $c->trashed() ? false : $p->trash($u, $c),
+                        'They are taken offline straight away. Restore them from the Trashed filter.'),
+                    self::bulk('restore', 'Restore from trash', 'heroicon-o-arrow-uturn-left', 'gray', 'restore', 'restored as drafts',
+                        fn (ContentPublisher $p, User $u, VersionedModel $c) => $c->trashed() ? $p->restoreTrashed($u, $c) : false),
+                ]),
             ]);
+    }
+
+    /**
+     * A bulk action that runs one publishing step on each selected item the
+     * person may change, then says how many were done and how many skipped.
+     *
+     * @param  Closure(ContentPublisher, User, VersionedModel): mixed  $step  Returns false to skip an item.
+     */
+    private static function bulk(string $name, string $label, string $icon, string $color, string $ability, string $done, Closure $step, ?string $warning = null): BulkAction
+    {
+        return BulkAction::make($name)
+            ->label($label)
+            ->icon($icon)
+            ->color($color)
+            ->requiresConfirmation()
+            ->modalHeading($label.' the selected items?')
+            ->modalDescription($warning)
+            ->deselectRecordsAfterCompletion()
+            ->action(function (Collection $records) use ($ability, $done, $step): void {
+                /** @var User $actor */
+                $actor = Auth::user();
+                $publisher = app(ContentPublisher::class);
+                [$changed, $skipped] = [0, 0];
+
+                foreach ($records as $record) {
+                    if (! $record instanceof VersionedModel || Gate::forUser($actor)->denies($ability, $record)) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    try {
+                        $step($publisher, $actor, $record->fresh() ?? $record) === false ? $skipped++ : $changed++;
+                    } catch (Throwable) {
+                        // Not ready (e.g. fails publishing checks) or changed meanwhile.
+                        $skipped++;
+                    }
+                }
+
+                Notification::make()
+                    ->title(trans_choice('{0}Nothing was :done|{1}1 item :done|[2,*]:count items :done', $changed, ['done' => $done]))
+                    ->body($skipped > 0 ? trans_choice('{1}1 was skipped: it was not in a state for this, or you may not change it.|[2,*]:count were skipped: they were not in a state for this, or you may not change them.', $skipped) : null)
+                    ->color($changed > 0 ? 'success' : 'warning')
+                    ->send();
+            });
     }
 }

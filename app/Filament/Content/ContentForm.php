@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Models\VersionedModel;
 use App\Services\Website\SiteInfo;
+use App\Support\Features;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -187,6 +188,12 @@ final class ContentForm
                     ->searchable(),
                 Toggle::make('featured')->label('Feature on the blog'),
                 Toggle::make('toc_enabled')->label('Show a table of contents'),
+                Toggle::make('comments_enabled')
+                    ->label('Allow comments')
+                    ->default(true)
+                    ->helperText(fn () => Features::enabled(Features::COMMENTS)
+                        ? 'Changes straight away, without publishing.'
+                        : 'Comments are off for the whole website (Posts › Comments › Settings).'),
             ]),
         ];
     }

@@ -24,6 +24,7 @@ trait CreatesContent
         try {
             $content = app(ContentDraftService::class)->create(Auth::user(), $class, $editor->toInput($class, $data));
             $editor->syncPlans($content, $data);
+            $editor->syncComments($content, $data);
 
             return $content;
         } catch (ValidationException $e) {

@@ -2,7 +2,7 @@
 
 # Press by C
 
-Press by C (Press by C) is a self-hosted content management system and structured website builder for business sites, portfolios, product and landing pages, memberships, blogs and personal sites. Pages are composed from validated content blocks, every save is kept as a version, and changes move through review and scheduled publishing before they go live.
+Press by C is a self-hosted content management system and structured website builder for business sites, portfolios, product and landing pages, memberships, blogs and personal sites. Pages are composed from validated content blocks, every save is kept as a version, and changes move through review and scheduled publishing before they go live.
 
 Website: https://press.chikaima.com
 

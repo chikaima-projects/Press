@@ -37,22 +37,20 @@ use Throwable;
  */
 class AdminPanelProvider extends PanelProvider
 {
-    protected string $brandName = 'Admin Panel'; // Fallback
+    private const DEFAULT_BRAND_NAME = 'Press by C';
 
     public function boot(): void
     {
         // Form dialogs show an icon chip beside their title.
         CreateAction::configureUsing(fn (CreateAction $action) => $action->modalIcon(Heroicon::OutlinedPlusCircle));
         EditAction::configureUsing(fn (EditAction $action) => $action->modalIcon(Heroicon::OutlinedPencilSquare));
-
-        if ($this->settingsTableExists()) {
-            $this->brandName = Setting::getValue('site.name', 'Admin Panel');
-        }
     }
 
     public function name(): string
     {
-        return $this->brandName;
+        $name = $this->settingsTableExists() ? Setting::getValue('site.name') : null;
+
+        return is_string($name) && trim($name) !== '' ? $name : self::DEFAULT_BRAND_NAME;
     }
 
     private function settingsTableExists(): bool
@@ -72,7 +70,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->profile(EditProfile::class)
-            ->brandName($this->name())
+            ->brandName(fn () => $this->name())
             ->brandLogo(fn () => view('filament.brand', ['name' => $this->name()]))
             ->brandLogoHeight('2rem')
             ->favicon(asset('favicon.svg'))

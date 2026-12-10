@@ -36,3 +36,22 @@ test('visitors who are not signed in are asked to sign in', function () {
 test('the admin top bar has no search box', function () {
     $this->actingAs(cmsUser('admin'))->get('/admin')->assertOk()->assertDontSee('fi-global-search', false);
 });
+
+test('the admin logo and browser title use the site name or the product name', function (?string $siteName, string $brand) {
+    Setting::query()->where('key', 'site.name')->delete();
+
+    if ($siteName !== null) {
+        Setting::query()->create(['key' => 'site.name', 'value' => $siteName, 'type' => 'string', 'group' => 'site']);
+    }
+
+    $html = $this->actingAs(cmsUser('admin'))->get('/admin')
+        ->assertOk()
+        ->assertSee('<span>'.$brand.'</span>', false)
+        ->assertDontSee('Admin Panel')
+        ->getContent();
+
+    expect($html)->toMatch('/<title>[^<]*'.preg_quote($brand, '/').'\s*<\/title>/');
+})->with([
+    'default' => [null, 'Press by C'],
+    'custom site name' => ['Brightline', 'Brightline'],
+]);

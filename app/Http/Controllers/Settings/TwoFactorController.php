@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\TwoFactorAuthenticationProvider;
 
 /**
@@ -67,6 +68,9 @@ class TwoFactorController extends Controller
         $user->forceFill([
             'two_factor_confirmed_at' => now(),
         ])->save();
+
+        // The same event Fortify's own confirm action sends.
+        TwoFactorAuthenticationConfirmed::dispatch($user);
 
         return back()->with('status', 'two-factor-authentication-confirmed');
     }

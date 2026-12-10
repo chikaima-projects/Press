@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountEvent;
+use App\Services\Account\AccountActivity;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -30,15 +32,20 @@ class ProfileController extends Controller
     /**
      * Update the user's profile settings.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request, AccountActivity $activity): RedirectResponse
     {
         $request->user()->fill($request->validated());
+        $changed = array_keys(array_intersect_key($request->user()->getDirty(), ['name' => true, 'email' => true]));
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        if ($changed !== []) {
+            $activity->record($request->user(), AccountEvent::PROFILE_UPDATED, ['changed' => $changed]);
+        }
 
         return to_route('settings.profile.edit');
     }

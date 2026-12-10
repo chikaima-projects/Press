@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountEvent;
+use App\Services\Account\AccountActivity;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +33,7 @@ class PasswordController extends Controller
     /**
      * Update the user's password.
      */
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, AccountActivity $activity): RedirectResponse
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
@@ -43,6 +45,8 @@ class PasswordController extends Controller
         ]);
 
         Auth::logoutOtherDevices($validated['password']);
+
+        $activity->record($request->user(), AccountEvent::PASSWORD_CHANGED);
 
         return back();
     }

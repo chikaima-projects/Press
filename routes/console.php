@@ -5,6 +5,7 @@ use App\Jobs\QueueHeartbeat;
 use App\Models\AccountEvent;
 use App\Services\Analytics\AnalyticsReport;
 use App\Services\Billing\WebhookService;
+use App\Services\Comments\Comments;
 use App\Services\Operations\HealthChecks;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -44,6 +45,9 @@ Schedule::call(fn () => ExportWebsite::prune())->dailyAt('04:00')->name('cms:pru
 Schedule::command('model:prune', ['--model' => [AccountEvent::class]])->dailyAt('04:15')->onOneServer();
 
 Schedule::command('billing:renewals')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
+
+// Commenters' IP addresses and browsers are only kept while they help deal with spam.
+Schedule::call(fn () => app(Comments::class)->forgetOldDetails())->dailyAt('04:30')->name('comments:forget-old-details')->onOneServer();
 
 // Keeps the "update available" badge in the admin current without calling GitHub on page loads.
 Schedule::command('cms:update --check')->hourly()->withoutOverlapping()->onOneServer();

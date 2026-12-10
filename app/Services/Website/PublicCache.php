@@ -21,7 +21,7 @@ class PublicCache
 
     public function version(): string
     {
-        return (string) Cache::rememberForever(self::VERSION_KEY, fn (): string => Str::random(16));
+        return (string) Cache::memo()->rememberForever(self::VERSION_KEY, fn (): string => Str::random(16));
     }
 
     /**
@@ -41,6 +41,6 @@ class PublicCache
      */
     public function flush(): void
     {
-        DB::afterCommit(fn () => Cache::forever(self::VERSION_KEY, Str::random(16)));
+        DB::afterCommit(fn () => Cache::memo()->forever(self::VERSION_KEY, Str::random(16)));
     }
 }

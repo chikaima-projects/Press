@@ -51,7 +51,7 @@ class SiteDesignService
      */
     public function published(): array
     {
-        $data = Cache::rememberForever(self::CACHE_KEY, function (): array {
+        $data = Cache::memo()->rememberForever(self::CACHE_KEY, function (): array {
             $version = SiteDesign::query()->first()?->publishedVersion;
 
             return $version->data ?? DesignDocument::defaults();
@@ -216,7 +216,7 @@ class SiteDesignService
             return $state;
         });
 
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
         app(PublicCache::class)->flush();
 
         return $state->fresh(['draftVersion', 'publishedVersion']) ?? $state;

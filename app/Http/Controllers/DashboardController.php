@@ -179,7 +179,9 @@ class DashboardController extends Controller
             ->limit(self::ACTIVITY_ITEMS)
             ->get()
             ->map(function (BillingEvent $event): array {
-                $payload = is_string($event->payload) ? json_decode($event->payload, true) : $event->payload;
+                // Webhooks store an already-encoded string in this JSON column: decode until it is an array.
+                $payload = json_decode((string) $event->getRawOriginal('payload'), true);
+                $payload = is_string($payload) ? json_decode($payload, true) : $payload;
                 $amount = fn (string $key): ?array => is_numeric(data_get($payload, $key))
                     ? ['value' => (int) data_get($payload, $key), 'currency' => strtoupper((string) data_get($payload, 'currency', ''))]
                     : null;

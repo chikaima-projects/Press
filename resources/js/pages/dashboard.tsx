@@ -1,16 +1,31 @@
-import ImpersonatorNotice from '@/components/impersonator-notice';
+import { Fact, Panel } from '@/components/member/panel';
+import { TONES, type Tone } from '@/components/member/tones';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 import { formatBillingDate, formatBillingPrice } from '@/modules/billing/lib/format';
 import { billingJsonRequest } from '@/modules/billing/lib/request';
-import { SharedData, type BreadcrumbItem } from '@/types';
+import { type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarClock, CreditCard, Gem, KeyRound, UserRound } from 'lucide-react';
-import { useState } from 'react';
-
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
+import {
+    Activity,
+    CalendarDays,
+    CreditCard,
+    Gem,
+    KeyRound,
+    LifeBuoy,
+    LogIn,
+    type LucideIcon,
+    MailCheck,
+    Monitor,
+    ShieldAlert,
+    ShieldCheck,
+    ShieldOff,
+    Smartphone,
+    UserRound,
+} from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 
 interface SubscriptionSummary {
     id: number;
@@ -26,20 +41,199 @@ interface SubscriptionSummary {
     can_cancel: boolean;
 }
 
-const STATUS: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
-    active: { label: 'Active', variant: 'default' },
-    trialing: { label: 'Free trial', variant: 'secondary' },
-    past_due: { label: 'Payment due', variant: 'destructive' },
-    incomplete: { label: 'Awaiting payment', variant: 'outline' },
+interface Stats {
+    member_since: string | null;
+    email_verified: boolean;
+    /** Null when two-factor authentication is turned off for the site. */
+    two_factor: boolean | null;
+    sign_ins: number;
+    failed_sign_ins: number;
+    previous_sign_in: { at: string | null; device: string } | null;
+    /** Null when billing is off. */
+    payments: number | null;
+    /** Null when the newsletter is off; "none" when this address never signed up. */
+    newsletter: string | null;
+}
+
+interface ActivityItem {
+    key: string;
+    kind: string;
+    title: string;
+    tone: Tone;
+    detail: string | null;
+    ip: string | null;
+    amount: { value: number; currency: string } | null;
+    at: string | null;
+}
+
+interface Device {
+    current: boolean;
+    name: string;
+    mobile: boolean;
+    ip: string | null;
+    last_active: string;
+}
+
+interface DashboardProps {
+    subscription: SubscriptionSummary | null;
+    paymentsAvailable: boolean;
+    stats: Stats;
+    activity: ActivityItem[];
+    /** Null when sessions are not kept in the database. */
+    devices: Device[] | null;
+}
+
+const ICONS: Record<string, LucideIcon> = {
+    signed_in: LogIn,
+    sign_in_failed: ShieldAlert,
+    password_changed: KeyRound,
+    password_reset: KeyRound,
+    profile_updated: UserRound,
+    email_verified: MailCheck,
+    two_factor_on: ShieldCheck,
+    two_factor_off: ShieldOff,
+    recovery_codes_new: LifeBuoy,
+    recovery_code_used: LifeBuoy,
+    payment: CreditCard,
+    subscription: Gem,
 };
 
-function SubscriptionCard({ subscription }: { subscription: SubscriptionSummary }) {
+const STATUS: Record<string, { label: string; className: string }> = {
+    active: { label: 'Active', className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
+    trialing: { label: 'Free trial', className: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' },
+    past_due: { label: 'Payment due', className: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' },
+    incomplete: { label: 'Awaiting payment', className: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
+};
+
+const NEWSLETTER: Record<string, string> = {
+    subscribed: 'Subscribed',
+    pending: 'Waiting for you to confirm',
+    unsubscribed: 'Unsubscribed',
+    none: 'Not subscribed',
+};
+
+const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+
+/** "5 minutes ago", "yesterday", then a date after a week. */
+function timeAgo(iso: string | null): string {
+    if (!iso) {
+        return '';
+    }
+
+    const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000);
+    const steps: [number, Intl.RelativeTimeFormatUnit][] = [
+        [60, 'second'],
+        [3600, 'minute'],
+        [86400, 'hour'],
+        [604800, 'day'],
+    ];
+
+    if (Math.abs(seconds) < 45) {
+        return 'just now';
+    }
+
+    for (const [limit, unit] of steps) {
+        if (Math.abs(seconds) < limit) {
+            const size = unit === 'second' ? 1 : unit === 'minute' ? 60 : unit === 'hour' ? 3600 : 86400;
+
+            return relative.format(Math.round(seconds / size), unit);
+        }
+    }
+
+    return formatBillingDate(iso);
+}
+
+function fullDate(iso: string | null): string | undefined {
+    return iso ? new Date(iso).toLocaleString() : undefined;
+}
+
+function StatTile({
+    icon: Icon,
+    tone,
+    label,
+    value,
+    note,
+    href,
+}: {
+    icon: LucideIcon;
+    tone: Tone;
+    label: string;
+    value: ReactNode;
+    note?: ReactNode;
+    href?: string;
+}) {
+    const body = (
+        <>
+            <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', TONES[tone])}>
+                <Icon className="size-[18px]" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+                <p className="text-muted-foreground text-xs font-medium">{label}</p>
+                <p className="truncate text-lg leading-tight font-semibold">{value}</p>
+                {note && <p className="text-muted-foreground truncate text-xs">{note}</p>}
+            </div>
+        </>
+    );
+    const className = 'bg-card flex items-center gap-3 rounded-xl border p-4 shadow-xs';
+
+    return href ? (
+        <Link href={href} className={cn(className, 'hover:border-primary/30 transition-colors')}>
+            {body}
+        </Link>
+    ) : (
+        <div className={className}>{body}</div>
+    );
+}
+
+function ActivityList({ items }: { items: ActivityItem[] }) {
+    if (items.length === 0) {
+        return (
+            <p className="text-muted-foreground px-5 py-8 text-center text-sm">
+                Nothing yet. Sign-ins, changes to your account and payments will show here.
+            </p>
+        );
+    }
+
+    return (
+        <ol className="divide-y">
+            {items.map((item) => {
+                const Icon = ICONS[item.kind] ?? Activity;
+                const details = [
+                    item.detail,
+                    item.amount ? formatBillingPrice(item.amount.value, item.amount.currency || undefined) : null,
+                    item.ip,
+                ].filter(Boolean);
+
+                return (
+                    <li key={item.key} className="flex items-start gap-3 px-5 py-3">
+                        <span className={cn('mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md', TONES[item.tone] ?? TONES.slate)}>
+                            <Icon className="size-3.5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium">{item.title}</p>
+                            {details.length > 0 && <p className="text-muted-foreground truncate text-xs">{details.join(' · ')}</p>}
+                        </div>
+                        <time
+                            dateTime={item.at ?? undefined}
+                            title={fullDate(item.at)}
+                            className="text-muted-foreground shrink-0 pt-0.5 text-xs whitespace-nowrap"
+                        >
+                            {timeAgo(item.at)}
+                        </time>
+                    </li>
+                );
+            })}
+        </ol>
+    );
+}
+
+function PlanPanel({ subscription }: { subscription: SubscriptionSummary }) {
     const [confirming, setConfirming] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const status = subscription.ends_at_period_end
-        ? { label: 'Ends soon', variant: 'outline' as const }
-        : (STATUS[subscription.status] ?? { label: subscription.status, variant: 'outline' as const });
+        ? { label: 'Ends soon', className: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' }
+        : (STATUS[subscription.status] ?? { label: subscription.status, className: '' });
     const free = subscription.provider === 'free' || subscription.amount === 0;
 
     const cancel = async () => {
@@ -48,7 +242,7 @@ function SubscriptionCard({ subscription }: { subscription: SubscriptionSummary 
 
         try {
             await billingJsonRequest(route('subscriptions.cancel', subscription.id), { method: 'POST', body: { immediately: false } });
-            router.reload({ only: ['subscription'] });
+            router.reload({ only: ['subscription', 'activity'] });
             setConfirming(false);
         } catch (e) {
             setError(e instanceof Error ? e.message : 'The subscription could not be cancelled.');
@@ -58,152 +252,235 @@ function SubscriptionCard({ subscription }: { subscription: SubscriptionSummary 
     };
 
     return (
-        <Card className="lg:col-span-2">
-            <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <CardDescription>Your plan</CardDescription>
-                        <CardTitle className="font-site-heading mt-1 text-2xl">{subscription.plan ?? 'Subscription'}</CardTitle>
-                    </div>
-                    <Badge variant={status.variant}>{status.label}</Badge>
-                </div>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="flex items-start gap-3">
-                    <CreditCard className="text-muted-foreground mt-0.5 size-5" aria-hidden="true" />
-                    <div>
-                        <p className="text-muted-foreground text-xs">Price</p>
-                        <p className="font-medium">
-                            {free
-                                ? 'Free'
-                                : `${formatBillingPrice(subscription.amount, subscription.currency)} / ${subscription.interval === 'annually' ? 'year' : 'month'}`}
-                        </p>
-                        {!free && (
-                            <p className="text-muted-foreground text-xs">
-                                Paid with {subscription.provider === 'paystack' ? 'Paystack' : 'card (Stripe)'}
-                            </p>
-                        )}
-                    </div>
-                </div>
+        <Panel
+            icon={Gem}
+            tone="emerald"
+            title={subscription.plan ?? 'Your plan'}
+            actions={
+                <Badge variant="outline" className={cn('border-transparent', status.className)}>
+                    {status.label}
+                </Badge>
+            }
+            bodyClassName="space-y-4"
+        >
+            <div className="grid grid-cols-2 gap-3">
+                <Fact label="Price">
+                    {free
+                        ? 'Free'
+                        : `${formatBillingPrice(subscription.amount, subscription.currency)} / ${subscription.interval === 'annually' ? 'year' : 'month'}`}
+                </Fact>
                 {subscription.period_end && !free && (
-                    <div className="flex items-start gap-3">
-                        <CalendarClock className="text-muted-foreground mt-0.5 size-5" aria-hidden="true" />
-                        <div>
-                            <p className="text-muted-foreground text-xs">{subscription.ends_at_period_end ? 'Access ends' : 'Renews'}</p>
-                            <p className="font-medium">{formatBillingDate(subscription.period_end)}</p>
-                        </div>
-                    </div>
+                    <Fact label={subscription.ends_at_period_end ? 'Access ends' : 'Renews'}>{formatBillingDate(subscription.period_end)}</Fact>
                 )}
-                {error && (
-                    <p role="alert" className="text-destructive text-sm sm:col-span-2">
-                        {error}
+            </div>
+
+            {error && (
+                <p role="alert" className="text-destructive text-sm">
+                    {error}
+                </p>
+            )}
+
+            {confirming ? (
+                <div className="rounded-lg border border-red-200 bg-red-50/60 p-3 text-sm dark:border-red-500/30 dark:bg-red-500/10">
+                    <p className="font-medium">Cancel your subscription?</p>
+                    <p className="text-muted-foreground mt-0.5 text-xs">
+                        You will not be charged again, and keep access until{' '}
+                        {subscription.period_end ? formatBillingDate(subscription.period_end) : 'the end of the current period'}.
                     </p>
-                )}
-                {confirming && (
-                    <div className="border-destructive/30 bg-destructive/5 rounded-lg border p-4 text-sm sm:col-span-2">
-                        <p className="font-medium">Cancel your subscription?</p>
-                        <p className="text-muted-foreground mt-1">
-                            You will not be charged again. You keep access until{' '}
-                            {subscription.period_end ? formatBillingDate(subscription.period_end) : 'the end of the current period'}.
-                        </p>
-                        <div className="mt-3 flex gap-2">
-                            <Button variant="destructive" size="sm" onClick={cancel} disabled={busy}>
-                                {busy ? 'Cancelling…' : 'Yes, cancel'}
-                            </Button>
-                            <Button variant="outline" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
-                                Keep my plan
-                            </Button>
-                        </div>
+                    <div className="mt-2.5 flex gap-2">
+                        <Button variant="destructive" size="sm" onClick={cancel} disabled={busy}>
+                            {busy ? 'Cancelling…' : 'Yes, cancel'}
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
+                            Keep it
+                        </Button>
                     </div>
-                )}
-            </CardContent>
-            <CardFooter className="flex flex-wrap gap-2">
-                <Button asChild>
-                    <Link href={route('subscriptions.show', subscription.id)}>Manage subscription</Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href={route('pricing.show')}>See plans</Link>
-                </Button>
-                {subscription.can_cancel && !confirming && (
-                    <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirming(true)}>
-                        Cancel subscription
+                </div>
+            ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button asChild size="sm">
+                        <Link href={route('subscriptions.show', subscription.id)}>Manage</Link>
                     </Button>
-                )}
-            </CardFooter>
-        </Card>
+                    <Button asChild size="sm" variant="outline">
+                        <Link href={route('pricing.show')}>Change plan</Link>
+                    </Button>
+                    {subscription.can_cancel && (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive ml-auto"
+                            onClick={() => setConfirming(true)}
+                        >
+                            Cancel
+                        </Button>
+                    )}
+                </div>
+            )}
+        </Panel>
     );
 }
 
-export default function Dashboard({ subscription, paymentsAvailable }: { subscription: SubscriptionSummary | null; paymentsAvailable: boolean }) {
+function DevicesPanel({ devices, previous }: { devices: Device[]; previous: Stats['previous_sign_in'] }) {
+    return (
+        <Panel icon={Monitor} tone="sky" title="Signed-in devices" bodyClassName="p-0">
+            <ul className="divide-y">
+                {devices.map((device, index) => {
+                    const Icon = device.mobile ? Smartphone : Monitor;
+
+                    return (
+                        <li key={index} className="flex items-center gap-3 px-5 py-3">
+                            <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium">{device.name}</p>
+                                <p className="text-muted-foreground truncate text-xs">
+                                    {[device.ip, device.current ? null : `active ${timeAgo(device.last_active)}`].filter(Boolean).join(' · ')}
+                                </p>
+                            </div>
+                            {device.current && (
+                                <Badge
+                                    variant="outline"
+                                    className="border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                >
+                                    This device
+                                </Badge>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+            {previous && (
+                <p className="text-muted-foreground border-t px-5 py-2.5 text-xs">
+                    Previous sign-in: <span title={fullDate(previous.at)}>{timeAgo(previous.at)}</span> on {previous.device}
+                </p>
+            )}
+            <p className="text-muted-foreground border-t px-5 py-2.5 text-xs">
+                Don&apos;t recognise one?{' '}
+                <Link href={route('settings.password.edit')} className="text-primary font-medium hover:underline">
+                    Change your password
+                </Link>{' '}
+                to sign out everywhere else.
+            </p>
+        </Panel>
+    );
+}
+
+export default function Dashboard({ subscription, paymentsAvailable, stats, activity, devices }: DashboardProps) {
     const { auth, modules, status } = usePage<SharedData & { status?: string }>().props;
     const billingEnabled = modules.billing.enabled;
     const firstName = auth.user?.name?.split(' ')[0];
+    const memberDays = stats.member_since ? Math.max(1, Math.round((Date.now() - new Date(stats.member_since).getTime()) / 86400000)) : null;
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <ImpersonatorNotice />
+        <AppLayout
+            title={`Welcome back${firstName ? `, ${firstName}` : ''}`}
+            description="A summary of your account and what has happened on it lately."
+        >
             <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <div>
-                    <h1 className="font-site-heading text-2xl font-bold tracking-tight">Welcome back{firstName ? `, ${firstName}` : ''}</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Your account{billingEnabled ? ' and subscription' : ''} at a glance.</p>
+
+            {status && (
+                <div
+                    role="status"
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
+                >
+                    {status}
                 </div>
+            )}
 
-                {status && (
-                    <div role="status" className="border-primary/20 bg-primary/5 rounded-lg border p-4 text-sm">
-                        {status}
-                    </div>
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                {billingEnabled && (
+                    <StatTile
+                        icon={Gem}
+                        tone="emerald"
+                        label="Plan"
+                        value={subscription?.plan ?? 'No plan'}
+                        note={
+                            stats.payments
+                                ? `${stats.payments} payment${stats.payments === 1 ? '' : 's'}`
+                                : subscription
+                                  ? 'No payments yet'
+                                  : 'See plans'
+                        }
+                        href={subscription ? route('subscriptions.index') : route('pricing.show')}
+                    />
                 )}
+                <StatTile
+                    icon={LogIn}
+                    tone="sky"
+                    label="Sign-ins, last 30 days"
+                    value={stats.sign_ins}
+                    note={
+                        stats.failed_sign_ins > 0 ? (
+                            <span className="text-rose-600 dark:text-rose-400">
+                                {stats.failed_sign_ins} failed attempt{stats.failed_sign_ins === 1 ? '' : 's'}
+                            </span>
+                        ) : (
+                            'No failed attempts'
+                        )
+                    }
+                />
+                {stats.two_factor !== null ? (
+                    <StatTile
+                        icon={stats.two_factor ? ShieldCheck : ShieldOff}
+                        tone={stats.two_factor ? 'emerald' : 'rose'}
+                        label="Two-factor"
+                        value={stats.two_factor ? 'On' : 'Off'}
+                        note={stats.two_factor ? 'Your account is protected' : 'Turn it on for extra safety'}
+                        href={route('settings.security.edit')}
+                    />
+                ) : (
+                    <StatTile
+                        icon={MailCheck}
+                        tone={stats.email_verified ? 'emerald' : 'amber'}
+                        label="Email address"
+                        value={stats.email_verified ? 'Verified' : 'Not verified'}
+                        note={auth.user.email}
+                        href={route('settings.profile.edit')}
+                    />
+                )}
+                <StatTile
+                    icon={CalendarDays}
+                    tone="violet"
+                    label="Member since"
+                    value={stats.member_since ? formatBillingDate(stats.member_since) : '—'}
+                    note={memberDays ? `${memberDays.toLocaleString()} day${memberDays === 1 ? '' : 's'}` : undefined}
+                />
+            </div>
 
-                <div className="grid gap-4 lg:grid-cols-3">
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <Panel icon={Activity} tone="indigo" title="Recent activity" description="Sign-ins, account changes and payments" bodyClassName="p-0">
+                    <ActivityList items={activity} />
+                </Panel>
+
+                <div className="space-y-5">
                     {billingEnabled &&
                         (subscription ? (
-                            <SubscriptionCard subscription={subscription} />
+                            <PlanPanel subscription={subscription} />
                         ) : (
-                            <Card className="lg:col-span-2">
-                                <CardHeader>
-                                    <Gem className="text-primary size-6" aria-hidden="true" />
-                                    <CardTitle className="font-site-heading text-xl">Choose a plan</CardTitle>
-                                    <CardDescription>
-                                        {paymentsAvailable
-                                            ? 'Pick the plan that fits you. You can cancel any time.'
-                                            : 'Plans are listed on the pricing page.'}
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardFooter>
-                                    <Button asChild>
-                                        <Link href={route('pricing.show')}>See plans and pricing</Link>
-                                    </Button>
-                                </CardFooter>
-                            </Card>
+                            <Panel icon={Gem} tone="emerald" title="Choose a plan">
+                                <p className="text-muted-foreground text-sm">
+                                    {paymentsAvailable
+                                        ? 'Pick the plan that fits you. You can cancel any time.'
+                                        : 'Plans are listed on the pricing page.'}
+                                </p>
+                                <Button asChild size="sm" className="mt-3">
+                                    <Link href={route('pricing.show')}>See plans</Link>
+                                </Button>
+                            </Panel>
                         ))}
 
-                    <Card className={billingEnabled ? '' : 'lg:col-span-3'}>
-                        <CardHeader>
-                            <CardDescription>Your account</CardDescription>
-                            <CardTitle className="text-lg">{auth.user?.name}</CardTitle>
-                            <p className="text-muted-foreground text-sm">{auth.user?.email}</p>
-                        </CardHeader>
-                        <CardContent className="grid gap-2">
-                            <Button asChild variant="outline" className="justify-start">
-                                <Link href={route('settings.profile.edit')}>
-                                    <UserRound className="size-4" aria-hidden="true" /> Profile
-                                </Link>
-                            </Button>
-                            <Button asChild variant="outline" className="justify-start">
-                                <Link href={route('settings.password.edit')}>
-                                    <KeyRound className="size-4" aria-hidden="true" /> Password and security
-                                </Link>
-                            </Button>
-                            {billingEnabled && (
-                                <Button asChild variant="outline" className="justify-start">
-                                    <Link href={route('subscriptions.index')}>
-                                        <CreditCard className="size-4" aria-hidden="true" /> Billing history
-                                    </Link>
-                                </Button>
+                    {devices && devices.length > 0 && <DevicesPanel devices={devices} previous={stats.previous_sign_in} />}
+
+                    <Panel icon={UserRound} tone="slate" title="Account" bodyClassName="space-y-3">
+                        <Fact label="Email address">
+                            <span className="break-all">{auth.user.email}</span>{' '}
+                            {stats.email_verified ? (
+                                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Verified</span>
+                            ) : (
+                                <span className="text-xs font-medium text-amber-600 dark:text-amber-400">Not verified</span>
                             )}
-                        </CardContent>
-                    </Card>
+                        </Fact>
+                        {stats.newsletter !== null && <Fact label="Newsletter">{NEWSLETTER[stats.newsletter] ?? stats.newsletter}</Fact>}
+                    </Panel>
                 </div>
             </div>
         </AppLayout>

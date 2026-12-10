@@ -11,8 +11,8 @@ Press by C is a self-hosted CMS and website builder with structured content bloc
 Requires PHP 8.3+, Composer, and Docker.
 
 ```bash
-git clone https://github.com/iamceeso/saasphp.git cpress
-cd cpress
+git clone https://github.com/iamceeso/saasphp.git press-by-c
+cd press-by-c
 cp .env.example .env
 composer install
 php artisan key:generate

@@ -8,9 +8,6 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Portability\ImportException;
 use App\Services\Portability\SiteImporter;
-use App\Templates\StarterTemplate;
-use App\Templates\StarterTemplates;
-use App\Templates\TemplateInstaller;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
@@ -19,8 +16,6 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Callout;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -29,7 +24,8 @@ use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
- * Starter templates, website exports and imports, for super admins.
+ * Website exports and imports, for super admins. Starter templates are
+ * installed from Design › Website type.
  *
  * @property-read Schema $form
  */
@@ -43,7 +39,7 @@ class ImportExport extends Page implements HasForms
 
     protected static ?string $slug = 'import-export';
 
-    protected static ?string $title = 'Templates, import and export';
+    protected static ?string $title = 'Import and export';
 
     protected static ?string $navigationLabel = 'Import and export';
 
@@ -106,71 +102,6 @@ class ImportExport extends Page implements HasForms
                     ->live()
                     ->afterStateUpdated(fn () => $this->report = null),
             ]);
-    }
-
-    // ---------------------------------------------------------------------
-    // Starter templates
-    // ---------------------------------------------------------------------
-
-    /**
-     * @return array<string, StarterTemplate>
-     */
-    public function templates(): array
-    {
-        return app(StarterTemplates::class)->all();
-    }
-
-    public function useTemplateAction(): Action
-    {
-        return Action::make('useTemplate')
-            ->label('Use template')
-            ->icon('heroicon-m-arrow-down-tray')
-            ->size('sm')
-            ->modalHeading(fn (array $arguments) => 'Use the '.$this->template($arguments)->name().' template')
-            ->modalDescription('Everything is added as normal content you can edit or delete afterwards.')
-            ->modalSubmitActionLabel('Install template')
-            ->modalWidth('lg')
-            ->schema(function (array $arguments): array {
-                $plan = app(TemplateInstaller::class)->plan($this->template($arguments));
-                $conflicts = collect($plan['conflicts'])->map(fn (array $c) => "/{$c['slug']}")->implode(', ');
-
-                return [
-                    Text::make("Adds {$plan['pages']} pages, {$plan['posts']} posts, {$plan['forms']} ".str('form')->plural($plan['forms'])." and {$plan['media']} sample pictures."),
-                    Callout::make('Some addresses are already used')
-                        ->description("Your site already has {$conflicts}. Nothing of yours is changed either way.")
-                        ->warning()
-                        ->visible($plan['conflicts'] !== []),
-                    Radio::make('conflicts')
-                        ->label('For those pages')
-                        ->options([
-                            TemplateInstaller::RENAME => 'Add the template’s with new addresses',
-                            TemplateInstaller::SKIP => 'Keep mine and leave the template’s out',
-                        ])
-                        ->default(TemplateInstaller::RENAME)
-                        ->visible($plan['conflicts'] !== []),
-                    Toggle::make('design')
-                        ->label('Use the template’s design, menus, header and footer')
-                        ->helperText($plan['design_customised'] ? 'Your current design stays in Design history and your custom CSS is kept.' : null)
-                        ->default(! $plan['design_customised']),
-                    Toggle::make('homepage')
-                        ->label('Make the template’s home page the homepage')
-                        ->default(! $plan['homepage_set']),
-                    Toggle::make('publish')
-                        ->label('Publish straight away')
-                        ->helperText('Off: everything is added as drafts to review first.')
-                        ->default(! $plan['has_content']),
-                ];
-            })
-            ->action(function (array $data, array $arguments): void {
-                $template = $this->template($arguments);
-                $result = app(TemplateInstaller::class)->install($this->user(), $template, $data);
-
-                Notification::make()
-                    ->success()
-                    ->title($template->name().' installed')
-                    ->body("{$result['pages']} pages and {$result['posts']} posts added".($result['skipped'] !== [] ? ', '.count($result['skipped']).' left out' : '').'.')
-                    ->send();
-            });
     }
 
     // ---------------------------------------------------------------------
@@ -281,17 +212,6 @@ class ImportExport extends Page implements HasForms
     }
 
     // ---------------------------------------------------------------------
-
-    /**
-     * @param  array<string, mixed>  $arguments
-     */
-    private function template(array $arguments): StarterTemplate
-    {
-        $template = app(StarterTemplates::class)->get(is_string($arguments['template'] ?? null) ? $arguments['template'] : null);
-        abort_if($template === null, 404);
-
-        return $template;
-    }
 
     private function user(): User
     {

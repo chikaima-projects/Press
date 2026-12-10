@@ -1,27 +1,11 @@
 @php
     /** @var \App\Filament\Pages\ImportExport $this */
-    $templates = $this->templates();
     $exports = $this->exports();
     $report = $this->report;
-    $labels = ['pages' => 'pages', 'posts' => 'posts', 'sections' => 'reusable sections', 'forms' => 'forms', 'media' => 'media files', 'categories' => 'categories', 'tags' => 'tags', 'theme_presets' => 'theme presets'];
+    $labels = ['pages' => 'pages', 'posts' => 'posts', 'sections' => 'reusable sections', 'forms' => 'forms', 'media' => 'media files', 'categories' => 'categories', 'tags' => 'tags', 'theme_presets' => 'theme presets', 'comments' => 'comments'];
 @endphp
 
 <x-filament-panels::page>
-    <x-filament::section icon="heroicon-o-squares-2x2" heading="Starter templates" description="A ready-made website to start from. Installed as normal content you can edit." collapsible>
-        <div class="cp-templates">
-            @foreach ($templates as $key => $template)
-                <div class="cp-template" data-template="{{ $key }}">
-                    <x-filament::icon :icon="$template->icon()" class="cp-template-icon" />
-                    <div class="cp-template-body">
-                        <p class="cp-template-name">{{ $template->name() }}</p>
-                        <p class="cp-template-text">{{ $template->description() }}</p>
-                    </div>
-                    {{ ($this->useTemplateAction)(['template' => $key]) }}
-                </div>
-            @endforeach
-        </div>
-    </x-filament::section>
-
     <x-filament::section icon="heroicon-o-archive-box-arrow-down" heading="Export" description="A copy of your content to move to another Press by C website. Not a backup: it leaves out accounts and settings." collapsible>
         <x-slot name="afterHeader">
             {{ $this->exportAction }}

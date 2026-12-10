@@ -23,23 +23,13 @@ beforeEach(function () {
 
 test('only super admins see the page', function () {
     $this->actingAs($this->admin)->get(ImportExport::getUrl())->assertOk()
-        ->assertSee('Corporate website')->assertSee('Editorial blog')->assertSee('SaaS landing page')->assertSee('Portfolio website');
+        ->assertSee('Export')->assertSee('Import')
+        // Templates are installed from Design › Website type, not here.
+        ->assertDontSee('Starter templates')->assertDontSee('Use template');
 });
 
 test('other staff cannot open it', function () {
     $this->actingAs(cmsUser('administrator'))->get(ImportExport::getUrl())->assertForbidden();
-});
-
-test('a template is installed from the page with the choices made in the dialog', function () {
-    $this->actingAs($this->admin);
-
-    Livewire::test(ImportExport::class)
-        ->callAction('useTemplate', ['design' => true, 'homepage' => true, 'publish' => false], ['template' => 'saas'])
-        ->assertHasNoActionErrors()
-        ->assertNotified('SaaS landing page installed');
-
-    expect(Page::query()->where('draft_slug', 'pricing')->exists())->toBeTrue()
-        ->and(Page::query()->whereNotNull('published_version_id')->count())->toBe(0);
 });
 
 test('an export is created, listed, downloaded and deleted', function () {

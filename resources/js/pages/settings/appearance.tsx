@@ -14,7 +14,7 @@ export default function Appearance() {
         <AppLayout breadcrumbs={breadcrumbs} title="Appearance" description="How your account pages look on this device.">
             <Head title="Appearance" />
             <SettingsLayout>
-                <Panel icon={Palette} tone="slate" title="Theme" description="System follows your device's light or dark setting.">
+                <Panel icon={Palette} tone="fuchsia" title="Theme" description="System follows your device's light or dark setting.">
                     <AppearanceTabs />
                 </Panel>
             </SettingsLayout>

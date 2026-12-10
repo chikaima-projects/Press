@@ -1,34 +1,48 @@
+import { TONES, type Tone } from '@/components/member/tones';
 import { Appearance, useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
-import { LucideIcon, Monitor, Moon, Sun } from 'lucide-react';
+import { Check, LucideIcon, Monitor, Moon, Sun } from 'lucide-react';
 import { HTMLAttributes } from 'react';
 
+const OPTIONS: { value: Appearance; icon: LucideIcon; label: string; help: string; tone: Tone }[] = [
+    { value: 'light', icon: Sun, label: 'Light', help: 'Always light', tone: 'amber' },
+    { value: 'dark', icon: Moon, label: 'Dark', help: 'Always dark', tone: 'indigo' },
+    { value: 'system', icon: Monitor, label: 'System', help: 'Follows your device', tone: 'sky' },
+];
+
+/** Light, dark or system theme, as three coloured choices. */
 export default function AppearanceToggleTab({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
     const { appearance, updateAppearance } = useAppearance();
 
-    const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: 'Light' },
-        { value: 'dark', icon: Moon, label: 'Dark' },
-        { value: 'system', icon: Monitor, label: 'System' },
-    ];
-
     return (
-        <div className={cn('inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800', className)} {...props}>
-            {tabs.map(({ value, icon: Icon, label }) => (
-                <button
-                    key={value}
-                    onClick={() => updateAppearance(value)}
-                    className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                        appearance === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-                    )}
-                >
-                    <Icon className="-ml-1 h-4 w-4" />
-                    <span className="ml-1.5 text-sm">{label}</span>
-                </button>
-            ))}
+        <div role="group" aria-label="Theme" className={cn('grid gap-3 sm:grid-cols-3', className)} {...props}>
+            {OPTIONS.map(({ value, icon: Icon, label, help, tone }) => {
+                const selected = appearance === value;
+
+                return (
+                    <button
+                        key={value}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => updateAppearance(value)}
+                        className={cn(
+                            'relative flex items-center gap-3 rounded-lg border p-3 text-left transition-colors',
+                            selected
+                                ? 'border-fuchsia-300 bg-fuchsia-50/60 ring-1 ring-fuchsia-300 dark:border-fuchsia-500/50 dark:bg-fuchsia-500/10 dark:ring-fuchsia-500/50'
+                                : 'hover:bg-muted/60',
+                        )}
+                    >
+                        <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', TONES[tone])}>
+                            <Icon className="size-[18px]" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block text-sm font-semibold">{label}</span>
+                            <span className="text-muted-foreground block text-xs">{help}</span>
+                        </span>
+                        {selected && <Check className="ml-auto size-4 text-fuchsia-600 dark:text-fuchsia-300" aria-hidden="true" />}
+                    </button>
+                );
+            })}
         </div>
     );
 }

@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\SiteSettings;
+use App\Http\Middleware\RedirectToSetup;
 use App\Http\Middleware\RequirePasswordChange;
 use App\Models\Setting;
 use App\Services\Design\AdminPalette;
@@ -111,6 +112,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                // Setup first: it asks for a new password itself.
+                RedirectToSetup::class,
                 RequirePasswordChange::class,
             ])
             ->plugins([

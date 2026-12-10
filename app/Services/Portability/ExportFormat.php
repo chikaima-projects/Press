@@ -23,7 +23,9 @@ use App\Services\Website\Homepage;
  */
 final class ExportFormat
 {
-    public const FORMAT = 'cpress-export';
+    public const FORMAT = 'press-by-c-export';
+
+    public const LEGACY_FORMAT = 'cpress-export';
 
     public const VERSION = 1;
 

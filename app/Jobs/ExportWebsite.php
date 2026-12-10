@@ -22,7 +22,7 @@ class ExportWebsite implements ShouldQueue
 
     public const DIRECTORY = 'exports';
 
-    public const FILE_PATTERN = '/^cpress-export-\d{4}-\d{2}-\d{2}-\d{6}-[a-z0-9]{8}\.zip$/';
+    public const FILE_PATTERN = '/^(?:press-by-c|cpress)-export-\d{4}-\d{2}-\d{2}-\d{6}-[a-z0-9]{8}\.zip$/';
 
     public const KEEP_DAYS = 7;
 
@@ -43,7 +43,7 @@ class ExportWebsite implements ShouldQueue
         $path = $exporter->export($user, $this->withMedia);
 
         try {
-            $name = 'cpress-export-'.now()->format('Y-m-d-His').'-'.Str::lower(Str::random(8)).'.zip';
+            $name = 'press-by-c-export-'.now()->format('Y-m-d-His').'-'.Str::lower(Str::random(8)).'.zip';
             $stream = fopen($path, 'rb');
             Storage::disk(self::DISK)->writeStream(self::DIRECTORY.'/'.$name, $stream);
 

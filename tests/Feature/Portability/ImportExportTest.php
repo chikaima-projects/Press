@@ -352,8 +352,8 @@ test('files that are not exports are refused before anything is read', function 
     'php file' => [['manifest.json' => '{}', 'content.json' => '{}', 'media/1.php' => '<?php echo 1;'], 'not part of an export'],
     'no manifest' => [['content.json' => '{}'], 'no manifest.json'],
     'other format' => [['manifest.json' => '{"format":"wordpress","version":1}', 'content.json' => '{}'], 'not a Press by C export'],
-    'newer version' => [['manifest.json' => '{"format":"cpress-export","version":99}', 'content.json' => '{}'], 'newer version'],
-    'broken content' => [['manifest.json' => '{"format":"cpress-export","version":1}', 'content.json' => '{"pages":"nope"}'], 'not valid'],
+    'newer version' => [['manifest.json' => '{"format":"press-by-c-export","version":99}', 'content.json' => '{}'], 'newer version'],
+    'broken content' => [['manifest.json' => '{"format":"press-by-c-export","version":1}', 'content.json' => '{"pages":"nope"}'], 'not valid'],
 ]);
 
 test('a file that is not a zip is refused', function () {
@@ -365,7 +365,7 @@ test('a file that is not a zip is refused', function () {
 })->throws(ImportException::class, 'not a Press by C export');
 
 test('a media file is checked like any upload, whatever its name says', function () {
-    $manifest = ['format' => 'cpress-export', 'version' => 1];
+    $manifest = ['format' => 'press-by-c-export', 'version' => 1];
     $content = ['settings' => [], 'categories' => [], 'tags' => [], 'forms' => [], 'sections' => [], 'posts' => [], 'pages' => [], 'theme_presets' => [], 'design' => [],
         'media' => [['id' => 1, 'filename' => 'photo.jpg', 'alt_text' => null, 'caption' => null, 'visibility' => 'public', 'checksum' => null, 'file' => 'media/1.jpg']]];
 

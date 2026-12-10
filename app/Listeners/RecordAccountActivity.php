@@ -29,7 +29,13 @@ class RecordAccountActivity
 
     public function handleFailed(Failed $event): void
     {
-        $this->record($event->user, AccountEvent::SIGN_IN_FAILED);
+        // Fortify does not say which account was tried: find it from what was typed (email or phone).
+        $login = collect($event->credentials)->except('password')->first();
+        $user = $event->user ?? (is_string($login) && $login !== ''
+            ? User::query()->where('email', $login)->orWhere('phone', $login)->first()
+            : null);
+
+        $this->record($user, AccountEvent::SIGN_IN_FAILED);
     }
 
     public function handlePasswordReset(PasswordReset $event): void

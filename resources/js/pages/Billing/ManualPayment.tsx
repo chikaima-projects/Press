@@ -100,7 +100,8 @@ export default function ManualPaymentPage({ payment }: { payment: Payment }) {
     const isCrypto = payment.method === 'crypto';
 
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Subscriptions', href: route('subscriptions.index') },
+        { title: 'Overview', href: route('dashboard') },
+        { title: 'Subscription', href: route('subscriptions.index') },
         { title: `Payment ${payment.reference}`, href: '#' },
     ];
 
@@ -117,7 +118,7 @@ export default function ManualPaymentPage({ payment }: { payment: Payment }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Payment ${payment.reference}`} />
 
-            <div className="mx-auto grid w-full max-w-5xl gap-6 p-4 md:p-6 lg:grid-cols-5">
+            <div className="grid w-full gap-6 lg:grid-cols-5">
                 <div className="space-y-6 lg:col-span-3">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">Pay by {payment.method_label.toLowerCase()}</h1>

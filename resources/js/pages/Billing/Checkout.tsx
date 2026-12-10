@@ -289,7 +289,8 @@ export default function CheckoutPage({ plan, price, interval, currency, gateways
     const renew = renewing?.id ?? null;
 
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Pricing', href: route('pricing.show') },
+        { title: 'Overview', href: route('dashboard') },
+        { title: 'Plans', href: route('pricing.show') },
         { title: 'Checkout', href: '#' },
     ];
 
@@ -297,7 +298,7 @@ export default function CheckoutPage({ plan, price, interval, currency, gateways
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Checkout" />
 
-            <div className="mx-auto grid w-full max-w-5xl gap-6 p-4 md:p-6 lg:grid-cols-5">
+            <div className="grid w-full gap-6 lg:grid-cols-5">
                 <div className="space-y-6 lg:col-span-3">
                     <div>
                         <h1 className="font-site-heading text-2xl font-bold tracking-tight">

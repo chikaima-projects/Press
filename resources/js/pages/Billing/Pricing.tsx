@@ -2,7 +2,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { BillingPageHeader } from '@/modules/billing/components/BillingPageHeader';
 import { PlanFeatureList } from '@/modules/billing/components/PlanFeatureList';
 import { annualSavingPercent, formatBillingPrice } from '@/modules/billing/lib/format';
 import { billingJsonRequest } from '@/modules/billing/lib/request';
@@ -140,15 +139,13 @@ export default function PricingPage({ content, plans, userSubscription, payments
         <div
             className={
                 isAuthenticated
-                    ? 'flex h-full flex-1 flex-col gap-6 rounded-xl p-4'
+                    ? ''
                     : 'min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 px-4 py-12 sm:px-6 lg:px-8'
             }
         >
             <div className={isAuthenticated ? '' : 'mx-auto max-w-7xl'}>
                 <div className={isAuthenticated ? '' : 'mb-12 text-center'}>
-                    {isAuthenticated ? (
-                        <BillingPageHeader title={content.heading} description={content.intro ?? ''} />
-                    ) : (
+                    {!isAuthenticated && (
                         <>
                             <h1 className="mb-4 text-4xl font-bold text-gray-900">{content.heading}</h1>
                             {content.intro && <p className="mb-8 text-xl text-gray-600">{content.intro}</p>}
@@ -156,7 +153,7 @@ export default function PricingPage({ content, plans, userSubscription, payments
                     )}
 
                     <div
-                        className={`border-border bg-background/80 mt-6 inline-flex items-center rounded-xl border p-1 ${isAuthenticated ? '' : ''}`}
+                        className={`border-border bg-background/80 inline-flex items-center rounded-xl border p-1 ${isAuthenticated ? '' : 'mt-6'}`}
                     >
                         <span className={`text-sm font-medium ${billingInterval === 'monthly' ? 'text-gray-900' : 'text-gray-600'}`}>
                             <button
@@ -306,7 +303,13 @@ export default function PricingPage({ content, plans, userSubscription, payments
     return (
         <>
             <Head title="Pricing" />
-            {isAuthenticated ? <AppLayout breadcrumbs={breadcrumbs}>{pricingContent}</AppLayout> : pricingContent}
+            {isAuthenticated ? (
+                <AppLayout breadcrumbs={breadcrumbs} title={content.heading} description={content.intro ?? undefined}>
+                    {pricingContent}
+                </AppLayout>
+            ) : (
+                pricingContent
+            )}
         </>
     );
 }

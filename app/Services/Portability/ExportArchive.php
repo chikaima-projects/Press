@@ -154,7 +154,7 @@ final class ExportArchive
 
     private function checkManifest(): void
     {
-        if (! in_array($this->manifest['format'] ?? null, [ExportFormat::FORMAT, ExportFormat::LEGACY_FORMAT], true)) {
+        if (($this->manifest['format'] ?? null) !== ExportFormat::FORMAT) {
             throw new ImportException(['This is not a Press by C export file.']);
         }
 

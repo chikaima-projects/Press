@@ -64,6 +64,10 @@
     &:hover {
         background-color: color-mix(in oklab, var(--chip) 20%, transparent);
     }
+
+    & .fi-icon {
+        color: inherit !important;
+    }
 }
 .dark .fi-sidebar-group-dropdown-trigger-btn {
     color: var(--chip-dark);
@@ -81,12 +85,12 @@
     --chip: var(--color-amber-600);
     --chip-dark: var(--color-amber-300);
 }
-/* The group holding the current page is a solid chip, like the current page's icon. */
-.fi-sidebar-group.fi-active .fi-sidebar-group-dropdown-trigger-btn {
+/* The group holding the current page (nested pages included) is a solid chip, like the current page's icon. */
+.fi-sidebar-group:is(.fi-active, :has(.fi-sidebar-item.fi-active)) .fi-sidebar-group-dropdown-trigger-btn {
     color: #fff;
     background-color: var(--chip);
 }
-.dark .fi-sidebar-group.fi-active .fi-sidebar-group-dropdown-trigger-btn {
+.dark .fi-sidebar-group:is(.fi-active, :has(.fi-sidebar-item.fi-active)) .fi-sidebar-group-dropdown-trigger-btn {
     color: var(--color-slate-950);
     background-color: var(--chip-dark);
 }

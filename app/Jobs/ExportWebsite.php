@@ -22,7 +22,7 @@ class ExportWebsite implements ShouldQueue
 
     public const DIRECTORY = 'exports';
 
-    public const FILE_PATTERN = '/^(?:press-by-c|cpress)-export-\d{4}-\d{2}-\d{2}-\d{6}-[a-z0-9]{8}\.zip$/';
+    public const FILE_PATTERN = '/^press-by-c-export-\d{4}-\d{2}-\d{2}-\d{6}-[a-z0-9]{8}\.zip$/';
 
     public const KEEP_DAYS = 7;
 

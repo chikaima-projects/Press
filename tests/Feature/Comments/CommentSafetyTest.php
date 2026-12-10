@@ -16,7 +16,7 @@ beforeEach(function () {
     Cache::forget('comments:moderators-notified');
 });
 
-function verifiedMember(): User
+function verifiedCommenter(): User
 {
     return User::factory()->create(['email_verified_at' => now()]);
 }
@@ -32,7 +32,7 @@ test('a visitor cannot skip approval by reusing an approved visitor\'s email', f
 });
 
 test('staff signed in as a member cannot comment in their name', function () {
-    $member = verifiedMember();
+    $member = verifiedCommenter();
     $this->actingAs($member);
     Impersonation::shouldReceive('isImpersonating')->andReturn(true);
 
@@ -69,8 +69,8 @@ test('moderators are emailed about a new comment, once for a burst', function ()
     $admin = cmsUser('admin');
     $author = cmsUser('author');
 
-    $this->actingAs(verifiedMember())->post('/blog/first-post/comments', ['body' => 'First!']);
-    $this->actingAs(verifiedMember())->post('/blog/first-post/comments', ['body' => 'Second!']);
+    $this->actingAs(verifiedCommenter())->post('/blog/first-post/comments', ['body' => 'First!']);
+    $this->actingAs(verifiedCommenter())->post('/blog/first-post/comments', ['body' => 'Second!']);
 
     Notification::assertSentTo([$editor, $admin], NewComment::class, fn (NewComment $n) => $n->comment->body === 'First!' && $n->waiting === 1);
     Notification::assertNotSentTo($author, NewComment::class);
@@ -86,7 +86,7 @@ test('no email for a moderator\'s own comment, or when the emails are switched o
     $this->actingAs(cmsUser('administrator'))->post('/blog/first-post/comments', ['body' => 'From the team']);
 
     setSetting(Comments::NOTIFY, 'false');
-    $this->actingAs(verifiedMember())->post('/blog/first-post/comments', ['body' => 'Hello there']);
+    $this->actingAs(verifiedCommenter())->post('/blog/first-post/comments', ['body' => 'Hello there']);
 
     Notification::assertNothingSent();
 });

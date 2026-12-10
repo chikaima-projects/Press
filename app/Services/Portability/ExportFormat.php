@@ -25,8 +25,6 @@ final class ExportFormat
 {
     public const FORMAT = 'press-by-c-export';
 
-    public const LEGACY_FORMAT = 'cpress-export';
-
     public const VERSION = 1;
 
     public const MANIFEST = 'manifest.json';

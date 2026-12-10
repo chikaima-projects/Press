@@ -40,7 +40,7 @@ test('an export is created, listed, downloaded and deleted', function () {
     $exports = $page->instance()->exports();
 
     expect($exports)->toHaveCount(1)
-        ->and($exports[0]['name'])->toMatch(ExportWebsite::FILE_PATTERN);
+        ->and($exports[0]['name'])->toStartWith('press-by-c-export-')->toMatch(ExportWebsite::FILE_PATTERN);
 
     // Streamed from a route, not through Livewire, so size never matters.
     $this->get($exports[0]['url'])->assertDownload($exports[0]['name']);

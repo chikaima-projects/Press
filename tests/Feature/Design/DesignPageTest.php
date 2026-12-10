@@ -109,7 +109,7 @@ test('the custom design permission is listed in the roles screen', function () {
     $this->actingAs(cmsUser('admin'))
         ->get('/admin/shield/roles/'.$role->getKey().'/edit')
         ->assertOk()
-        ->assertSee('Manage The Website Design');
+        ->assertSee('Manage the website design');
 });
 
 test('a design cached before an update still gets the options the update added', function () {

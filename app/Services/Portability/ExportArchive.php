@@ -2,7 +2,9 @@
 
 namespace App\Services\Portability;
 
+use App\Enums\CommentStatus;
 use App\Models\Form;
+use App\Services\Comments\Comments;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use ZipArchive;
@@ -216,6 +218,15 @@ final class ExportArchive
             'sections.*.description' => ['nullable', 'string', 'max:500'],
             ...$versioned('posts'),
             'posts.*.archived' => ['boolean'],
+            'posts.*.comments_enabled' => ['sometimes', 'boolean'],
+            'comments' => ['sometimes', 'array', 'list'],
+            'comments.*.id' => ['required', 'integer', 'min:1', 'distinct'],
+            'comments.*.post_id' => ['required', 'integer', 'min:1'],
+            'comments.*.parent_id' => ['nullable', 'integer', 'min:1'],
+            'comments.*.author_name' => ['required', 'string', 'max:80'],
+            'comments.*.body' => ['required', 'string', 'max:'.Comments::MAX_LENGTH],
+            'comments.*.status' => ['required', Rule::in([CommentStatus::Approved->value, CommentStatus::Pending->value])],
+            'comments.*.created_at' => ['nullable', 'date'],
             ...$versioned('pages'),
             'pages.*.archived' => ['boolean'],
             'theme_presets' => ['present', 'array', 'list'],

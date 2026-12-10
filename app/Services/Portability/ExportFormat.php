@@ -10,11 +10,14 @@ use App\Services\Website\Homepage;
  *
  * - manifest.json: format name, version, when and from what it was made;
  * - content.json: pages, posts, categories, tags, reusable sections,
- *   forms, theme presets, the design, public settings and media details;
+ *   forms, theme presets, the design, public settings, media details and
+ *   comments on posts (name, text and date only; optional, so exports made
+ *   before comments existed still import);
  * - media/{id}.{ext}: the media files, when they were included.
  *
  * It is a copy of website content, not a backup of the application:
  * accounts, passwords, API keys, payment settings, form submissions,
+ * commenters' email and IP addresses,
  * newsletter subscribers, billing records and revision history are never
  * part of it. Back up the database and storage for those.
  */

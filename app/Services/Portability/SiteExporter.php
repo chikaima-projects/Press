@@ -2,7 +2,9 @@
 
 namespace App\Services\Portability;
 
+use App\Enums\CommentStatus;
 use App\Models\Category;
+use App\Models\Comment;
 use App\Models\ContentVersion;
 use App\Models\Form;
 use App\Models\Media;
@@ -107,6 +109,7 @@ final class SiteExporter
                 ...$this->versions($s->publishedVersion, $s->draftVersion, fn (array $snapshot) => $snapshot['blocks'] ?? []),
             ])->all(),
             'posts' => $this->items(Post::class),
+            'comments' => $this->comments(),
             'pages' => $this->items(Page::class),
             'theme_presets' => ThemePreset::query()->orderBy('id')->get()->map(fn (ThemePreset $p) => $p->only(['name', 'theme']))->all(),
             'design' => [
@@ -126,7 +129,35 @@ final class SiteExporter
             ->map(fn (VersionedModel $item) => [
                 'id' => $item->getKey(),
                 'archived' => $item->archived_at !== null,
+                ...($item instanceof Post ? ['comments_enabled' => $item->comments_enabled] : []),
                 ...$this->versions($item->publishedVersion, $item->draftVersion, fn (array $snapshot) => $this->drafts->inputFromSnapshot($snapshot)),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Approved and waiting comments on the exported posts: who wrote them (by
+     * name), what they said, and when. Email addresses, IP addresses, browsers
+     * and accounts stay behind, as do spam and trashed comments.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function comments(): array
+    {
+        return Comment::query()
+            ->whereIn('status', [CommentStatus::Approved, CommentStatus::Pending])
+            ->whereIn('post_id', Post::query()->select('id'))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Comment $comment) => [
+                'id' => $comment->id,
+                'post_id' => $comment->post_id,
+                'parent_id' => $comment->parent_id,
+                'author_name' => $comment->author_name,
+                'body' => $comment->body,
+                'status' => $comment->status->value,
+                'created_at' => $comment->created_at->toIso8601String(),
             ])
             ->values()
             ->all();

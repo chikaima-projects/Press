@@ -2,9 +2,11 @@
 
 namespace App\Services\Portability;
 
+use App\Enums\CommentStatus;
 use App\Enums\ContentVisibility;
 use App\Enums\MediaVisibility;
 use App\Models\Category;
+use App\Models\Comment;
 use App\Models\Form;
 use App\Models\Media;
 use App\Models\Page;
@@ -16,6 +18,7 @@ use App\Models\User;
 use App\Models\VersionedModel;
 use App\Services\Analytics\AnalyticsIntegrations;
 use App\Services\Audit\AuditLogger;
+use App\Services\Comments\Comments;
 use App\Services\Content\ContentDraftService;
 use App\Services\Content\ContentPublisher;
 use App\Services\Content\ReusableSections;
@@ -29,6 +32,7 @@ use App\Services\Website\PublicCache;
 use App\Support\SiteLanguages;
 use DateTimeZone;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -58,6 +62,9 @@ final class SiteImporter
 
     /** @var array<string, array<int, true>> IDs the export holds but that are not imported yet. */
     private array $pending = [];
+
+    /** @var array<int, int> Old post ID => new ID, for posts this import created (not ones it kept). */
+    private array $createdPosts = [];
 
     /** @var array<string, mixed> */
     private array $report = [];
@@ -92,10 +99,11 @@ final class SiteImporter
         ];
 
         $archive = ExportArchive::open($path);
+        $this->createdPosts = [];
         $this->map = ['media' => [], 'form' => [], 'category' => [], 'tag' => [], 'section' => [], 'post' => [], 'page' => []];
         $this->report = [
             'ok' => true, 'dry_run' => $options['dry_run'],
-            'created' => ['pages' => 0, 'posts' => 0, 'sections' => 0, 'forms' => 0, 'media' => 0, 'categories' => 0, 'tags' => 0, 'theme_presets' => 0],
+            'created' => ['pages' => 0, 'posts' => 0, 'sections' => 0, 'forms' => 0, 'media' => 0, 'categories' => 0, 'tags' => 0, 'theme_presets' => 0, 'comments' => 0],
             'reused' => ['media' => 0, 'categories' => 0, 'tags' => 0],
             'renamed' => [], 'skipped' => [], 'warnings' => [], 'errors' => [],
         ];
@@ -172,6 +180,8 @@ final class SiteImporter
         foreach ($later as $finish) {
             $finish();
         }
+
+        $this->importComments($content['comments'] ?? []);
 
         if ($this->report['renamed'] !== []) {
             $this->context = null;
@@ -448,6 +458,14 @@ final class SiteImporter
 
             $content = $this->drafts->create($actor, $class, $first, 'Imported');
             $this->map[$kind][$item['id']] = $content->getKey();
+
+            if ($content instanceof Post) {
+                $this->createdPosts[$item['id']] = $content->getKey();
+
+                if (array_key_exists('comments_enabled', $item)) {
+                    $content->forceFill(['comments_enabled' => (bool) $item['comments_enabled']])->saveQuietly();
+                }
+            }
             unset($this->pending[$kind][$item['id']]);
             $this->report['created'][$kind === 'page' ? 'pages' : 'posts']++;
 
@@ -483,6 +501,50 @@ final class SiteImporter
                 $finish();
             }
         });
+    }
+
+    /**
+     * Comments on the imported posts, in their threads. Comments on posts
+     * that were left out or kept as they were are skipped; a reply whose
+     * comment did not come along becomes a comment of its own.
+     *
+     * @param  list<array<string, mixed>>  $items
+     */
+    private function importComments(array $items): void
+    {
+        $this->context = null;
+        $comments = app(Comments::class);
+        $map = [];
+
+        foreach ($items as $item) {
+            // Only posts this import created: a kept post already has its own comments.
+            $postId = $this->createdPosts[$item['post_id']] ?? null;
+
+            if ($postId === null) {
+                continue;
+            }
+
+            $this->attempt(function () use ($item, $postId, $comments, &$map): void {
+                $parent = $map[$item['parent_id'] ?? 0] ?? null;
+                $created = isset($item['created_at']) ? Carbon::parse((string) $item['created_at']) : now();
+                $status = CommentStatus::from((string) $item['status']);
+
+                $comment = new Comment;
+                $comment->forceFill([
+                    'post_id' => $postId,
+                    'parent_id' => $parent,
+                    'author_name' => Str::limit(trim((string) $item['author_name']), 80, ''),
+                    'body' => $comments->clean((string) $item['body']),
+                    'status' => $status,
+                    'approved_at' => $status === CommentStatus::Approved ? $created : null,
+                    'created_at' => $created,
+                    'updated_at' => $created,
+                ])->save();
+
+                $map[$item['id']] = $comment->getKey();
+                $this->report['created']['comments']++;
+            });
+        }
     }
 
     /**

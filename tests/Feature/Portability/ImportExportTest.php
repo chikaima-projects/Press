@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\CommentStatus;
 use App\Models\Category;
+use App\Models\Comment;
 use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\Media;
@@ -85,7 +87,7 @@ function readArchive(string $path): array
 function wipeWebsite(): void
 {
     // Children before parents: SQLite cannot pause foreign keys inside the test transaction.
-    foreach (['media_references', 'audit_events', 'preview_tokens', 'design_preview_tokens', 'category_post', 'post_tag', 'content_plan', 'search_documents', 'redirects', 'page_views', 'pages', 'posts', 'reusable_sections', 'site_designs', 'design_versions', 'theme_presets', 'content_versions', 'form_submissions', 'forms', 'media', 'categories', 'tags'] as $table) {
+    foreach (['comments', 'media_references', 'audit_events', 'preview_tokens', 'design_preview_tokens', 'category_post', 'post_tag', 'content_plan', 'search_documents', 'redirects', 'page_views', 'pages', 'posts', 'reusable_sections', 'site_designs', 'design_versions', 'theme_presets', 'content_versions', 'form_submissions', 'forms', 'media', 'categories', 'tags'] as $table) {
         DB::table($table)->delete();
     }
 
@@ -398,4 +400,52 @@ test('the command line exports and imports as a super admin', function () {
 
     $this->artisan('cms:import', ['path' => $path, '--user' => $this->admin->email, '--skip-existing' => true])->assertSuccessful();
     expect(Page::query()->count())->toBe(3);
+});
+
+test('comments travel with their posts, without email or IP addresses, and keep their threads', function () {
+    $post = publishContent(Post::class, postInput(), $this->admin);
+    $post->forceFill(['comments_enabled' => false])->save();
+    $quiet = publishContent(Post::class, postInput(['title' => 'Open', 'slug' => 'open']), $this->admin);
+    $top = Comment::query()->create(['post_id' => $post->id, 'author_name' => 'Ada', 'author_email' => 'ada@example.com', 'ip_address' => '203.0.113.9', 'body' => 'Great post', 'status' => CommentStatus::Approved]);
+    $top->forceFill(['created_at' => now()->subDays(3)])->save();
+    Comment::query()->create(['post_id' => $post->id, 'parent_id' => $top->id, 'author_name' => 'Bo', 'body' => 'Agreed', 'status' => CommentStatus::Pending]);
+    Comment::query()->create(['post_id' => $post->id, 'author_name' => 'Spam', 'body' => 'Buy now', 'status' => CommentStatus::Spam]);
+    Comment::query()->create(['post_id' => $quiet->id, 'author_name' => 'Gone', 'body' => 'Trashed', 'status' => CommentStatus::Approved])->delete();
+
+    $path = exportSite();
+    [, $content] = readArchive($path);
+
+    expect($content['comments'])->toHaveCount(2)
+        ->and(json_encode($content['comments']))->not->toContain('ada@example.com')->not->toContain('203.0.113.9')
+        ->and(collect($content['posts'])->firstWhere('id', $post->id)['comments_enabled'])->toBeFalse();
+
+    wipeWebsite();
+    $report = importSite($path);
+
+    expect($report['ok'])->toBeTrue()->and($report['created']['comments'])->toBe(2);
+
+    $imported = Post::query()->where('published_slug', 'first-post')->sole();
+    $comments = Comment::query()->where('post_id', $imported->id)->orderBy('id')->get();
+
+    expect($imported->comments_enabled)->toBeFalse()
+        ->and($comments)->toHaveCount(2)
+        ->and($comments[0]->author_name)->toBe('Ada')
+        ->and($comments[0]->author_email)->toBeNull()
+        ->and($comments[0]->isApproved())->toBeTrue()
+        ->and($comments[0]->created_at->isSameDay(now()->subDays(3)))->toBeTrue()
+        ->and($comments[1]->parent_id)->toBe($comments[0]->id)
+        ->and($comments[1]->status)->toBe(CommentStatus::Pending);
+});
+
+test('comments on a post left out of an import are skipped', function () {
+    $post = publishContent(Post::class, postInput(), $this->admin);
+    Comment::query()->create(['post_id' => $post->id, 'author_name' => 'Ada', 'body' => 'Hello', 'status' => CommentStatus::Approved]);
+    $path = exportSite();
+
+    // The address is taken here, and the import keeps the existing post.
+    $report = importSite($path, ['conflicts' => SiteImporter::SKIP]);
+
+    expect($report['ok'])->toBeTrue()
+        ->and($report['created']['comments'])->toBe(0)
+        ->and(Comment::query()->count())->toBe(1);
 });

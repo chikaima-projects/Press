@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\ExportWebsite;
 use App\Jobs\QueueHeartbeat;
 use App\Services\Analytics\AnalyticsReport;
 use App\Services\Billing\WebhookService;
@@ -34,6 +35,9 @@ Artisan::command('analytics:prune', function (AnalyticsReport $report) {
 })->purpose('Delete page views older than the analytics retention period');
 
 Schedule::command('analytics:prune')->daily()->onOneServer();
+
+// Website exports are kept for a week (System > Import and export).
+Schedule::call(fn () => ExportWebsite::prune())->dailyAt('04:00')->name('cms:prune-exports')->onOneServer();
 
 Schedule::command('billing:renewals')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
 

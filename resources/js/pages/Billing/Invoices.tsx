@@ -4,7 +4,6 @@ import { BillingStatusBadge } from '@/modules/billing/components/BillingStatusBa
 import { formatBillingDate, formatBillingPrice } from '@/modules/billing/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
-import React from 'react';
 
 interface Invoice {
     id: string;
@@ -65,7 +64,6 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
         >
             <Head title="Invoices" />
             <div className="space-y-5">
-
                 <div className="grid gap-4 md:grid-cols-3">
                     <Card>
                         <CardHeader className="gap-0">
@@ -98,49 +96,40 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                     </CardHeader>
                     <CardContent>
                         {invoices.length === 0 ? (
-                            <div className="text-center py-8">
+                            <div className="py-8 text-center">
                                 <p className="text-gray-600">No invoices yet</p>
                                 {upcomingInvoice && (
-                                        <div className="mt-4 text-sm text-gray-700">
-                                            <p>
-                                                Upcoming charge: {' '}
-                                                <span className="font-semibold">
-                                                    {formatBillingPrice(upcomingInvoice.amount, upcomingInvoice.currency)}
-                                                </span>
-                                            </p>
-                                            <p className="mt-1 text-gray-500">
-                                                Expected billing date:{' '}
-                                                {formatBillingDate(
-                                                    (upcomingInvoice.next_payment_attempt ?? upcomingInvoice.period_end ?? Math.floor(Date.now() / 1000))
-                                                )}
-                                            </p>
+                                    <div className="mt-4 text-sm text-gray-700">
+                                        <p>
+                                            Upcoming charge:{' '}
+                                            <span className="font-semibold">
+                                                {formatBillingPrice(upcomingInvoice.amount, upcomingInvoice.currency)}
+                                            </span>
+                                        </p>
+                                        <p className="mt-1 text-gray-500">
+                                            Expected billing date:{' '}
+                                            {formatBillingDate(
+                                                upcomingInvoice.next_payment_attempt ?? upcomingInvoice.period_end ?? Math.floor(Date.now() / 1000),
+                                            )}
+                                        </p>
                                     </div>
                                 )}
                             </div>
                         ) : (
                             <div className="space-y-4">
                                 {invoices.map((invoice) => (
-                                    <div
-                                        key={invoice.id}
-                                        className="rounded-xl border border-border bg-background p-4"
-                                    >
+                                    <div key={invoice.id} className="border-border bg-background rounded-xl border p-4">
                                         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                                             <div className="space-y-2">
                                                 <div className="flex items-center gap-3">
-                                                    <h3 className="font-semibold text-foreground">
-                                                        {invoice.number || invoice.id}
-                                                    </h3>
+                                                    <h3 className="text-foreground font-semibold">{invoice.number || invoice.id}</h3>
                                                     <BillingStatusBadge status={invoice.status} />
                                                 </div>
-                                                <p className="text-sm text-muted-foreground">
+                                                <p className="text-muted-foreground text-sm">
                                                     Created {formatBillingDate(invoice.created)}
                                                     {invoice.paid_at && ` • Paid ${formatBillingDate(invoice.paid_at)}`}
                                                 </p>
-                                                {invoice.description && (
-                                                    <p className="text-sm text-muted-foreground">
-                                                        {invoice.description}
-                                                    </p>
-                                                )}
+                                                {invoice.description && <p className="text-muted-foreground text-sm">{invoice.description}</p>}
                                             </div>
 
                                             <div className="flex flex-wrap items-center gap-3">
@@ -149,7 +138,7 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                                                         href={invoice.hosted_invoice_url}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="text-blue-600 hover:text-blue-800 font-medium"
+                                                        className="font-medium text-blue-600 hover:text-blue-800"
                                                     >
                                                         View Invoice
                                                     </a>
@@ -159,7 +148,7 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                                                         href={invoice.invoice_pdf}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="text-blue-600 hover:text-blue-800 font-medium"
+                                                        className="font-medium text-blue-600 hover:text-blue-800"
                                                     >
                                                         Download PDF
                                                     </a>
@@ -170,25 +159,25 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                                         <div className="mt-4 grid gap-4 border-t pt-4 text-sm md:grid-cols-4">
                                             <div>
                                                 <p className="text-muted-foreground">Total</p>
-                                                <p className="font-semibold text-foreground">
+                                                <p className="text-foreground font-semibold">
                                                     {formatBillingPrice(invoice.total || invoice.amount, invoice.currency)}
                                                 </p>
                                             </div>
                                             <div>
                                                 <p className="text-muted-foreground">Paid</p>
-                                                <p className="font-semibold text-foreground">
+                                                <p className="text-foreground font-semibold">
                                                     {formatBillingPrice(invoice.amount_paid, invoice.currency)}
                                                 </p>
                                             </div>
                                             <div>
                                                 <p className="text-muted-foreground">Amount Due</p>
-                                                <p className="font-semibold text-foreground">
+                                                <p className="text-foreground font-semibold">
                                                     {formatBillingPrice(invoice.amount_due, invoice.currency)}
                                                 </p>
                                             </div>
                                             <div>
                                                 <p className="text-muted-foreground">Billing Period</p>
-                                                <p className="font-semibold text-foreground">
+                                                <p className="text-foreground font-semibold">
                                                     {invoice.period_start && invoice.period_end
                                                         ? `${formatBillingDate(invoice.period_start)} - ${formatBillingDate(invoice.period_end)}`
                                                         : 'Not available'}
@@ -197,9 +186,7 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                                         </div>
 
                                         {invoice.attempt_count > 0 && (
-                                            <p className="mt-3 text-xs text-muted-foreground">
-                                                Payment attempts: {invoice.attempt_count}
-                                            </p>
+                                            <p className="text-muted-foreground mt-3 text-xs">Payment attempts: {invoice.attempt_count}</p>
                                         )}
                                     </div>
                                 ))}
@@ -207,7 +194,7 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                         )}
                     </CardContent>
                 </Card>
-                </div>
+            </div>
         </AppLayout>
     );
 }

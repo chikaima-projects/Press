@@ -252,7 +252,6 @@ export default function SubscriptionDetailPage({ subscription, availablePlans, p
         >
             <Head title={`Subscription - ${subscription.plan.name}`} />
             <div className="space-y-5">
-
                 <div className="mb-8 grid gap-8 md:grid-cols-3">
                     <div className="md:col-span-2">
                         <Card className="mb-6">

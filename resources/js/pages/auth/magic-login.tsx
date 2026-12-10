@@ -14,7 +14,7 @@ export default function MagicLogin({ status }: { status?: string }) {
     const { data, setData, post, processing, errors } = useForm({
         email: '',
     });
-  
+
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
 

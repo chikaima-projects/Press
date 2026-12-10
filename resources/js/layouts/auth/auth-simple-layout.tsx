@@ -19,8 +19,14 @@ export default function AuthSimpleLayout({ children, title, description }: AuthL
 
     return (
         <div className="bg-background relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden p-6 md:p-10">
-            <div aria-hidden="true" className="bg-site-primary/15 pointer-events-none absolute -top-40 -left-32 -z-10 size-[34rem] rounded-full blur-3xl" />
-            <div aria-hidden="true" className="bg-site-accent/20 pointer-events-none absolute -right-40 -bottom-48 -z-10 size-[30rem] rounded-full blur-3xl" />
+            <div
+                aria-hidden="true"
+                className="bg-site-primary/15 pointer-events-none absolute -top-40 -left-32 -z-10 size-[34rem] rounded-full blur-3xl"
+            />
+            <div
+                aria-hidden="true"
+                className="bg-site-accent/20 pointer-events-none absolute -right-40 -bottom-48 -z-10 size-[30rem] rounded-full blur-3xl"
+            />
 
             <div className="w-full max-w-md">
                 <div className="flex flex-col gap-8">

@@ -7,9 +7,7 @@ type AppLogoIconProps = ComponentPropsWithoutRef<'img'>;
 export default function AppLogoIcon({ className, alt, ...props }: AppLogoIconProps) {
     const { site } = usePage<SharedData>().props;
     const logo = site.logo?.trim() || '/logos/logo.png';
-    const src = logo.startsWith('http://') || logo.startsWith('https://') || logo.startsWith('/')
-        ? logo
-        : `/${logo}`;
+    const src = logo.startsWith('http://') || logo.startsWith('https://') || logo.startsWith('/') ? logo : `/${logo}`;
 
     return (
         <img

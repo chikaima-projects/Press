@@ -136,13 +136,7 @@ export default function PricingPage({ content, plans, userSubscription, payments
     const highlightedPlanId = sortedPlans.find((plan) => plan.is_most_popular)?.id;
 
     const pricingContent = (
-        <div
-            className={
-                isAuthenticated
-                    ? ''
-                    : 'min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 px-4 py-12 sm:px-6 lg:px-8'
-            }
-        >
+        <div className={isAuthenticated ? '' : 'min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 px-4 py-12 sm:px-6 lg:px-8'}>
             <div className={isAuthenticated ? '' : 'mx-auto max-w-7xl'}>
                 <div className={isAuthenticated ? '' : 'mb-12 text-center'}>
                     {!isAuthenticated && (
@@ -152,9 +146,7 @@ export default function PricingPage({ content, plans, userSubscription, payments
                         </>
                     )}
 
-                    <div
-                        className={`border-border bg-background/80 inline-flex items-center rounded-xl border p-1 ${isAuthenticated ? '' : 'mt-6'}`}
-                    >
+                    <div className={`border-border bg-background/80 inline-flex items-center rounded-xl border p-1 ${isAuthenticated ? '' : 'mt-6'}`}>
                         <span className={`text-sm font-medium ${billingInterval === 'monthly' ? 'text-gray-900' : 'text-gray-600'}`}>
                             <button
                                 onClick={() => setBillingInterval('monthly')}

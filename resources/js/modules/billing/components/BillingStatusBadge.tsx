@@ -16,9 +16,5 @@ const statusMap: Record<string, string> = {
 export function BillingStatusBadge({ status }: { status: string }) {
     const classes = statusMap[status] ?? 'bg-gray-100 text-gray-800';
 
-    return (
-        <Badge className={classes}>
-            {status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
-        </Badge>
-    );
+    return <Badge className={classes}>{status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}</Badge>;
 }

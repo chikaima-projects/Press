@@ -34,18 +34,28 @@ a img {
 }
 
 /* Typography */
-h1, h2, h3 {
+h1,
+h2,
+h3 {
     margin: 0 0 16px;
     color: #2d3748;
     font-weight: 600;
     line-height: 1.2;
 }
-h1 { font-size: 24px; }
-h2 { font-size: 20px; }
-h3 { font-size: 16px; }
+h1 {
+    font-size: 24px;
+}
+h2 {
+    font-size: 20px;
+}
+h3 {
+    font-size: 16px;
+}
 
 p,
-ul, ol, blockquote {
+ul,
+ol,
+blockquote {
     margin: 0 0 16px;
     font-size: 16px;
     text-align: left;

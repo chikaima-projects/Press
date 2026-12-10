@@ -69,7 +69,11 @@ export default function TwoFactorAuthentication() {
     const settingUp = Boolean(twoFactorSecret) && !twoFactorConfirmation;
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs} title="Two-factor sign-in" description="A code from your phone as well as your password when you sign in.">
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Two-factor sign-in"
+            description="A code from your phone as well as your password when you sign in."
+        >
             <Head title="Two-factor sign-in" />
             <SettingsLayout>
                 <Panel
@@ -111,7 +115,11 @@ export default function TwoFactorAuthentication() {
                             {twoFactorQRCodeSource && (
                                 <div>
                                     <p className="mb-2 text-sm font-medium">1. Scan this code</p>
-                                    <img src={twoFactorQRCodeSource} alt="QR code for your authenticator app" className="size-44 rounded-lg border bg-white p-2" />
+                                    <img
+                                        src={twoFactorQRCodeSource}
+                                        alt="QR code for your authenticator app"
+                                        className="size-44 rounded-lg border bg-white p-2"
+                                    />
                                 </div>
                             )}
                             <form onSubmit={twoFactorConfirm} className="space-y-3">

@@ -7,10 +7,10 @@ import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler, useRef } from 'react';
 
 import { Panel } from '@/components/member/panel';
-import { KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { KeyRound } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -54,7 +54,6 @@ export default function Password({ status }: { status?: string }) {
             <Head title="Password" />
             <SettingsLayout>
                 <Panel icon={KeyRound} tone="violet" title="Change password" description="You stay signed in on this device.">
-
                     {status && (
                         <p
                             role="status"

@@ -23,10 +23,7 @@ export default function ConfirmPassword() {
     };
 
     return (
-        <AuthLayout
-            title="Confirm your password"
-            description="This activitiy requires you to confirm your password before continuing."
-        >
+        <AuthLayout title="Confirm your password" description="This activitiy requires you to confirm your password before continuing.">
             <Head title="Confirm password" />
 
             <form onSubmit={submit}>

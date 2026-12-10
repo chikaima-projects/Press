@@ -18,7 +18,17 @@ interface PanelProps {
 }
 
 /** A white card with a one-line header: the building block of every member page. */
-export function Panel({ title, description, icon: Icon, tone = 'indigo', actions, variant = 'default', className, bodyClassName, children }: PanelProps) {
+export function Panel({
+    title,
+    description,
+    icon: Icon,
+    tone = 'indigo',
+    actions,
+    variant = 'default',
+    className,
+    bodyClassName,
+    children,
+}: PanelProps) {
     return (
         <section
             className={cn(
@@ -30,7 +40,12 @@ export function Panel({ title, description, icon: Icon, tone = 'indigo', actions
             {(title || actions) && (
                 <header className="flex items-center gap-3 border-b px-5 py-3.5">
                     {Icon && (
-                        <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', variant === 'danger' ? TONES.rose : TONES[tone])}>
+                        <span
+                            className={cn(
+                                'flex size-8 shrink-0 items-center justify-center rounded-lg',
+                                variant === 'danger' ? TONES.rose : TONES[tone],
+                            )}
+                        >
                             <Icon className="size-4" aria-hidden="true" />
                         </span>
                     )}

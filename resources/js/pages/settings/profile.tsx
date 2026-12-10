@@ -5,8 +5,8 @@ import { UserRound } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import DeleteUser from '@/components/delete-user';
-import { Panel } from '@/components/member/panel';
 import InputError from '@/components/input-error';
+import { Panel } from '@/components/member/panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

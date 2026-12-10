@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * One public page view (see App\Services\Analytics\VisitTracker).
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $visitor
  * @property string|null $referrer_host
  * @property string $device
- * @property \Illuminate\Support\Carbon $created_at
+ * @property Carbon $created_at
  */
 class PageView extends Model
 {

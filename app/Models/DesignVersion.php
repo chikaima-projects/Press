@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
@@ -16,8 +17,8 @@ use LogicException;
  * @property string $change_type
  * @property int|null $created_by
  * @property int|null $restored_from_id
- * @property \Illuminate\Support\Carbon|null $published_at
- * @property \Illuminate\Support\Carbon|null $created_at
+ * @property Carbon|null $published_at
+ * @property Carbon|null $created_at
  * @property-read User|null $creator
  */
 class DesignVersion extends Model

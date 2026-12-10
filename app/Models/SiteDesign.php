@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * The single row that points at the draft and the live website design.
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $draft_version_id
  * @property int|null $published_version_id
  * @property int|null $published_by
- * @property \Illuminate\Support\Carbon|null $published_at
+ * @property Carbon|null $published_at
  * @property int $lock_version
  * @property-read DesignVersion|null $draftVersion
  * @property-read DesignVersion|null $publishedVersion

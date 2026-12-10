@@ -30,6 +30,9 @@ final class Features
 
     public const CONTACT_FORMS = 'features.contact_forms';
 
+    /** Comments on blog posts (each post can also turn them off). */
+    public const COMMENTS = 'features.comments';
+
     public const PUBLIC_SEARCH = 'features.public_search';
 
     public const DARK_MODE = 'features.dark_mode';
@@ -58,6 +61,7 @@ final class Features
         self::BLOG => true,
         self::NEWSLETTER => false,
         self::CONTACT_FORMS => true,
+        self::COMMENTS => true,
         self::PUBLIC_SEARCH => true,
         self::DARK_MODE => true,
         self::ANALYTICS => true,
@@ -77,6 +81,7 @@ final class Features
         'blog' => self::BLOG,
         'newsletter' => self::NEWSLETTER,
         'contact_forms' => self::CONTACT_FORMS,
+        'comments' => self::COMMENTS,
         'public_search' => self::PUBLIC_SEARCH,
         'dark_mode' => self::DARK_MODE,
         'analytics' => self::ANALYTICS,
@@ -193,6 +198,7 @@ final class Features
             'blog' => self::enabled(self::BLOG),
             'newsletter' => self::enabled(self::NEWSLETTER),
             'contact_forms' => self::enabled(self::CONTACT_FORMS),
+            'comments' => self::enabled(self::BLOG) && self::enabled(self::COMMENTS),
             'public_search' => self::enabled(self::PUBLIC_SEARCH),
             'dark_mode' => self::enabled(self::DARK_MODE),
             'member_accounts' => self::memberAccounts(),

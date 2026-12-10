@@ -473,6 +473,9 @@ class SiteSettings extends Page implements HasForms
                                     Toggle::make('features.contact_forms')
                                         ->label(__('message.enable_contact_forms'))
                                         ->helperText(__('message.contact_forms_toggle_helper')),
+                                    Toggle::make('features.comments')
+                                        ->label('Comments on posts')
+                                        ->helperText('Off hides comments on every post. Each post can also turn them off.'),
                                     Toggle::make('features.public_search')
                                         ->label(__('message.enable_public_search'))
                                         ->helperText(__('message.public_search_toggle_helper')),

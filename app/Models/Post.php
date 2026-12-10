@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A blog post served at /blog/{slug}. The categories and tags relations
  * reflect the published version only.
  *
  * @property bool $is_featured Mirrors the published version's "featured" flag.
+ * @property bool $comments_enabled Whether visitors may comment. Not versioned: applies straight away.
  */
 class Post extends VersionedModel
 {
@@ -33,9 +35,17 @@ class Post extends VersionedModel
         return $this->belongsToMany(Tag::class);
     }
 
+    /**
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
     protected function casts(): array
     {
-        return [...parent::casts(), 'is_featured' => 'boolean'];
+        return [...parent::casts(), 'is_featured' => 'boolean', 'comments_enabled' => 'boolean'];
     }
 
     public function publishedColumns(?ContentVersion $version): array

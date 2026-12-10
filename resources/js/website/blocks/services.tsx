@@ -1,11 +1,12 @@
 import { cn } from '@/lib/utils';
 import { BlockShell } from '../block-shell';
 import { renamedIcons, siteIcons } from '../icons';
-import { ArrowLink, BlockIntro, GRID_COLUMNS } from './intro';
+import { ArrowLink, BlockIntro, GRID_COLUMNS, itemHeadingTag } from './intro';
 import type { BlockProps } from './types';
 
 export default function ServicesBlock({ block, nested }: BlockProps<'services'>) {
     const { heading, intro, columns, items } = block.data;
+    const Title = itemHeadingTag(heading);
 
     return (
         <BlockShell settings={block.settings} nested={nested}>
@@ -26,7 +27,7 @@ export default function ServicesBlock({ block, nested }: BlockProps<'services'>)
                                     <span className="text-site-primary ml-auto text-sm font-semibold whitespace-nowrap">{item.price}</span>
                                 )}
                             </div>
-                            <h3 className={cn('font-site-heading text-lg font-semibold', (Icon || item.price) && 'mt-5')}>{item.title}</h3>
+                            <Title className={cn('font-site-heading text-lg font-semibold', (Icon || item.price) && 'mt-5')}>{item.title}</Title>
                             {item.description && <p className="text-site-text-muted mt-2 leading-relaxed">{item.description}</p>}
                             {item.link && (
                                 <ArrowLink href={item.link.url} className="mt-auto pt-4">

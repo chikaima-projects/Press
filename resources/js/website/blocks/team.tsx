@@ -1,12 +1,13 @@
 import { cn } from '@/lib/utils';
 import { BlockShell } from '../block-shell';
 import { SiteImage } from '../image';
-import { BlockIntro, GRID_COLUMNS } from './intro';
+import { BlockIntro, GRID_COLUMNS, itemHeadingTag } from './intro';
 import { SocialIcons } from './social-icons';
 import type { BlockProps } from './types';
 
 export default function TeamBlock({ block, nested }: BlockProps<'team'>) {
     const { heading, intro, columns, members } = block.data;
+    const Title = itemHeadingTag(heading);
     const centered = block.settings.alignment === 'center';
 
     return (
@@ -25,7 +26,7 @@ export default function TeamBlock({ block, nested }: BlockProps<'team'>) {
                                 {member.name.charAt(0)}
                             </span>
                         )}
-                        <h3 className="font-site-heading mt-5 text-lg font-semibold">{member.name}</h3>
+                        <Title className="font-site-heading mt-5 text-lg font-semibold">{member.name}</Title>
                         {member.role && <p className="text-site-primary text-sm font-medium">{member.role}</p>}
                         {member.bio && <p className="text-site-text-muted mt-3 leading-relaxed">{member.bio}</p>}
                         {member.links.length > 0 && (

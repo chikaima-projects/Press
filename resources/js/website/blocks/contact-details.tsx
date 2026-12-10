@@ -7,15 +7,16 @@ import { BlockIntro } from './intro';
 import type { BlockProps } from './types';
 
 function Row({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+    // A <dl> group may only hold <dt> and <dd>, so the icon sits inside the <dt>, positioned beside both.
     return (
-        <div className="flex gap-4">
-            <span className="rounded-site bg-site-primary/10 text-site-primary inline-flex size-11 shrink-0 items-center justify-center">
-                <Icon className="size-5" aria-hidden="true" />
-            </span>
-            <div>
-                <dt className="text-site-text-muted text-sm">{label}</dt>
-                <dd className="mt-0.5 font-medium">{children}</dd>
-            </div>
+        <div className="relative min-h-11 ps-15">
+            <dt className="text-site-text-muted text-sm">
+                <span className="rounded-site bg-site-primary/10 text-site-primary absolute start-0 top-0 inline-flex size-11 items-center justify-center">
+                    <Icon className="size-5" aria-hidden="true" />
+                </span>
+                {label}
+            </dt>
+            <dd className="mt-0.5 font-medium">{children}</dd>
         </div>
     );
 }

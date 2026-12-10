@@ -3,12 +3,14 @@ import { ArrowRight } from 'lucide-react';
 import { BlockHeading, BlockShell } from '../block-shell';
 import { renamedIcons, siteIcons } from '../icons';
 import { FOCUS_RING, SmartLink } from '../links';
+import { itemHeadingTag } from './intro';
 import type { BlockProps } from './types';
 
 const COLUMNS = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4' };
 
 export default function FeatureGridBlock({ block, nested }: BlockProps<'feature_grid'>) {
     const { heading, intro, columns, items } = block.data;
+    const Title = itemHeadingTag(heading);
     const centered = block.settings.alignment === 'center';
 
     return (
@@ -30,7 +32,7 @@ export default function FeatureGridBlock({ block, nested }: BlockProps<'feature_
                                     <Icon className="size-5" aria-hidden="true" />
                                 </span>
                             )}
-                            <h3 className="font-site-heading text-lg font-semibold">{item.title}</h3>
+                            <Title className="font-site-heading text-lg font-semibold">{item.title}</Title>
                             {item.description && <p className="text-site-text-muted mt-2 leading-relaxed">{item.description}</p>}
                             {item.link && (
                                 <SmartLink

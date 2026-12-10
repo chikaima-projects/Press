@@ -1,0 +1,34 @@
+<?php
+
+use App\Models\Setting;
+use App\Support\Features;
+
+test('signed-in members are sent to their dashboard from any admin page', function (string $url) {
+    $this->actingAs(cmsUser('user'))
+        ->get($url)
+        ->assertRedirect(route('dashboard'))
+        ->assertDontSee('Admin Panel');
+})->with(['/admin', '/admin/pages', '/admin/users', '/admin/settings', '/admin/profile']);
+
+test('the admin sign-in page sends a signed-in member away too', function () {
+    $this->actingAs(cmsUser('user'));
+
+    $this->followingRedirects()->get('/admin/login')
+        ->assertOk()
+        ->assertDontSee('Admin Panel');
+    expect(url()->current())->toBe(route('dashboard'));
+});
+
+test('with member accounts off, a signed-in non-staff user goes to the homepage', function () {
+    Setting::query()->updateOrCreate(['key' => Features::MEMBER_ACCOUNTS], ['value' => 'false', 'type' => 'boolean', 'group' => 'features']);
+
+    $this->actingAs(cmsUser('user'))->get('/admin')->assertRedirect('/');
+});
+
+test('staff still open the admin', function (string $role) {
+    $this->actingAs(cmsUser($role))->get('/admin')->assertOk();
+})->with(['admin', 'administrator', 'editor', 'author']);
+
+test('visitors who are not signed in are asked to sign in', function () {
+    $this->get('/admin')->assertRedirect('/admin/login');
+});

@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\SiteSettings;
+use App\Http\Middleware\AuthenticateAdmin;
 use App\Http\Middleware\RedirectToSetup;
 use App\Http\Middleware\RequirePasswordChange;
 use App\Models\Setting;
@@ -13,7 +14,6 @@ use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\FontProviders\LocalFontProvider;
-use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -111,7 +111,8 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([
-                Authenticate::class,
+                // Filament's check, but members are sent to their own area.
+                AuthenticateAdmin::class,
                 // Setup first: it asks for a new password itself.
                 RedirectToSetup::class,
                 RequirePasswordChange::class,

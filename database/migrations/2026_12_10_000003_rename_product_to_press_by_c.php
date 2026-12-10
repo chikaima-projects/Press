@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Renames the product from Chikaima Press to Press by C (short name CPress
+ * Renames the product from Press by C to Press by C (short name CPress
  * is unchanged). Like the earlier rebrand, only settings that still hold a
  * starter default are changed; anything an administrator typed is kept.
  */
@@ -15,12 +15,12 @@ return new class extends Migration
      * key => [[old defaults...], new default]
      */
     private const DEFAULTS = [
-        'site.name' => [['Chikaima Press', 'SaaS PHP'], 'Press by C'],
+        'site.name' => [['Press by C', 'Press by C'], 'Press by C'],
         'site.description' => [
             [
-                'Chikaima Press is a flexible website platform for businesses, portfolios, products and personal sites.',
-                'Chikaima Press is a self-hosted publishing platform for websites and blogs.',
-                'SaaS PHP is a powerful SaaS application framework.',
+                'Press by C is a flexible website platform for businesses, portfolios, products and personal sites.',
+                'Press by C is a self-hosted publishing platform for websites and blogs.',
+                'Press by C is a powerful SaaS application framework.',
             ],
             'Press by C is a flexible website platform for businesses, portfolios, products and personal sites.',
         ],

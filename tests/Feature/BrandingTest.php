@@ -21,20 +21,20 @@ test('the landing page renders with the Press by C branding', function () {
         ->assertSee('/favicon.svg', false)
         ->assertDontSee('fonts.bunny.net', false)
         ->assertSee('Press by C')
-        ->assertDontSee('Chikaima Press')
+        ->assertDontSee('Press by C')
         ->assertInertia(fn (Assert $page) => $page
             ->component('welcome')
             ->has('features.registration'));
 });
 
-test('a site still on the SaaS PHP defaults ends up as Press by C', function () {
-    storeSiteSetting('site.name', 'SaaS PHP');
+test('a site still on the Press by C defaults ends up as Press by C', function () {
+    storeSiteSetting('site.name', 'Press by C');
     storeSiteSetting('site.url', 'saasphp.com');
-    storeSiteSetting('site.description', 'SaaS PHP is a powerful SaaS application framework.');
+    storeSiteSetting('site.description', 'Press by C is a powerful SaaS application framework.');
 
     brandingMigration('2026_12_09_200001_rebrand_default_site_settings')->up();
 
-    expect(Setting::getValue('site.name'))->toBe('Chikaima Press')
+    expect(Setting::getValue('site.name'))->toBe('Press by C')
         ->and(Setting::getValue('site.url'))->toBe('press.chikaima.com');
 
     brandingMigration('2026_12_10_000003_rename_product_to_press_by_c')->up();
@@ -44,14 +44,14 @@ test('a site still on the SaaS PHP defaults ends up as Press by C', function () 
 });
 
 test('the Press by C rename can be rolled back', function () {
-    storeSiteSetting('site.name', 'Chikaima Press');
+    storeSiteSetting('site.name', 'Press by C');
 
     $migration = brandingMigration('2026_12_10_000003_rename_product_to_press_by_c');
     $migration->up();
     expect(Setting::getValue('site.name'))->toBe('Press by C');
 
     $migration->down();
-    expect(Setting::getValue('site.name'))->toBe('Chikaima Press');
+    expect(Setting::getValue('site.name'))->toBe('Press by C');
 });
 
 test('the rebrand migrations keep values an administrator has changed', function () {

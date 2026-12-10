@@ -127,5 +127,6 @@ test('public registration never grants admin panel access', function () {
         ->and($user->can('viewAny', Page::class))->toBeFalse()
         ->and($user->can('viewAny', Post::class))->toBeFalse();
 
-    $this->get('/admin')->assertForbidden();
+    // Members never see the admin: they are sent to their own area.
+    $this->get('/admin')->assertRedirect(route('dashboard'));
 });

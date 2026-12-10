@@ -4,21 +4,16 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\RoleResource\Pages;
 use App\Filament\Resources\RoleResource\RelationManagers\UsersRelationManager;
+use App\Filament\Roles\RolePermissions;
 use BezhanSalleh\FilamentShield\Contracts\HasShieldPermissions;
 use BezhanSalleh\FilamentShield\Support\Utils;
-use BezhanSalleh\FilamentShield\Traits\HasShieldFormComponents;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Facades\Filament;
-use Filament\Forms;
 use Filament\Panel;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 
@@ -27,8 +22,6 @@ use Illuminate\Support\Str;
  */
 class RoleResource extends Resource implements HasShieldPermissions
 {
-    use HasShieldFormComponents;
-
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function getPermissionPrefixes(): array
@@ -62,46 +55,7 @@ class RoleResource extends Resource implements HasShieldPermissions
 
     public static function form(Schema $schema): Schema
     {
-        return $schema
-            ->schema([
-                Grid::make()
-                    ->schema([
-                        Section::make()
-                            ->schema([
-                                Forms\Components\TextInput::make('name')
-                                    ->label(__('filament-shield::filament-shield.field.name'))
-                                    ->unique(ignoreRecord: true)
-                                    ->required()
-                                    ->maxLength(255)
-                                    ->dehydrateStateUsing(fn ($state) => strtolower($state))
-                                    ->disabled(fn ($record) => in_array(strtolower($record?->name), ['admin', 'user'])),
-
-                                Forms\Components\TextInput::make('guard_name')
-                                    ->label(__('filament-shield::filament-shield.field.guard_name'))
-                                    ->default(Utils::getFilamentAuthGuard())
-                                    ->nullable()
-                                    ->maxLength(255)
-                                    ->dehydrateStateUsing(fn ($state) => strtolower($state))
-                                    ->disabled(),
-
-                                Forms\Components\Select::make(config('permission.column_names.team_foreign_key'))
-                                    ->label(__('filament-shield::filament-shield.field.team'))
-                                    ->placeholder(__('filament-shield::filament-shield.field.team.placeholder'))
-                                    /** @phpstan-ignore-next-line */
-                                    ->default([Filament::getTenant()?->id])
-                                    ->options(fn (): Arrayable => Utils::getTenantModel() ? Utils::getTenantModel()::pluck('name', 'id') : collect())
-                                    ->hidden(fn (): bool => ! Utils::isTenancyEnabled())
-                                    ->dehydrated(fn (): bool => Utils::isTenancyEnabled()),
-
-                            ])
-                            ->columns([
-                                'sm' => 2,
-                                'lg' => 3,
-                            ]),
-                    ]),
-
-                static::getShieldFormComponents(),
-            ]);
+        return $schema->columns(1)->components(RolePermissions::schema());
     }
 
     public static function table(Table $table): Table

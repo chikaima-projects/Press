@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\RoleResource\Pages;
 
 use App\Filament\Resources\RoleResource;
+use App\Filament\Roles\RolePermissions;
 use App\Helpers\RoleHelper;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Arr;
@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Role;
 
 /**
- * Class EditRole.
+ * Edit a role: its name and the permissions picked in the grouped form.
  */
 class EditRole extends EditRecord
 {
@@ -53,42 +53,34 @@ class EditRole extends EditRecord
         ];
     }
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        /** @var Role $role */
+        $role = $this->record;
+
+        return [...$data, ...RolePermissions::fill($role)];
+    }
+
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        // Collect the submitted role tab permissions (these are names)
-        $submitted = collect($data['role'] ?? []);
-        $original = $this->record->permissions
-            ->pluck('name')
-            ->filter(fn ($name) => str($name)->endsWith('_role'));
+        /** @var Role $role */
+        $role = $this->record;
+        $this->permissions = RolePermissions::picked($data);
 
-        RoleHelper::assertCanSubmitRolePermissions($submitted, $original);
-
-        $this->permissions = collect($data)
-            ->filter(function ($permission, $key) {
-                return ! in_array($key, ['name', 'guard_name', 'select_all', Utils::getTenantModelForeignKey()]);
-            })
-            ->values()
-            ->flatten()
-            ->unique();
-
-        if (Arr::has($data, Utils::getTenantModelForeignKey())) {
-            return Arr::only($data, ['name', 'guard_name', Utils::getTenantModelForeignKey()]);
-        }
+        // Checked before anything is saved, so a refused change leaves the role as it was.
+        $before = $role->permissions->pluck('name');
+        $roleOnly = fn (Collection $names) => $names->intersect(RolePermissions::names())->filter(fn (string $name) => str_ends_with($name, '_role'))->values();
+        RoleHelper::assertCanSubmitRolePermissions($roleOnly($this->permissions), $roleOnly($before));
 
         return Arr::only($data, ['name', 'guard_name']);
     }
 
     protected function afterSave(): void
     {
-        $permissionModels = collect();
-        $this->permissions->each(function ($permission) use ($permissionModels) {
-            $permissionModels->push(Utils::getPermissionModel()::firstOrCreate([
-                'name' => $permission,
-                'guard_name' => $this->data['guard_name'],
-            ]));
-        });
+        /** @var Role $role */
+        $role = $this->record;
 
-        $this->record->syncPermissions($permissionModels);
+        RolePermissions::save($role, $this->permissions, $role->permissions()->pluck('name'));
     }
 
     protected function beforeSave(): void

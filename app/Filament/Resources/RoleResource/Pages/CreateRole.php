@@ -3,14 +3,15 @@
 namespace App\Filament\Resources\RoleResource\Pages;
 
 use App\Filament\Resources\RoleResource;
+use App\Filament\Roles\RolePermissions;
 use App\Helpers\RoleHelper;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Spatie\Permission\Models\Role;
 
 /**
- * Class CreateRole.
+ * Create a role and give it the permissions picked in the grouped form.
  */
 class CreateRole extends CreateRecord
 {
@@ -20,38 +21,25 @@ class CreateRole extends CreateRecord
 
     public static function canAccess(array $parameters = []): bool
     {
-        return auth()->user()?->hasPermissionSafely('create_role') ?? false;
+        // Through the policy, so super admins (Gate::before) can create roles too.
+        return auth()->user()?->can('create', RoleResource::getModel()) ?? false;
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        RoleHelper::assertCanSubmitRolePermissions(collect($data['role'] ?? []));
+        $this->permissions = RolePermissions::picked($data);
 
-        $this->permissions = collect($data)
-            ->filter(function ($permission, $key) {
-                return ! in_array($key, ['name', 'guard_name', 'select_all', Utils::getTenantModelForeignKey()]);
-            })
-            ->values()
-            ->flatten()
-            ->unique();
-
-        if (Arr::has($data, Utils::getTenantModelForeignKey())) {
-            return Arr::only($data, ['name', 'guard_name', Utils::getTenantModelForeignKey()]);
-        }
+        // Checked before the role exists, so nothing is saved when refused.
+        RoleHelper::assertCanSubmitRolePermissions($this->permissions->filter(fn (string $name) => str_ends_with($name, '_role'))->values());
 
         return Arr::only($data, ['name', 'guard_name']);
     }
 
     protected function afterCreate(): void
     {
-        $permissionModels = collect();
-        $this->permissions->each(function ($permission) use ($permissionModels) {
-            $permissionModels->push(Utils::getPermissionModel()::firstOrCreate([
-                'name' => $permission,
-                'guard_name' => $this->data['guard_name'],
-            ]));
-        });
+        /** @var Role $role */
+        $role = $this->record;
 
-        $this->record->syncPermissions($permissionModels);
+        RolePermissions::save($role, $this->permissions);
     }
 }

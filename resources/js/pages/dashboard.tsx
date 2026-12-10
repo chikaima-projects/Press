@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
-import { formatBillingDate, formatBillingPrice } from '@/modules/billing/lib/format';
+import { formatBillingDate, formatBillingPrice, formatShortDate } from '@/modules/billing/lib/format';
 import { billingJsonRequest } from '@/modules/billing/lib/request';
 import { type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -140,7 +140,7 @@ function timeAgo(iso: string | null): string {
         }
     }
 
-    return formatBillingDate(iso);
+    return formatShortDate(iso);
 }
 
 function fullDate(iso: string | null): string | undefined {
@@ -169,12 +169,13 @@ function StatTile({
             </span>
             <div className="min-w-0">
                 <p className="text-muted-foreground text-xs font-medium">{label}</p>
-                <p className="truncate text-lg leading-tight font-semibold">{value}</p>
+                <p className="text-lg leading-tight font-semibold">{value}</p>
                 {note && <p className="text-muted-foreground truncate text-xs">{note}</p>}
             </div>
         </>
     );
-    const className = 'bg-card flex items-center gap-3 rounded-xl border p-4 shadow-xs';
+    // Phones: icon above the text, so values such as dates have the full width.
+    const className = 'bg-card flex flex-col items-start gap-2.5 rounded-xl border p-4 shadow-xs sm:flex-row sm:items-center sm:gap-3';
 
     return href ? (
         <Link href={href} className={cn(className, 'hover:border-primary/30 transition-colors')}>
@@ -270,7 +271,7 @@ function PlanPanel({ subscription }: { subscription: SubscriptionSummary }) {
                         : `${formatBillingPrice(subscription.amount, subscription.currency)} / ${subscription.interval === 'annually' ? 'year' : 'month'}`}
                 </Fact>
                 {subscription.period_end && !free && (
-                    <Fact label={subscription.ends_at_period_end ? 'Access ends' : 'Renews'}>{formatBillingDate(subscription.period_end)}</Fact>
+                    <Fact label={subscription.ends_at_period_end ? 'Access ends' : 'Renews'}>{formatShortDate(subscription.period_end)}</Fact>
                 )}
             </div>
 
@@ -406,15 +407,13 @@ export default function Dashboard({ subscription, paymentsAvailable, stats, acti
                 <StatTile
                     icon={LogIn}
                     tone="sky"
-                    label="Sign-ins, last 30 days"
+                    label="Sign-ins (30 days)"
                     value={stats.sign_ins}
                     note={
                         stats.failed_sign_ins > 0 ? (
-                            <span className="text-rose-600 dark:text-rose-400">
-                                {stats.failed_sign_ins} failed attempt{stats.failed_sign_ins === 1 ? '' : 's'}
-                            </span>
+                            <span className="text-rose-600 dark:text-rose-400">{stats.failed_sign_ins} failed</span>
                         ) : (
-                            'No failed attempts'
+                            'None failed'
                         )
                     }
                 />
@@ -424,7 +423,7 @@ export default function Dashboard({ subscription, paymentsAvailable, stats, acti
                         tone={stats.two_factor ? 'emerald' : 'rose'}
                         label="Two-factor"
                         value={stats.two_factor ? 'On' : 'Off'}
-                        note={stats.two_factor ? 'Your account is protected' : 'Turn it on for extra safety'}
+                        note={stats.two_factor ? 'Your account is protected' : 'Recommended'}
                         href={route('settings.security.edit')}
                     />
                 ) : (
@@ -441,7 +440,7 @@ export default function Dashboard({ subscription, paymentsAvailable, stats, acti
                     icon={CalendarDays}
                     tone="violet"
                     label="Member since"
-                    value={stats.member_since ? formatBillingDate(stats.member_since) : '—'}
+                    value={stats.member_since ? formatShortDate(stats.member_since) : '—'}
                     note={memberDays ? `${memberDays.toLocaleString()} day${memberDays === 1 ? '' : 's'}` : undefined}
                 />
             </div>

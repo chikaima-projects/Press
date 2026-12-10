@@ -276,6 +276,14 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    /* Tailwind 4 gives buttons the default arrow: show the hand on anything clickable. */
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    [role='tab'],
+    summary {
+        cursor: pointer;
+    }
 }
 
 /* Rich text on the public website follows the site theme tokens. */

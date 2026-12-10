@@ -1,12 +1,13 @@
-import HeadingSmall from '@/components/heading-small';
-import ImpersonatorNotice from '@/components/impersonator-notice';
 import InputError from '@/components/input-error';
+import { Panel } from '@/components/member/panel';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem } from '@/types';
-import { useForm, usePage } from '@inertiajs/react';
-import { Copy } from 'lucide-react';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import { Copy, LifeBuoy, ShieldCheck } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 interface TwoFactorAuthenticationProps extends Record<string, unknown> {
@@ -19,7 +20,7 @@ interface TwoFactorAuthenticationProps extends Record<string, unknown> {
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Two Factor Authentication',
+        title: 'Two-factor sign-in',
         href: '/settings/security',
     },
 ];
@@ -52,9 +53,6 @@ export default function TwoFactorAuthentication() {
 
         post(route('two-factor.confirm'), {
             preserveScroll: true,
-            onSuccess: () => {
-                console.log('2FA confirmed');
-            },
             onFinish: () => reset('code'),
         });
     };
@@ -64,96 +62,105 @@ export default function TwoFactorAuthentication() {
 
         del(route('two-factor.disable'), {
             preserveScroll: true,
-            onError: (errors) => {
-                console.log('Unable to disable 2FA', errors);
-            },
         });
     };
 
+    const enabled = Boolean(twoFactorSecret) && Boolean(twoFactorConfirmation);
+    const settingUp = Boolean(twoFactorSecret) && !twoFactorConfirmation;
+
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <ImpersonatorNotice/>
+        <AppLayout breadcrumbs={breadcrumbs} title="Two-factor sign-in" description="A code from your phone as well as your password when you sign in.">
+            <Head title="Two-factor sign-in" />
             <SettingsLayout>
-                <div className="space-y-6">
-                    {twoFactorSecret && !twoFactorConfirmation && twoFactorQRCodeSource && (
-                        <img src={twoFactorQRCodeSource} alt="Two-factor authentication QR code" className="h-48 w-48 rounded bg-white p-2" />
+                <Panel
+                    icon={ShieldCheck}
+                    tone="rose"
+                    title="Authenticator app"
+                    description="Works with Google Authenticator, 1Password, Authy and others."
+                    actions={
+                        <span
+                            className={
+                                enabled
+                                    ? 'rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                    : 'bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs font-semibold'
+                            }
+                        >
+                            {enabled ? 'On' : settingUp ? 'Setting up' : 'Off'}
+                        </span>
+                    }
+                >
+                    {enabled && (
+                        <form onSubmit={twoFactorDisable} className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-muted-foreground text-sm">Your account asks for a code each time you sign in.</p>
+                            <Button variant="outline" className="text-destructive hover:text-destructive" disabled={processing}>
+                                Turn off
+                            </Button>
+                        </form>
                     )}
 
-                    <HeadingSmall title="2FA Details" description="Enable and disable two-factor authentication" />
-
-                    {twoFactorSecret ? (
-                        <>
-                            {!twoFactorConfirmation ? (
-                                // Show confirmation step
-                                <form onSubmit={twoFactorConfirm} className="space-y-4">
-                                    <p className="text-sm text-gray-400">
-                                        Please enter the verification code from your authenticator app to complete setup.
-                                    </p>
-                                    <input
-                                        type="text"
-                                        value={data.code}
-                                        onChange={(e) => setData('code', e.target.value)}
-                                        className="block w-full rounded border-gray-300 p-2 shadow-sm focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800"
-                                        placeholder="Enter 6-digit code"
-                                        maxLength={6}
-                                    />
-                                    <InputError message={confirmTwoFactorAuthentication.code} />
-                                    <Button type="submit" disabled={processing}>
-                                        Confirm 2FA
-                                    </Button>
-                                </form>
-                            ) : (
-                                // Show Disable 2FA option if confirmed
-                                <form onSubmit={twoFactorDisable} className="space-y-6">
-                                    <div className="flex items-center gap-4">
-                                        <InputError message={confirmTwoFactorAuthentication.code} />
-                                        <Button className="cursor-pointer bg-red-500 hover:bg-red-400" disabled={processing}>
-                                            Disable 2FA
-                                        </Button>
-                                    </div>
-                                </form>
-                            )}
-                        </>
-                    ) : (
-                        <form onSubmit={twoFactorEnable} className="space-y-6">
-                            <div className="flex items-center gap-4">
-                                <Button className="cursor-pointer hover:bg-gray-500" disabled={processing}>
-                                    Enable 2FA
-                                </Button>
-                            </div>
+                    {!twoFactorSecret && (
+                        <form onSubmit={twoFactorEnable} className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-muted-foreground text-sm">Even with your password, nobody can sign in without your phone.</p>
+                            <Button disabled={processing}>Turn on</Button>
                             <InputError message={confirmTwoFactorAuthentication.code} />
                         </form>
                     )}
 
-                    {twoFactorSecret && typeof twoFactorQRCode === 'string' && !twoFactorConfirmation && twoFactorRecoveryCodes && (
-                        <div className="w-72 rounded-lg bg-white p-6 shadow-lg dark:bg-gray-800">
-                            <h2 className="mb-2 text-lg font-bold text-gray-700 dark:text-gray-300">Recovery Codes</h2>
-                            <p className="mb-2 text-xs text-red-400">
-                                These codes will disapppear after confirmation. Please save them in a secure location.
-                            </p>
-
-                            <div className="rounded bg-gray-100 p-2 font-mono text-sm leading-6 dark:bg-gray-800">
-                                <ul>
-                                    {twoFactorRecoveryCodes.map((code) => (
-                                        <li key={code}>{code}</li>
-                                    ))}
-                                </ul>
-                                <button
-                                    onClick={() => {
-                                        const codesToCopy = twoFactorRecoveryCodes.join('\n');
-                                        navigator.clipboard
-                                            .writeText(codesToCopy)
-                                            .then(() => {})
-                                            .catch(() => {});
-                                    }}
-                                    className="mb-4 flex items-center py-2 text-xs text-blue-400 hover:cursor-pointer hover:underline"
-                                >
-                                    <Copy size={12} className="mr-1" /> Copy Recovery Codes
-                                </button>
-                            </div>
+                    {settingUp && (
+                        <div className="grid gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
+                            {twoFactorQRCodeSource && (
+                                <div>
+                                    <p className="mb-2 text-sm font-medium">1. Scan this code</p>
+                                    <img src={twoFactorQRCodeSource} alt="QR code for your authenticator app" className="size-44 rounded-lg border bg-white p-2" />
+                                </div>
+                            )}
+                            <form onSubmit={twoFactorConfirm} className="space-y-3">
+                                <Label htmlFor="code" className="text-sm font-medium">
+                                    2. Enter the 6-digit code it shows
+                                </Label>
+                                <Input
+                                    id="code"
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                    value={data.code}
+                                    onChange={(e) => setData('code', e.target.value)}
+                                    placeholder="123456"
+                                    maxLength={6}
+                                    className="max-w-40 font-mono tracking-widest"
+                                />
+                                <InputError message={confirmTwoFactorAuthentication.code} />
+                                <Button type="submit" disabled={processing}>
+                                    Confirm and turn on
+                                </Button>
+                            </form>
                         </div>
                     )}
-                </div>
+                </Panel>
+
+                {settingUp && twoFactorRecoveryCodes && twoFactorRecoveryCodes.length > 0 && (
+                    <Panel
+                        icon={LifeBuoy}
+                        tone="amber"
+                        title="Recovery codes"
+                        description="Each works once if you lose your phone. Save them now."
+                        actions={
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => navigator.clipboard.writeText(twoFactorRecoveryCodes.join('\n')).catch(() => {})}
+                            >
+                                <Copy className="size-3.5" aria-hidden="true" /> Copy
+                            </Button>
+                        }
+                    >
+                        <ul className="bg-muted/60 grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg p-4 font-mono text-sm sm:grid-cols-4">
+                            {twoFactorRecoveryCodes.map((code) => (
+                                <li key={code}>{code}</li>
+                            ))}
+                        </ul>
+                    </Panel>
+                )}
             </SettingsLayout>
         </AppLayout>
     );

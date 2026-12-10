@@ -6,8 +6,8 @@ import { Transition } from '@headlessui/react';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler, useRef } from 'react';
 
-import HeadingSmall from '@/components/heading-small';
-import ImpersonatorNotice from '@/components/impersonator-notice';
+import { Panel } from '@/components/member/panel';
+import { KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,23 +50,21 @@ export default function Password({ status }: { status?: string }) {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Profile settings" />
-            <ImpersonatorNotice />
+        <AppLayout breadcrumbs={breadcrumbs} title="Password" description="Use a long password you do not use anywhere else.">
+            <Head title="Password" />
             <SettingsLayout>
-                <div className="space-y-6">
-                    <HeadingSmall title="Update password" description="Ensure your account is using a long, random password to stay secure" />
+                <Panel icon={KeyRound} tone="violet" title="Change password" description="You stay signed in on this device.">
 
                     {status && (
                         <p
                             role="status"
-                            className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                            className="mb-5 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
                         >
                             {status}
                         </p>
                     )}
 
-                    <form onSubmit={updatePassword} className="space-y-6">
+                    <form onSubmit={updatePassword} className="space-y-5">
                         <div className="grid gap-2">
                             <Label htmlFor="current_password">Current password</Label>
 
@@ -117,7 +115,7 @@ export default function Password({ status }: { status?: string }) {
                             <InputError message={errors.password_confirmation} />
                         </div>
 
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-4 border-t pt-4">
                             <Button disabled={processing}>Save password</Button>
 
                             <Transition
@@ -127,11 +125,11 @@ export default function Password({ status }: { status?: string }) {
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="text-sm text-neutral-600">Saved</p>
+                                <p className="text-sm font-medium text-emerald-600">Saved</p>
                             </Transition>
                         </div>
                     </form>
-                </div>
+                </Panel>
             </SettingsLayout>
         </AppLayout>
     );

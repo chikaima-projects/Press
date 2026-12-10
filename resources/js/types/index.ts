@@ -61,6 +61,8 @@ export interface SharedData {
         url: string;
         description: string;
         logo: string;
+        /** Optional logo for dark mode; the normal logo is used when null. */
+        logo_dark?: string | null;
         favicon: string;
         timezone: string;
         locale: string;

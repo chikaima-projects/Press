@@ -1,14 +1,11 @@
-@inject('settings', App\Models\Setting::class)
+@inject('siteInfo', App\Services\Website\SiteInfo::class)
 
 @props(['url'])
 <tr>
     <td class="header">
         <a href="{{ $url }}" style="display: inline-block;">
-            {{-- @if (trim($slot) === 'Laravel') --}}
-                <img src={{ asset('storage' . $settings::getValue('site.logo')) }} class="logo" alt="Press by C">
-            {{-- @else
-                {{ $slot }}
-            @endif --}}
+            {{-- Email apps handle dark mode unevenly, so emails always use the normal logo. --}}
+            <img src="{{ $siteInfo->logoUrl() }}" class="logo" alt="{{ $siteInfo->name() }}">
         </a>
     </td>
 </tr>

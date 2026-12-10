@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Services\Analytics\AnalyticsIntegrations;
 use App\Services\Design\Navigation;
 use App\Services\Design\SiteDesignService;
+use App\Services\Website\SiteInfo;
 use App\Support\Features;
 use App\Support\ImpersonationSession;
 use Filament\Facades\Filament;
@@ -61,7 +62,9 @@ class HandleInertiaRequests extends Middleware
                 'name' => Setting::getValue('site.name', 'Press by C'),
                 'url' => Setting::getValue('site.url', 'https://press.chikaima.com'),
                 'description' => Setting::getValue('site.description', ''),
-                'logo' => Setting::getValue('site.logo', '/logos/logo.png'),
+                'logo' => app(SiteInfo::class)->logo(),
+                // Optional: shown instead of the logo while dark mode is on.
+                'logo_dark' => app(SiteInfo::class)->darkLogo(),
                 'favicon' => Setting::getValue('site.favicon', '/favicon.ico'),
                 'timezone' => Setting::getValue('site.timezone', 'UTC'),
                 'language' => app()->getLocale(),

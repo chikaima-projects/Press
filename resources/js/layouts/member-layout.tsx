@@ -3,7 +3,14 @@ import ImpersonatorNotice from '@/components/impersonator-notice';
 import { isActive, useMemberNav } from '@/components/member/member-nav';
 import { TONES } from '@/components/member/tones';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
@@ -80,26 +87,30 @@ export default function MemberLayout({ children, title, description, actions, br
                 {/* Phones and tablets: the menu as a row of pills. */}
                 <nav aria-label="Account" className="border-t lg:hidden">
                     <ul className="mx-auto flex max-w-6xl gap-1.5 overflow-x-auto px-4 py-2 sm:px-6 [&::-webkit-scrollbar]:hidden">
-                        {groups.flatMap((group) => group.items).map((item) => {
-                            const active = isActive(item, path);
+                        {groups
+                            .flatMap((group) => group.items)
+                            .map((item) => {
+                                const active = isActive(item, path);
 
-                            return (
-                                <li key={item.url} className="shrink-0">
-                                    <Link
-                                        href={item.url}
-                                        prefetch
-                                        aria-current={active ? 'page' : undefined}
-                                        className={cn(
-                                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap',
-                                            active ? 'border-primary/30 bg-primary/10 text-primary' : 'bg-background text-muted-foreground hover:text-foreground',
-                                        )}
-                                    >
-                                        <item.icon className="size-3.5" aria-hidden="true" />
-                                        {item.title}
-                                    </Link>
-                                </li>
-                            );
-                        })}
+                                return (
+                                    <li key={item.url} className="shrink-0">
+                                        <Link
+                                            href={item.url}
+                                            prefetch
+                                            aria-current={active ? 'page' : undefined}
+                                            className={cn(
+                                                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap',
+                                                active
+                                                    ? 'border-primary/30 bg-primary/10 text-primary'
+                                                    : 'bg-background text-muted-foreground hover:text-foreground',
+                                            )}
+                                        >
+                                            <item.icon className="size-3.5" aria-hidden="true" />
+                                            {item.title}
+                                        </Link>
+                                    </li>
+                                );
+                            })}
                     </ul>
                 </nav>
             </header>
@@ -110,7 +121,9 @@ export default function MemberLayout({ children, title, description, actions, br
                         {groups.map((group, index) => (
                             <div key={group.title ?? index}>
                                 {group.title && (
-                                    <p className="text-muted-foreground mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider uppercase">{group.title}</p>
+                                    <p className="text-muted-foreground mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider uppercase">
+                                        {group.title}
+                                    </p>
                                 )}
                                 <ul className="space-y-0.5">
                                     {group.items.map((item) => {

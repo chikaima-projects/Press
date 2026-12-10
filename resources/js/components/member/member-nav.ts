@@ -27,9 +27,19 @@ export function useMemberNav(): MemberNavGroup[] {
 
     const billingItems: MemberNavItem[] = [
         ...(showBilling && billing.navigation.show_subscriptions
-            ? [{ title: 'Subscription', url: '/subscriptions', icon: ReceiptText, tone: 'emerald' as const, also: ['/billing/payments', '/billing/checkout'] }]
+            ? [
+                  {
+                      title: 'Subscription',
+                      url: '/subscriptions',
+                      icon: ReceiptText,
+                      tone: 'emerald' as const,
+                      also: ['/billing/payments', '/billing/checkout'],
+                  },
+              ]
             : []),
-        ...(showBilling && billing.navigation.show_pricing ? [{ title: 'Plans', url: '/billing/pricing', icon: CreditCard, tone: 'amber' as const }] : []),
+        ...(showBilling && billing.navigation.show_pricing
+            ? [{ title: 'Plans', url: '/billing/pricing', icon: CreditCard, tone: 'amber' as const }]
+            : []),
     ];
 
     if (billingItems.length > 0) {
@@ -42,7 +52,7 @@ export function useMemberNav(): MemberNavGroup[] {
             { title: 'Profile', url: '/settings/profile', icon: UserRound, tone: 'sky' },
             { title: 'Password', url: '/settings/password', icon: KeyRound, tone: 'violet' },
             ...(twoFactorEnabled ? [{ title: 'Two-factor', url: '/settings/security', icon: ShieldCheck, tone: 'rose' as const }] : []),
-            ...(features.dark_mode ? [{ title: 'Appearance', url: '/settings/appearance', icon: Palette, tone: 'slate' as const }] : []),
+            ...(features.dark_mode ? [{ title: 'Appearance', url: '/settings/appearance', icon: Palette, tone: 'fuchsia' as const }] : []),
         ],
     });
 

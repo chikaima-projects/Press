@@ -114,7 +114,7 @@ test('only public media is exposed and missing images drop their block', functio
 test('an administrator can choose the homepage, and its own URL redirects to it', function () {
     $page = publishContent(Page::class, pageInput(['title' => 'Welcome home', 'slug' => 'home-page']), $this->editor);
 
-    $this->get('/')->assertInertia(fn (Assert $p) => $p->component('welcome'));
+    $this->get('/')->assertInertia(fn (Assert $p) => $p->component('website/no-homepage'));
 
     setSetting('site.homepage_page_id', (string) $page->id);
 
@@ -123,16 +123,16 @@ test('an administrator can choose the homepage, and its own URL redirects to it'
     $this->get('/home-page')->assertRedirect('/')->assertStatus(301);
 });
 
-test('the starter homepage returns when the chosen page stops being eligible', function () {
+test('a placeholder shows when the chosen page stops being eligible', function () {
     $page = publishContent(Page::class, pageInput(['slug' => 'home-page']), $this->editor);
     setSetting('site.homepage_page_id', (string) $page->id);
 
     app(ContentPublisher::class)->unpublish($this->editor, $page->fresh());
-    $this->get('/')->assertInertia(fn (Assert $p) => $p->component('welcome'));
+    $this->get('/')->assertInertia(fn (Assert $p) => $p->component('website/no-homepage'));
 
     $unlisted = publishContent(Page::class, pageInput(['slug' => 'other', 'visibility' => 'unlisted']), $this->editor);
     setSetting('site.homepage_page_id', (string) $unlisted->id);
-    $this->get('/')->assertInertia(fn (Assert $p) => $p->component('welcome'));
+    $this->get('/')->assertInertia(fn (Assert $p) => $p->component('website/no-homepage'));
 });
 
 test('content without blocks cannot be published', function () {

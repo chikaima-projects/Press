@@ -126,7 +126,7 @@ test('a mistyped email is caught before it replaces the sign-in', function () {
         ->and(SetUp::pending())->toBeTrue();
 });
 
-test('starting empty keeps the built-in homepage and applies the chosen theme', function () {
+test('choosing no template keeps the starter homepage and applies the chosen theme', function () {
     freshInstall();
     $this->actingAs(cmsUser('admin'));
 
@@ -135,8 +135,10 @@ test('starting empty keeps the built-in homepage and applies the chosen theme', 
         ->call('finish')
         ->assertHasNoFormErrors();
 
-    expect(Page::query()->count())->toBe(0)
-        ->and(app(Homepage::class)->configuredId())->toBeNull()
+    $home = Page::query()->sole();
+
+    expect($home->published_slug)->toBe('home')
+        ->and(app(Homepage::class)->configuredId())->toBe($home->id)
         ->and(app(SiteDesignService::class)->published()['theme']['preset'])->toBe('bold');
 });
 
@@ -149,8 +151,10 @@ test('a different theme than the template\'s own is respected', function () {
         ->call('finish')
         ->assertHasNoFormErrors();
 
+    // The starter homepage stays at /home; the template's own home page moves aside.
     expect(app(SiteDesignService::class)->published()['theme']['preset'])->toBe('editorial')
-        ->and(app(Homepage::class)->configuredId())->toBeNull()
+        ->and(app(Homepage::class)->configuredId())->toBe(Page::query()->where('published_slug', 'home')->value('id'))
+        ->and(Page::query()->where('published_slug', 'home-2')->exists())->toBeTrue()
         ->and(Page::query()->where('published_slug', 'about')->exists())->toBeTrue();
 });
 
@@ -165,6 +169,10 @@ test('setup can be skipped once and does not come back', function () {
 });
 
 test('seeding a fresh database turns setup on, but not for a site that has content', function () {
+    $this->seed(DatabaseSeeder::class);
+    expect(SetUp::pending())->toBeTrue();
+
+    // The starter homepage every new site gets is not "content" for this purpose.
     $this->seed(DatabaseSeeder::class);
     expect(SetUp::pending())->toBeTrue();
 

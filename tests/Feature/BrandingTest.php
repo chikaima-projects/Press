@@ -22,7 +22,7 @@ test('the landing page renders with the Press by C branding', function () {
         ->assertDontSee('fonts.bunny.net', false)
         ->assertSee('Press by C')
         ->assertInertia(fn (Assert $page) => $page
-            ->component('welcome')
+            ->component('website/no-homepage')
             ->has('features.registration'));
 });
 

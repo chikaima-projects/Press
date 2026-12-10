@@ -6,6 +6,7 @@ use App\Templates\Types\BlogTemplate;
 use App\Templates\Types\CorporateTemplate;
 use App\Templates\Types\PortfolioTemplate;
 use App\Templates\Types\SaasTemplate;
+use App\Templates\Types\StarterHomepageTemplate;
 
 /**
  * The starter templates on offer. To add one, write a StarterTemplate
@@ -19,6 +20,7 @@ final class StarterTemplates
         BlogTemplate::class,
         SaasTemplate::class,
         PortfolioTemplate::class,
+        StarterHomepageTemplate::class,
     ];
 
     /**

@@ -9,6 +9,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Design\SiteDesignService;
 use App\Services\Design\ThemePresets;
 use App\Support\SiteLanguages;
+use App\Templates\StarterHomepage;
 use App\Templates\StarterTemplates;
 use App\Templates\TemplateInstaller;
 use DateTimeZone;
@@ -94,7 +95,8 @@ class SetUp extends Page implements HasForms
 
     public function form(Schema $schema): Schema
     {
-        $templates = app(StarterTemplates::class)->all();
+        // The starter homepage is already installed: it is the "keep" choice, not a template to pick.
+        $templates = array_diff_key(app(StarterTemplates::class)->all(), ['starter' => true]);
 
         return $schema
             ->statePath('data')
@@ -152,8 +154,8 @@ class SetUp extends Page implements HasForms
                         ->schema([
                             Radio::make('template')
                                 ->label('What kind of website is it?')
-                                ->options([...array_map(fn ($t) => $t->name(), $templates), 'blank' => 'Start empty'])
-                                ->descriptions([...array_map(fn ($t) => $t->description(), $templates), 'blank' => 'No sample content. The built-in homepage shows until you make your own.'])
+                                ->options([...array_map(fn ($t) => $t->name(), $templates), 'blank' => 'Just the starter homepage'])
+                                ->descriptions([...array_map(fn ($t) => $t->description(), $templates), 'blank' => 'Keep the homepage the site came with (Website › Pages › Home) and add your own pages.'])
                                 ->live()
                                 ->afterStateUpdated(fn ($state, callable $set) => $set('preset', isset($templates[$state]) ? $templates[$state]->preset() : 'clean'))
                                 ->required()
@@ -166,7 +168,7 @@ class SetUp extends Page implements HasForms
                                 ->in(array_keys(ThemePresets::names())),
                             Radio::make('homepage')
                                 ->label('Homepage')
-                                ->options(['template' => 'The template’s home page', 'starter' => 'The built-in starter homepage'])
+                                ->options(['template' => 'The template’s home page', 'starter' => 'Keep the starter homepage'])
                                 ->visible(fn (Get $get) => $get('template') !== 'blank')
                                 ->required(fn (Get $get) => $get('template') !== 'blank'),
                             Text::make('Everything a template adds is normal content: edit or delete any of it afterwards.'),
@@ -202,6 +204,14 @@ class SetUp extends Page implements HasForms
             ]))->save();
 
             $template = $templates->get($data['template']);
+            $starter = app(StarterHomepage::class);
+
+            // The template's home page takes over from the starter one, unless it was asked to stay.
+            if ($template !== null && $data['homepage'] === 'template') {
+                $starter->removeIfUntouched($user);
+            } else {
+                $starter->installIfNew($user);
+            }
 
             if ($template !== null) {
                 app(TemplateInstaller::class)->install($user, $template, [

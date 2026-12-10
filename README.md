@@ -32,12 +32,13 @@ php artisan key:generate
 ```bash
 ./vendor/bin/sail up -d
 ./vendor/bin/sail artisan migrate
+./vendor/bin/sail artisan storage:link
 ./vendor/bin/sail artisan db:seed
 ./vendor/bin/sail npm install
 ./vendor/bin/sail npm run dev
 ```
 
-The site is available at `http://localhost` by default. Sail maps the web container to `${APP_PORT:-80}`, so set `APP_PORT` in `.env` if you need a different host port, for example `APP_PORT=8080`.
+`storage:link` makes uploaded images, including the starter homepage's, visible on the website. The site is available at `http://localhost` by default. Sail maps the web container to `${APP_PORT:-80}`, so set `APP_PORT` in `.env` if you need a different host port, for example `APP_PORT=8080`.
 
 For a production-style frontend build instead of the Vite dev server:
 
@@ -59,7 +60,9 @@ When `APP_ENV=production`, any account still using the default password must cho
 
 ### First sign-in
 
-On a fresh install, the administrator's first visit to `/admin` opens a short setup: the site's name, language and timezone, your own sign-in details in place of the default account, and an optional starter template (business, blog, product or portfolio). It can be skipped, and it does not appear on sites that already have content.
+On a fresh install, the administrator's first visit to `/admin` opens a short setup: the site's name, language and timezone, your own sign-in details in place of the default account, and an optional starter template (business, blog, product or portfolio).
+
+Every new site starts with a homepage made from an ordinary page, **Website › Pages › Home**, created by `db:seed`. Edit it like any other page, or choose a template's home page during setup. To add it again later, install **Starter homepage** under **System › Templates, import and export**. It can be skipped, and it does not appear on sites that already have content.
 
 ## Scheduler
 

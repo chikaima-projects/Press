@@ -43,8 +43,8 @@ function existingPage(string $slug, string $title = 'My own page'): Page
     return $page->fresh();
 }
 
-test('there are four starter templates', function () {
-    expect(array_keys(app(StarterTemplates::class)->all()))->toBe(['corporate', 'blog', 'saas', 'portfolio']);
+test('there are four starter templates, and the starter homepage', function () {
+    expect(array_keys(app(StarterTemplates::class)->all()))->toBe(['corporate', 'blog', 'saas', 'portfolio', 'starter']);
 });
 
 test('each template installs a working website', function (string $key) {
@@ -92,7 +92,7 @@ test('each template installs a working website', function (string $key) {
     foreach ($definition['posts'] as $post) {
         $this->get('/blog/'.$post['slug'])->assertOk()->assertSee($post['title']);
     }
-})->with(['corporate', 'blog', 'saas', 'portfolio']);
+})->with(['corporate', 'blog', 'saas', 'portfolio', 'starter']);
 
 test('the plan lists what already exists before anything is installed', function () {
     expect($this->installer->plan(template('corporate')))

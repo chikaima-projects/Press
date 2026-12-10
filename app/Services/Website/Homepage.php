@@ -7,9 +7,10 @@ use App\Models\Page;
 use App\Models\Setting;
 
 /**
- * The page shown at "/". Administrators choose it in Site Settings; when
- * nothing is chosen, or the chosen page stops being eligible, the built-in
- * starter homepage is shown instead.
+ * The page shown at "/". A new site starts with the Starter homepage, an
+ * ordinary page (see StarterHomepage); administrators can choose another in
+ * Site Settings. If the chosen page stops being eligible, "/" shows a short
+ * placeholder until a homepage is chosen again.
  */
 class Homepage
 {
@@ -32,7 +33,7 @@ class Homepage
     }
 
     /**
-     * The configured homepage, or null for the starter homepage.
+     * The configured homepage, or null when there is none.
      */
     public function page(): ?Page
     {

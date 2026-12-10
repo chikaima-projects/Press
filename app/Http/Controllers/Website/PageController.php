@@ -37,7 +37,8 @@ class PageController extends Controller
             return $this->render($request, $page, $page->publishedVersion, isHome: true);
         }
 
-        return Inertia::render('welcome')
+        // Only when no page is the homepage: the starter homepage is an ordinary page.
+        return Inertia::render('website/no-homepage')
             ->withViewData(['seo' => $this->seo->page(['canonical' => url('/')])->toArray()])
             ->toResponse($request);
     }

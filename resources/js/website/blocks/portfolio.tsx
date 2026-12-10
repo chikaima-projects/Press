@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { BlockShell } from '../block-shell';
 import { SiteImage } from '../image';
 import { FOCUS_RING, SmartLink } from '../links';
-import { BlockIntro, GRID_COLUMNS } from './intro';
+import { BlockIntro, GRID_COLUMNS, itemHeadingTag } from './intro';
 import type { BlockProps } from './types';
 
 export default function PortfolioBlock({ block, nested }: BlockProps<'portfolio'>) {
     const { heading, intro, columns, filters, projects } = block.data;
+    const Title = itemHeadingTag(heading);
     const categories = [...new Set(projects.map((project) => project.category).filter((category): category is string => !!category))];
     const [active, setActive] = useState<string | null>(null);
     const shown = active ? projects.filter((project) => project.category === active) : projects;
@@ -50,7 +51,7 @@ export default function PortfolioBlock({ block, nested }: BlockProps<'portfolio'
                         {project.category && (
                             <p className="text-site-primary mt-4 text-xs font-semibold tracking-wide uppercase">{project.category}</p>
                         )}
-                        <h3 className={cn('font-site-heading text-lg font-semibold', !project.category && 'mt-4')}>
+                        <Title className={cn('font-site-heading text-lg font-semibold', !project.category && 'mt-4')}>
                             {project.url ? (
                                 <SmartLink
                                     href={project.url}
@@ -61,7 +62,7 @@ export default function PortfolioBlock({ block, nested }: BlockProps<'portfolio'
                             ) : (
                                 project.title
                             )}
-                        </h3>
+                        </Title>
                         {project.description && <p className="text-site-text-muted mt-2 leading-relaxed">{project.description}</p>}
                     </li>
                 ))}

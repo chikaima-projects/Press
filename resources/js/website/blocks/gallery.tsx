@@ -68,12 +68,17 @@ export default function GalleryBlock({ block, nested }: BlockProps<'gallery'>) {
                                 <button
                                     type="button"
                                     onClick={() => move(-1)}
-                                    className="rounded-full p-2 hover:bg-white/10"
+                                    className="rounded-full p-2 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white"
                                     aria-label="Previous image"
                                 >
                                     <ChevronLeft className="size-6" />
                                 </button>
-                                <button type="button" onClick={() => move(1)} className="rounded-full p-2 hover:bg-white/10" aria-label="Next image">
+                                <button
+                                    type="button"
+                                    onClick={() => move(1)}
+                                    className="rounded-full p-2 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white"
+                                    aria-label="Next image"
+                                >
                                     <ChevronRight className="size-6" />
                                 </button>
                             </div>

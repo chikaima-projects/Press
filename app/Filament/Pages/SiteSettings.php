@@ -448,13 +448,14 @@ class SiteSettings extends Page implements HasForms
                                 ]),
                             Section::make('Maintenance')
                                 ->icon('heroicon-o-wrench-screwdriver')
-                                ->description('While on, a bar shows your message at the top of every page, and member pages are paused. The website stays readable and staff with the bypass permission can still work.')
+                                ->description('Pause member pages while you work on the site.')
                                 ->collapsible()
                                 ->collapsed()
                                 ->columns(1)
                                 ->schema([
                                     Toggle::make('features.maintenance_mode')
                                         ->label(__('message.maintenance_mode'))
+                                        ->helperText('Member pages pause and your message shows at the top. The website and staff with bypass access still work.')
                                         ->live(),
                                     Textarea::make(Features::MAINTENANCE_MESSAGE)
                                         ->label('Message at the top of every page')

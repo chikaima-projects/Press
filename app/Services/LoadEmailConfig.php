@@ -57,6 +57,12 @@ trait LoadEmailConfig
                 Config::set('mail.default', 'resend');
                 break;
 
+            case 'cloudflare':
+                Config::set('services.cloudflare_email.account_id', Setting::getValue('email.cloudflare.account_id'));
+                Config::set('services.cloudflare_email.token', Setting::getValue('email.cloudflare.api_token'));
+                Config::set('mail.default', 'cloudflare');
+                break;
+
             case 'postmark':
                 Config::set('services.postmark.token', Setting::getValue('email.postmark.api_key'));
                 Config::set('mail.default', 'postmark');

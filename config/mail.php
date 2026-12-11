@@ -37,6 +37,11 @@ return [
 
     'mailers' => [
 
+        // Cloudflare Email Sending, see App\Mail\Transport\CloudflareTransport.
+        'cloudflare' => [
+            'transport' => 'cloudflare',
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),

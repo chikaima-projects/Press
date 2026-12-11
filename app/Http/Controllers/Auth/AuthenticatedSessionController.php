@@ -97,6 +97,10 @@ class AuthenticatedSessionController extends Controller
                 ]);
             }
 
+            if (! Features::enabled(Features::REGISTRATION)) {
+                return redirect()->route('login')->withErrors(['login' => 'New accounts are not open on this site.']);
+            }
+
             // forceFill: email_verified_at is intentionally excluded from $fillable,
             // so a plain create() here would silently leave the new account unverified.
             $socialUser = new User;
@@ -107,6 +111,7 @@ class AuthenticatedSessionController extends Controller
                 'email_verified_at' => now(),
                 'oauth_provider' => $provider,
                 'oauth_provider_id' => $providerId,
+                'waitlisted_at' => Features::registrationNeedsApproval() ? now() : null,
             ]);
             $socialUser->save();
         } else {
@@ -135,11 +140,14 @@ class AuthenticatedSessionController extends Controller
             $socialUser->forceFill($updates)->save();
         }
 
-        if (! Features::canSignIn($socialUser)) {
-            return redirect()->route('login')->withErrors(['login' => 'Member sign-in is not available on this site.']);
+        if ($reason = Features::signInBlockedReason($socialUser)) {
+            return $socialUser->isWaitlisted()
+                ? redirect()->route('login')->with('status', $reason)
+                : redirect()->route('login')->withErrors(['login' => $reason]);
         }
 
         Auth::login($socialUser, true);
+        request()->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

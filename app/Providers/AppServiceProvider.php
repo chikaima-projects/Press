@@ -34,6 +34,7 @@ use App\Blocks\Types\TestimonialsBlock;
 use App\Blocks\Types\VideoBlock;
 use App\Extensions\Entitlements;
 use App\Extensions\UnlimitedEntitlements;
+use App\Mail\Transport\CloudflareTransport;
 use App\Models\Category;
 use App\Models\Media;
 use App\Models\Page;
@@ -51,6 +52,7 @@ use App\Support\Ssr\MonitoredSsrGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -127,6 +129,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Mail::extend('cloudflare', fn () => new CloudflareTransport(
+            (string) config('services.cloudflare_email.account_id'),
+            (string) config('services.cloudflare_email.token'),
+        ));
+
         // The published website theme styles every page (website, sign-in
         // pages and member area); public pages also get its header and footer.
         View::composer('app', fn ($view) => $view->with([

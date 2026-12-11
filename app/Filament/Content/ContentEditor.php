@@ -70,6 +70,8 @@ final class ContentEditor
             ],
             'visibility' => (string) ($data['visibility'] ?? 'public'),
             'password' => filled($data['password'] ?? null) ? (string) $data['password'] : null,
+            'css_id' => filled($data['css_id'] ?? null) ? (string) $data['css_id'] : null,
+            'css_class' => filled($data['css_class'] ?? null) ? (string) $data['css_class'] : null,
         ];
 
         if ($class === Post::class) {

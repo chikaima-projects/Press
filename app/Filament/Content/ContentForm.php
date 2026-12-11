@@ -2,6 +2,7 @@
 
 namespace App\Filament\Content;
 
+use App\Blocks\BlockControls;
 use App\Enums\ContentVisibility;
 use App\Enums\PageTemplate;
 use App\Models\Category;
@@ -108,6 +109,7 @@ final class ContentForm
                         Section::make('Featured image')->schema([
                             MediaPicker::make('featured_image_id', 'Image')->hiddenLabel(),
                         ]),
+                        self::cssHooks($isPost),
                     ])->columnSpan(['lg' => 1]),
                 ]),
 
@@ -134,6 +136,35 @@ final class ContentForm
                     Toggle::make('seo.noindex')->label('Hide from search engines'),
                 ]),
         ];
+    }
+
+    /**
+     * The HTML id and CSS classes on the page's outer element, for the
+     * site's custom CSS (Design › Custom CSS).
+     */
+    private static function cssHooks(bool $isPost): Section
+    {
+        $kind = $isPost ? 'post' : 'page';
+
+        return Section::make('Custom CSS')
+            ->icon('heroicon-o-code-bracket')
+            ->collapsed()
+            ->schema([
+                TextInput::make('css_id')
+                    ->label('HTML ID')
+                    ->maxLength(64)
+                    ->regex(BlockControls::ID_PATTERN)
+                    ->placeholder(fn (?VersionedModel $record) => $record ? "{$kind}-{$record->getKey()}" : "e.g. {$kind}-about")
+                    ->helperText(fn (?VersionedModel $record) => new HtmlString($record
+                        ? "Replaces the generated ID <code>{$kind}-{$record->getKey()}</code>. Target it with <code>#your-id</code>."
+                        : "Generated when you save (<code>{$kind}-</code> and a number), or set your own.")),
+                TextInput::make('css_class')
+                    ->label('CSS classes')
+                    ->maxLength(200)
+                    ->regex('/^\s*-?[A-Za-z_][A-Za-z0-9_-]*(\s+-?[A-Za-z_][A-Za-z0-9_-]*)*\s*$/')
+                    ->placeholder('e.g. dark-hero campaign')
+                    ->helperText(new HtmlString('Separate with spaces. Both go on the element that wraps the header, content and footer, so <code>#your-id .site-header</code> works too.')),
+            ]);
     }
 
     /**

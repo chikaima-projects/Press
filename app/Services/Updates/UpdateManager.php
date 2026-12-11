@@ -10,6 +10,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Validation\ValidationException;
@@ -20,14 +21,21 @@ use Symfony\Component\Process\PhpExecutableFinder;
  * Updates an installation that was cloned with git to a newer GitHub release.
  *
  * Only super admins can start an update, only to the latest published
- * release, and only when every pre-flight check passes (git checkout with no
- * local changes, composer found, nothing else running). The steps run in a
+ * release, and only when every pre-flight check passes (git checkout,
+ * composer found, nothing else running). The steps run in a
  * background `php artisan cms:update` so a slow composer install cannot time
  * out a web request; the admin page follows the log as it is written.
  *
+ * The site's own changes survive: every file changed here since the
+ * installed release (edited, added or deleted, committed or not) is copied
+ * aside first, and after the switch the ones the person chose to keep are
+ * put back. The rest take the release's version. One repository, the same
+ * update button, and no second copy of the code to maintain.
+ *
  * While it runs the site shows its maintenance page (super admins can still
  * get in). If a step fails before the database is migrated, the code goes
- * back to the commit it started from. Migrations are never rolled back.
+ * back to the commit it started from, with every local change restored.
+ * Migrations are never rolled back.
  */
 class UpdateManager
 {
@@ -45,6 +53,12 @@ class UpdateManager
     public const OFFICIAL_REPOSITORY = 'chikaima-projects/Press';
 
     private const REPOSITORY_PATTERN = '/^[A-Za-z0-9_.\-]+\/[A-Za-z0-9_.\-]+$/';
+
+    /** GitHub lists at most this many files when comparing two tags. */
+    private const COMPARE_FILE_LIMIT = 300;
+
+    /** @var list<array{path: string, change: string}>|null */
+    private ?array $localChanges = null;
 
     public function __construct(private readonly AuditLogger $audit) {}
 
@@ -200,15 +214,10 @@ class UpdateManager
         $isRepo = $canRun && $this->git(['rev-parse', '--is-inside-work-tree']) === 'true';
         $add('Installed with git', $isRepo, $isRepo ? 'This site is a git checkout.' : 'Updates need a site installed with git clone.');
 
-        $dirty = $isRepo ? $this->git(['status', '--porcelain', '--untracked-files=no']) : null;
-        $clean = $isRepo && $dirty === '';
-        $add('No local code changes', $clean, $clean ? 'Nothing would be overwritten.' : $this->changedFilesDetail((string) $dirty));
-
-        // Files git does not know about, outside .gitignore (uploads, vendor
-        // and the like are ignored). Someone may have placed them on the server.
-        $unknown = $isRepo ? $this->git(['ls-files', '--others', '--exclude-standard']) : null;
-        $noUnknown = $isRepo && $unknown === '';
-        $add('No unknown files', $noUnknown, $noUnknown ? 'Every code file comes from a release.' : $this->unknownFilesDetail((string) $unknown));
+        // Local changes no longer block an update: they are listed, and
+        // kept unless the person unticks them (see localChanges()).
+        $changes = $isRepo ? $this->localChanges() : [];
+        $add('Your changes', true, $this->localChangesDetail($changes));
 
         $repository = $this->repository();
         $add('Release source', $repository !== null, $repository !== null ? 'github.com/'.$repository : 'Set the GitHub repository below.');
@@ -221,7 +230,7 @@ class UpdateManager
             $add('Node and npm', $npm !== null, $npm !== null ? 'Found, for building the website assets.' : 'npm was not found. Set its path or turn off asset building.');
         }
 
-        $writable = is_writable(base_path()) && is_writable(storage_path());
+        $writable = is_writable($this->root()) && is_writable(storage_path());
         $add('Files are writable', $writable, $writable ? 'The web server can write the code folder.' : 'The web server cannot write the code folder.');
 
         $busy = SystemUpdate::query()->whereIn('status', [SystemUpdate::PENDING, SystemUpdate::RUNNING])->exists();
@@ -231,13 +240,297 @@ class UpdateManager
     }
 
     // ---------------------------------------------------------------------
+    // Local changes
+    // ---------------------------------------------------------------------
+
+    /**
+     * Files this site changed since the installed release: edited, added
+     * or deleted, committed or not. Ignored files (uploads, vendor, .env)
+     * never count.
+     *
+     * @return list<array{path: string, change: string}> change: modified|added|deleted
+     */
+    public function localChanges(): array
+    {
+        if ($this->localChanges !== null) {
+            return $this->localChanges;
+        }
+
+        $base = $this->currentVersion() ?? 'HEAD';
+        $changes = [];
+
+        // The release against the working tree: covers local commits and
+        // uncommitted edits alike. Without renames, a move is delete + add.
+        $diff = $this->git(['-c', 'core.quotePath=false', 'diff', '--name-status', '--no-renames', $base, '--']) ?? '';
+
+        foreach (preg_split('/\R/', $diff) ?: [] as $line) {
+            if (preg_match('/^([AMDT])\S*\t(.+)$/', trim($line, "\r"), $m) === 1 && $this->isSafePath($m[2])) {
+                $changes[$m[2]] = ['path' => $m[2], 'change' => match ($m[1]) {
+                    'A' => 'added',
+                    'D' => 'deleted',
+                    default => 'modified',
+                }];
+            }
+        }
+
+        $untracked = $this->git(['-c', 'core.quotePath=false', 'ls-files', '--others', '--exclude-standard']) ?? '';
+
+        foreach (preg_split('/\R/', $untracked) ?: [] as $line) {
+            $path = trim($line);
+
+            if ($path !== '' && $this->isSafePath($path)) {
+                $changes[$path] ??= ['path' => $path, 'change' => 'added'];
+            }
+        }
+
+        ksort($changes);
+
+        return $this->localChanges = array_values($changes);
+    }
+
+    /**
+     * Files the release changes compared with the installed one, from
+     * GitHub. Null when unknown (no tag, GitHub unreachable, or more files
+     * than GitHub lists).
+     *
+     * @return list<string>|null
+     */
+    public function incomingChanges(string $tag): ?array
+    {
+        $base = $this->currentVersion();
+        $repository = $this->repository();
+
+        if ($base === null || $repository === null || preg_match(self::TAG_PATTERN, $base) !== 1 || preg_match(self::TAG_PATTERN, $tag) !== 1) {
+            return null;
+        }
+
+        $files = Cache::remember("cms-update:compare:{$repository}:{$base}...{$tag}", now()->addMinutes(30), function () use ($repository, $base, $tag) {
+            $request = Http::acceptJson()->connectTimeout(3)->timeout(10)->withHeaders(['User-Agent' => 'Press by C-Updater', 'X-GitHub-Api-Version' => '2022-11-28']);
+            $token = trim((string) Setting::getValue('updates.token', ''));
+
+            if ($token !== '') {
+                $request = $request->withToken($token);
+            }
+
+            try {
+                $response = $request->get("https://api.github.com/repos/{$repository}/compare/".rawurlencode($base).'...'.rawurlencode($tag));
+            } catch (ConnectionException) {
+                return false;
+            }
+
+            $listed = $response->json('files');
+
+            if (! $response->successful() || ! is_array($listed) || count($listed) >= self::COMPARE_FILE_LIMIT) {
+                return false;
+            }
+
+            $paths = [];
+
+            foreach ($listed as $file) {
+                foreach ([$file['filename'] ?? null, $file['previous_filename'] ?? null] as $path) {
+                    if (is_string($path) && $path !== '') {
+                        $paths[$path] = true;
+                    }
+                }
+            }
+
+            return array_keys($paths);
+        });
+
+        return is_array($files) ? $files : null;
+    }
+
+    /**
+     * The local changes, each flagged with whether the release changes the
+     * same file (null: unknown), for the person to choose what to keep.
+     *
+     * @return list<array{path: string, change: string, incoming: bool|null}>
+     */
+    public function reviewChanges(string $tag): array
+    {
+        $changes = $this->localChanges();
+
+        if ($changes === []) {
+            return [];
+        }
+
+        $incoming = $this->incomingChanges($tag);
+        $incoming = $incoming === null ? null : array_flip($incoming);
+
+        return array_map(fn (array $change) => $change + [
+            'incoming' => $incoming === null ? null : isset($incoming[$change['path']]),
+        ], $changes);
+    }
+
+    /**
+     * Copy every changed file aside before the code switches, so nothing
+     * is lost whatever is kept (and a failed update can put it all back).
+     *
+     * @param  list<array{path: string, change: string}>  $changes
+     */
+    private function saveChanges(SystemUpdate $update, array $changes): void
+    {
+        if ($changes === []) {
+            $update->appendLog('No local changes to keep.');
+
+            return;
+        }
+
+        $update->forceFill(['step' => 'Saving your changes'])->save();
+        $dir = $this->backupDir($update);
+        $update->appendLog('→ Saving a copy of '.count($changes).' changed '.(count($changes) === 1 ? 'file' : 'files').' to '.str_replace($this->root().'/', '', $dir));
+
+        File::ensureDirectoryExists($dir.'/files');
+
+        foreach ($changes as $change) {
+            $from = $this->checkoutPath($change['path']);
+
+            if ($change['change'] === 'deleted' || ! is_file($from)) {
+                continue;
+            }
+
+            $to = $dir.'/files/'.$change['path'];
+            File::ensureDirectoryExists(dirname($to));
+
+            if (! @copy($from, $to)) {
+                throw new UpdateStepFailed("Could not save a copy of {$change['path']}.");
+            }
+
+            @chmod($to, fileperms($from) & 0777);
+        }
+
+        File::put($dir.'/changes.json', (string) json_encode($changes, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * After the switch: put back the files the person kept; the others
+     * now have the release's version (a file only added here is removed).
+     *
+     * @param  list<array{path: string, change: string}>  $changes
+     */
+    private function keepChanges(SystemUpdate $update, array $changes): void
+    {
+        if ($changes === []) {
+            return;
+        }
+
+        $keep = array_flip($update->kept_files ?? array_column($changes, 'path'));
+        $kept = [];
+        $replaced = [];
+
+        foreach ($changes as $change) {
+            if (isset($keep[$change['path']])) {
+                $this->restoreChange($update, $change);
+                $kept[] = $change['path'];
+
+                continue;
+            }
+
+            $target = $this->checkoutPath($change['path']);
+
+            if ($change['change'] === 'added' && is_file($target) && ! $this->tracked($change['path'])) {
+                @unlink($target);
+            }
+
+            $replaced[] = $change['path'];
+        }
+
+        if ($kept !== []) {
+            $update->appendLog('Kept your version of '.count($kept).' '.(count($kept) === 1 ? 'file' : 'files').': '.implode(', ', $kept));
+        }
+
+        if ($replaced !== []) {
+            $update->appendLog('Took the release version of '.count($replaced).' '.(count($replaced) === 1 ? 'file' : 'files').' (your copies are saved): '.implode(', ', $replaced));
+        }
+    }
+
+    /**
+     * Put one saved change back: the saved copy, or the deletion.
+     *
+     * @param  array{path: string, change: string}  $change
+     */
+    private function restoreChange(SystemUpdate $update, array $change): void
+    {
+        $target = $this->checkoutPath($change['path']);
+
+        if ($change['change'] === 'deleted') {
+            if (is_file($target)) {
+                @unlink($target);
+            }
+
+            return;
+        }
+
+        $saved = $this->backupDir($update).'/files/'.$change['path'];
+
+        if (! is_file($saved)) {
+            return;
+        }
+
+        File::ensureDirectoryExists(dirname($target));
+
+        if (! @copy($saved, $target)) {
+            throw new UpdateStepFailed("Could not put back {$change['path']}.");
+        }
+
+        @chmod($target, fileperms($saved) & 0777);
+    }
+
+    private function tracked(string $path): bool
+    {
+        return $this->git(['ls-files', '--error-unmatch', '--', $path]) !== null;
+    }
+
+    /**
+     * Relative paths inside the checkout only: no absolute paths, no "..".
+     */
+    private function isSafePath(string $path): bool
+    {
+        return $path !== ''
+            && ! str_contains($path, "\0")
+            && ! str_starts_with($path, '/')
+            && ! in_array('..', explode('/', $path), true);
+    }
+
+    private function checkoutPath(string $path): string
+    {
+        if (! $this->isSafePath($path)) {
+            throw new UpdateStepFailed("Refusing to touch {$path}: it is outside the code folder.");
+        }
+
+        return $this->root().'/'.$path;
+    }
+
+    /**
+     * Inside the checkout's storage folder (ignored by git, so never part
+     * of a change list or an update).
+     */
+    private function backupDir(SystemUpdate $update): string
+    {
+        return $this->root().'/storage/app/private/updates/'.$update->getKey();
+    }
+
+    /**
+     * The git checkout to update: this installation unless configured.
+     */
+    private function root(): string
+    {
+        $path = config('cms.updates.path');
+
+        return is_string($path) && $path !== '' ? rtrim($path, '/') : base_path();
+    }
+
+    // ---------------------------------------------------------------------
     // Running
     // ---------------------------------------------------------------------
 
     /**
      * Queue an update to the latest release and start it in the background.
      */
-    public function start(User $actor, string $tag): SystemUpdate
+    /**
+     * @param  list<string>|null  $keep  Changed files to keep (see localChanges()); null keeps them all.
+     */
+    public function start(User $actor, string $tag, ?array $keep = null): SystemUpdate
     {
         if (! $actor->isSuperAdmin()) {
             throw new AuthorizationException('Only super admins can update the website.');
@@ -259,15 +552,23 @@ class UpdateManager
             throw ValidationException::withMessages(['tag' => 'Fix the failed checks first: '.implode(', ', array_column($failed, 'label')).'.']);
         }
 
+        $changed = array_column($this->localChanges(), 'path');
+
         $update = SystemUpdate::query()->create([
             'from_version' => $this->currentBuild(),
             'from_commit' => $this->headCommit(),
             'to_version' => $tag,
+            'kept_files' => $keep === null ? $changed : array_values(array_intersect($changed, $keep)),
             'status' => SystemUpdate::PENDING,
             'started_by' => $actor->getKey(),
         ]);
 
-        $this->audit->record('system.update_started', $actor, $update, ['from' => $update->from_version, 'to' => $tag]);
+        $this->audit->record('system.update_started', $actor, $update, [
+            'from' => $update->from_version,
+            'to' => $tag,
+            'kept' => count($update->kept_files ?? []),
+            'replaced' => count($changed) - count($update->kept_files ?? []),
+        ]);
 
         $this->launch($update);
 
@@ -303,6 +604,7 @@ class UpdateManager
 
         $wasDown = Setting::getBooleanValue('features.maintenance_mode', false);
         $migrated = false;
+        $changes = [];
 
         try {
             $update->forceFill(['status' => SystemUpdate::RUNNING, 'started_at' => now()])->save();
@@ -311,8 +613,13 @@ class UpdateManager
             $this->setMaintenance(true);
             $update->appendLog('Maintenance mode on. Visitors see the maintenance page.');
 
+            $changes = $this->localChanges();
+            $this->saveChanges($update, $changes);
+
             $this->step($update, 'Fetching the release', $this->fetchCommand($update->to_version), env: $this->gitAuthEnv());
-            $this->step($update, 'Switching the code', [$this->gitBinary(), '-c', 'advice.detachedHead=false', 'checkout', '--quiet', 'tags/'.$update->to_version]);
+            // --force: local edits were saved above and are put back next.
+            $this->step($update, 'Switching the code', [$this->gitBinary(), '-c', 'advice.detachedHead=false', 'checkout', '--force', '--quiet', 'tags/'.$update->to_version]);
+            $this->keepChanges($update, $changes);
             $this->step($update, 'Installing PHP packages', $this->composerInstall(), 900);
 
             if ($this->buildsAssets()) {
@@ -336,7 +643,7 @@ class UpdateManager
             return true;
         } catch (\Throwable $e) {
             $update->appendLog('FAILED: '.$e->getMessage());
-            $this->rollBack($update, $migrated);
+            $this->rollBack($update, $migrated, $changes);
             $this->finish($update, SystemUpdate::FAILED, 'The update did not finish. See the log above.');
 
             return false;
@@ -351,7 +658,10 @@ class UpdateManager
      * Put the code back on the commit the update started from. Skipped
      * once the database is migrated: older code may not fit the new schema.
      */
-    private function rollBack(SystemUpdate $update, bool $migrated): void
+    /**
+     * @param  list<array{path: string, change: string}>  $changes
+     */
+    private function rollBack(SystemUpdate $update, bool $migrated, array $changes): void
     {
         if ($migrated || $update->from_commit === null) {
             $update->appendLog($migrated
@@ -364,7 +674,16 @@ class UpdateManager
         $update->appendLog('Going back to the previous code ('.substr($update->from_commit, 0, 12).').');
 
         try {
-            $this->step($update, 'Restoring the previous code', [$this->gitBinary(), '-c', 'advice.detachedHead=false', 'checkout', '--quiet', $update->from_commit]);
+            $this->step($update, 'Restoring the previous code', [$this->gitBinary(), '-c', 'advice.detachedHead=false', 'checkout', '--force', '--quiet', $update->from_commit]);
+
+            foreach ($changes as $change) {
+                $this->restoreChange($update, $change);
+            }
+
+            if ($changes !== []) {
+                $update->appendLog('Put back all '.count($changes).' of your changed files.');
+            }
+
             $this->step($update, 'Restoring PHP packages', $this->composerInstall(), 900);
             $this->step($update, 'Clearing caches', $this->artisan('optimize:clear'));
         } catch (\Throwable $e) {
@@ -418,7 +737,7 @@ class UpdateManager
         $update->forceFill(['step' => $label])->save();
         $update->appendLog('→ '.$label);
 
-        $result = Process::path(base_path())->timeout($timeout)->env(['COMPOSER_NO_INTERACTION' => '1', ...$env])->run($command);
+        $result = Process::path($this->root())->timeout($timeout)->env(['COMPOSER_NO_INTERACTION' => '1', ...$env])->run($command);
         $output = trim($result->output()."\n".$result->errorOutput());
 
         if ($output !== '') {
@@ -513,7 +832,7 @@ class UpdateManager
         }
 
         try {
-            $result = Process::path(base_path())->timeout(15)->run([$this->gitBinary(), ...$arguments]);
+            $result = Process::path($this->root())->timeout(15)->run([$this->gitBinary(), ...$arguments]);
         } catch (\Throwable) {
             return null;
         }
@@ -522,60 +841,32 @@ class UpdateManager
     }
 
     /**
+     * "3 files changed here (app/Models/User.php, routes/web.php, +1). ..."
+     *
+     * @param  list<array{path: string, change: string}>  $changes
+     */
+    private function localChangesDetail(array $changes): string
+    {
+        if ($changes === []) {
+            return 'No files changed here since the installed release.';
+        }
+
+        $files = array_column($changes, 'path');
+        $shown = array_slice($files, 0, 2);
+        $more = count($files) - count($shown);
+
+        return sprintf(
+            '%d %s changed here (%s%s). You choose which to keep when you update; a copy of each is saved first.',
+            count($files),
+            count($files) === 1 ? 'file' : 'files',
+            implode(', ', $shown),
+            $more > 0 ? ", +{$more}" : '',
+        );
+    }
+
+    /**
      * Clear the cached release so the next check asks GitHub again.
      */
-    /**
-     * "3 changed files (app/Models/User.php, routes/web.php, +1). Commit or
-     * undo them first." from `git status --porcelain` output.
-     */
-    private function changedFilesDetail(string $porcelain): string
-    {
-        $files = array_values(array_filter(array_map(
-            // "XY path"; the first line may have lost its leading space to trim().
-            fn (string $line) => trim((string) preg_replace('/^\S+\s+/', '', ltrim($line))),
-            preg_split('/\R/', trim($porcelain)) ?: [],
-        )));
-
-        if ($files === []) {
-            return 'Could not read the git status.';
-        }
-
-        $shown = array_slice($files, 0, 2);
-        $more = count($files) - count($shown);
-
-        return sprintf(
-            '%d changed %s (%s%s). Commit or undo them first.',
-            count($files),
-            count($files) === 1 ? 'file' : 'files',
-            implode(', ', $shown),
-            $more > 0 ? ", +{$more}" : '',
-        );
-    }
-
-    /**
-     * "2 files not in any release (public/x.php, +1). Remove them, or add
-     * them to .gitignore if they belong to this site." from `git ls-files`.
-     */
-    private function unknownFilesDetail(string $listing): string
-    {
-        $files = array_values(array_filter(array_map('trim', preg_split('/\R/', trim($listing)) ?: [])));
-
-        if ($files === []) {
-            return 'Could not list the files.';
-        }
-
-        $shown = array_slice($files, 0, 2);
-        $more = count($files) - count($shown);
-
-        return sprintf(
-            '%d %s not in any release (%s%s). Remove them, or add them to .gitignore if they belong to this site.',
-            count($files),
-            count($files) === 1 ? 'file' : 'files',
-            implode(', ', $shown),
-            $more > 0 ? ", +{$more}" : '',
-        );
-    }
-
     public function forgetRelease(): void
     {
         Cache::forget(self::RELEASE_CACHE);

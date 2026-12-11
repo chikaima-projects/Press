@@ -52,6 +52,17 @@ class UpdateWebsite extends Command
             $this->components->error($check['label'].': '.$check['detail']);
         }
 
+        // The command line keeps every local change; choose per file on the Updates page.
+        $changes = $failed === [] ? $updates->reviewChanges($release['tag']) : [];
+
+        if ($changes !== []) {
+            $this->components->info(count($changes).' files changed on this site are kept (a copy of each is saved first):');
+
+            foreach ($changes as $change) {
+                $this->components->twoColumnDetail($change['path'], $change['incoming'] === true ? '<fg=yellow>also changed by the update: yours is kept</>' : $change['change']);
+            }
+        }
+
         if ($failed !== [] || (! $this->option('force') && ! $this->confirm('Update to '.$release['tag'].' now?'))) {
             return self::FAILURE;
         }

@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $from_version
  * @property string|null $from_commit
  * @property string $to_version
+ * @property list<string>|null $kept_files Local changes kept through the update; null keeps them all.
  * @property string $status pending|running|succeeded|failed
  * @property string|null $step
  * @property string|null $log
@@ -30,9 +31,10 @@ class SystemUpdate extends Model
 
     public const FAILED = 'failed';
 
-    protected $fillable = ['from_version', 'from_commit', 'to_version', 'status', 'step', 'log', 'started_by', 'started_at', 'finished_at'];
+    protected $fillable = ['from_version', 'from_commit', 'to_version', 'kept_files', 'status', 'step', 'log', 'started_by', 'started_at', 'finished_at'];
 
     protected $casts = [
+        'kept_files' => 'array',
         'started_at' => 'datetime',
         'finished_at' => 'datetime',
     ];

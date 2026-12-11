@@ -9,8 +9,10 @@ use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
@@ -33,9 +35,11 @@ beforeEach(function () {
 
 /**
  * Fake every command. $results maps a piece of the command line to
- * [exit code, output]; anything else succeeds with no output.
+ * [exit code, output], or to a closure that does something (like a
+ * checkout writing files) and returns one; anything else succeeds with no
+ * output.
  *
- * @param  array<string, array{0: int, 1?: string}>  $results
+ * @param  array<string, array{0: int, 1?: string}|Closure>  $results
  */
 function fakeCommands(array $results = []): void
 {
@@ -55,6 +59,8 @@ function fakeCommands(array $results = []): void
 
         foreach ([...$defaults, ...$results] as $needle => $result) {
             if (str_contains($line, $needle)) {
+                $result = $result instanceof Closure ? $result() : $result;
+
                 return Process::result($result[1] ?? '', exitCode: $result[0]);
             }
         }
@@ -147,9 +153,6 @@ test('updates need a super admin, the latest release and passing checks', functi
     expect(fn () => $updates->start(cmsUser('administrator'), 'v2.0.0'))->toThrow(AuthorizationException::class)
         ->and(fn () => $updates->start($this->admin, 'v9.9.9'))->toThrow(ValidationException::class);
 
-    fakeCommands(['status --porcelain' => [0, ' M app/Models/User.php']]);
-    expect(fn () => $updates->start($this->admin, 'v2.0.0'))->toThrow(ValidationException::class, 'No local code changes');
-
     fakeCommands(['describe --tags --abbrev=0' => [0, 'v2.0.0']]);
     expect(fn () => $updates->start($this->admin, 'v2.0.0'))->toThrow(ValidationException::class, 'already installed');
 
@@ -168,7 +171,7 @@ test('a successful update checks out the release, migrates and leaves maintenanc
     expect($update->status)->toBe(SystemUpdate::SUCCEEDED)
         ->and($update->finished_at)->not->toBeNull()
         ->and($update->log)->toContain('Updating the database')
-        ->and(collect($ran)->contains(fn ($l) => str_contains($l, 'checkout --quiet tags/v2.0.0')))->toBeTrue()
+        ->and(collect($ran)->contains(fn ($l) => str_contains($l, 'checkout --force --quiet tags/v2.0.0')))->toBeTrue()
         ->and(collect($ran)->contains(fn ($l) => str_contains($l, 'install --no-interaction')))->toBeTrue()
         ->and(collect($ran)->contains(fn ($l) => str_contains($l, 'migrate --force')))->toBeTrue()
         ->and(Setting::getBooleanValue('features.maintenance_mode'))->toBeFalse();
@@ -185,7 +188,7 @@ test('a failure before migrating puts the previous code back', function () {
     expect($update->status)->toBe(SystemUpdate::FAILED)
         ->and($update->log)->toContain('Your requirements could not be resolved')
         ->and($update->log)->toContain('Going back to the previous code')
-        ->and(collect(ranCommands())->contains(fn ($l) => str_contains($l, 'checkout --quiet abc123')))->toBeTrue()
+        ->and(collect(ranCommands())->contains(fn ($l) => str_contains($l, 'checkout --force --quiet abc123')))->toBeTrue()
         ->and(collect(ranCommands())->contains(fn ($l) => str_contains($l, 'migrate')))->toBeFalse()
         ->and(Setting::getBooleanValue('features.maintenance_mode'))->toBeFalse();
 });
@@ -198,7 +201,7 @@ test('a failure after migrating keeps the new code', function () {
 
     expect($update->refresh()->status)->toBe(SystemUpdate::FAILED)
         ->and($update->log)->toContain('The database was already updated')
-        ->and(collect(ranCommands())->contains(fn ($l) => str_contains($l, 'checkout --quiet abc123')))->toBeFalse();
+        ->and(collect(ranCommands())->contains(fn ($l) => str_contains($l, 'checkout --force --quiet abc123')))->toBeFalse();
 });
 
 test('an update started from the page needs the version typed', function () {
@@ -304,21 +307,157 @@ test('the hourly check keeps the waiting flag current', function () {
     expect(app(UpdateManager::class)->updateWaiting())->toBeTrue();
 });
 
-test('a blocked update names the changed files', function () {
-    fakeCommands(['status --porcelain' => [0, " M app/Models/User.php\n M routes/web.php\n M composer.json"]]);
+test('local changes are listed instead of blocking an update', function () {
+    fakeCommands([
+        'diff --name-status' => [0, "M\tapp/Models/User.php\nM\troutes/web.php\nD\tconfig/old.php"],
+        'ls-files --others' => [0, 'app/Blocks/Types/MyBlock.php'],
+    ]);
 
-    $check = collect(app(UpdateManager::class)->preflight())->firstWhere('label', 'No local code changes');
+    $updates = app(UpdateManager::class);
+    $check = collect($updates->preflight())->firstWhere('label', 'Your changes');
 
-    expect($check['ok'])->toBeFalse()
-        ->and($check['detail'])->toBe('3 changed files (app/Models/User.php, routes/web.php, +1). Commit or undo them first.');
+    expect($check['ok'])->toBeTrue()
+        ->and($check['detail'])->toStartWith('4 files changed here (app/Blocks/Types/MyBlock.php, app/Models/User.php, +2).')
+        ->and($updates->localChanges())->toBe([
+            ['path' => 'app/Blocks/Types/MyBlock.php', 'change' => 'added'],
+            ['path' => 'app/Models/User.php', 'change' => 'modified'],
+            ['path' => 'config/old.php', 'change' => 'deleted'],
+            ['path' => 'routes/web.php', 'change' => 'modified'],
+        ]);
+
+    $update = $updates->start($this->admin, 'v2.0.0', ['routes/web.php', 'not/a/change.php']);
+
+    expect($update->kept_files)->toBe(['routes/web.php']);
 });
 
-test('files added to the code outside any release block an update', function () {
-    fakeCommands(['ls-files --others' => [0, "public/shell.php\napp/Backdoor.php\nroutes/extra.php"]]);
+test('paths outside the code folder are never listed', function () {
+    fakeCommands([
+        'diff --name-status' => [0, "M\t../outside.php\nM\t/etc/passwd\nM\tapp/ok.php"],
+        'ls-files --others' => [0, '../../secret'],
+    ]);
 
-    $check = collect(app(UpdateManager::class)->preflight())->firstWhere('label', 'No unknown files');
+    expect(array_column(app(UpdateManager::class)->localChanges(), 'path'))->toBe(['app/ok.php']);
+});
 
-    expect($check['ok'])->toBeFalse()
-        ->and($check['detail'])->toStartWith('3 files not in any release (public/shell.php, app/Backdoor.php, +1).')
-        ->and(fn () => app(UpdateManager::class)->start($this->admin, 'v2.0.0'))->toThrow(ValidationException::class, 'No unknown files');
+test('the review flags files the release changes too', function () {
+    fakeCommands([
+        'diff --name-status' => [0, "M\tapp/Theme.php\nM\tapp/Custom.php"],
+    ]);
+    Http::fake([
+        'api.github.com/repos/acme/press-by-c/releases/latest' => Http::response(['tag_name' => 'v2.0.0', 'name' => 'v2', 'body' => '', 'html_url' => 'x', 'published_at' => null]),
+        'api.github.com/repos/acme/press-by-c/compare/v1.4.0...v2.0.0' => Http::response(['files' => [
+            ['filename' => 'app/Theme.php', 'status' => 'modified'],
+            ['filename' => 'app/Renamed.php', 'previous_filename' => 'app/Old.php', 'status' => 'renamed'],
+        ]]),
+    ]);
+
+    expect(app(UpdateManager::class)->reviewChanges('v2.0.0'))->toBe([
+        ['path' => 'app/Custom.php', 'change' => 'modified', 'incoming' => false],
+        ['path' => 'app/Theme.php', 'change' => 'modified', 'incoming' => true],
+    ]);
+});
+
+test('when github lists too many files, whether the release changes a file is unknown', function () {
+    fakeCommands(['diff --name-status' => [0, "M\tapp/Theme.php"]]);
+    Http::fake([
+        'api.github.com/repos/acme/press-by-c/compare/*' => Http::response(['files' => array_fill(0, 300, ['filename' => 'x.php'])]),
+    ]);
+
+    expect(app(UpdateManager::class)->reviewChanges('v2.0.0')[0]['incoming'])->toBeNull();
+});
+
+test('the update dialog lists every changed file ticked, and unticked files are replaced', function () {
+    fakeCommands(['diff --name-status' => [0, "M\tapp/Theme.php\nM\tapp/Custom.php"]]);
+    Http::fake([
+        'api.github.com/repos/acme/press-by-c/releases/latest' => Http::response(['tag_name' => 'v2.0.0', 'name' => 'v2', 'body' => '', 'html_url' => 'x', 'published_at' => null]),
+        'api.github.com/repos/acme/press-by-c/compare/*' => Http::response(['files' => [['filename' => 'app/Theme.php']]]),
+    ]);
+    $this->actingAs($this->admin);
+
+    Livewire::test(UpdatesPanel::class)
+        ->assertSee('Your changes (2)')
+        ->mountAction('update')
+        ->assertActionDataSet(['keep' => ['app/Custom.php', 'app/Theme.php']])
+        ->assertSee('keeping yours skips those changes')
+        ->setActionData(['keep' => ['app/Custom.php'], 'confirm' => 'v2.0.0'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect(SystemUpdate::query()->sole()->kept_files)->toBe(['app/Custom.php']);
+});
+
+describe('with real files', function () {
+    beforeEach(function () {
+        $this->root = sys_get_temp_dir().'/press-update-'.Str::random(8);
+        config(['cms.updates.path' => $this->root]);
+
+        foreach ([
+            'app/Custom.php' => 'mine', // edited here, kept
+            'app/Theme.php' => 'mine', // edited here, replaced by the release
+            'app/New.php' => 'mine', // added here, kept
+            'app/Extra.php' => 'mine', // added here, removed
+        ] as $path => $contents) {
+            File::ensureDirectoryExists(dirname($this->root.'/'.$path));
+            File::put($this->root.'/'.$path, $contents);
+        }
+        // config/old.php was deleted here; kept deleted.
+
+        $this->checkout = fn (string $contents) => function () use ($contents) {
+            foreach (['app/Custom.php', 'app/Theme.php', 'config/old.php'] as $path) {
+                File::ensureDirectoryExists(dirname($this->root.'/'.$path));
+                File::put($this->root.'/'.$path, $contents);
+            }
+
+            return [0, ''];
+        };
+
+        $this->changes = [
+            'diff --name-status' => [0, "M\tapp/Custom.php\nM\tapp/Theme.php\nD\tconfig/old.php"],
+            'ls-files --others' => [0, "app/New.php\napp/Extra.php"],
+            'ls-files --error-unmatch' => [1, ''],
+        ];
+
+        $this->update = SystemUpdate::query()->create([
+            'from_version' => 'v1.4.0', 'from_commit' => 'abc123', 'to_version' => 'v2.0.0', 'status' => SystemUpdate::PENDING,
+            'kept_files' => ['app/Custom.php', 'app/New.php', 'config/old.php'],
+        ]);
+    });
+
+    afterEach(fn () => File::deleteDirectory($this->root));
+
+    test('kept files keep their local version and the rest take the release', function () {
+        fakeCommands([...$this->changes, 'checkout --force --quiet tags/v2.0.0' => ($this->checkout)('release')]);
+
+        expect(app(UpdateManager::class)->run($this->update))->toBeTrue();
+
+        $backup = $this->root.'/storage/app/private/updates/'.$this->update->id;
+
+        expect(File::get($this->root.'/app/Custom.php'))->toBe('mine')
+            ->and(File::get($this->root.'/app/Theme.php'))->toBe('release')
+            ->and(File::get($this->root.'/app/New.php'))->toBe('mine')
+            ->and(File::exists($this->root.'/app/Extra.php'))->toBeFalse()
+            ->and(File::exists($this->root.'/config/old.php'))->toBeFalse()
+            ->and(File::get($backup.'/files/app/Theme.php'))->toBe('mine')
+            ->and(File::get($backup.'/files/app/Extra.php'))->toBe('mine')
+            ->and($this->update->refresh()->log)->toContain('Kept your version of 3 files')
+            ->and($this->update->log)->toContain('Took the release version of 2 files');
+    });
+
+    test('a failed update puts every local change back', function () {
+        fakeCommands([
+            ...$this->changes,
+            'checkout --force --quiet tags/v2.0.0' => ($this->checkout)('release'),
+            'checkout --force --quiet abc123' => ($this->checkout)('base'),
+            'install --no-interaction' => [1, 'Your requirements could not be resolved'],
+        ]);
+
+        expect(app(UpdateManager::class)->run($this->update))->toBeFalse();
+
+        foreach (['app/Custom.php', 'app/Theme.php', 'app/New.php', 'app/Extra.php'] as $path) {
+            expect(File::get($this->root.'/'.$path))->toBe('mine');
+        }
+
+        expect(File::exists($this->root.'/config/old.php'))->toBeFalse()
+            ->and($this->update->refresh()->log)->toContain('Put back all 5 of your changed files');
+    });
 });

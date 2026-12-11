@@ -1,5 +1,6 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 import ImpersonatorNotice from '@/components/impersonator-notice';
+import { MaintenanceBar } from '@/components/maintenance-bar';
 import { isActive, useMemberNav } from '@/components/member/member-nav';
 import { TONES } from '@/components/member/tones';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -44,6 +45,7 @@ export default function MemberLayout({ children, title, description, actions, br
 
     return (
         <div className="bg-muted/40 min-h-screen dark:bg-neutral-950">
+            <MaintenanceBar />
             <a
                 href="#member-content"
                 className="bg-primary text-primary-foreground sr-only z-50 rounded-md px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

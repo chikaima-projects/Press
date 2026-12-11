@@ -1,3 +1,4 @@
+import { MaintenanceBar } from '@/components/maintenance-bar';
 import { exactTitle } from '@/lib/document-title';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
@@ -82,6 +83,8 @@ export default function PublicLayout({
                 >
                     Skip to content
                 </a>
+
+                <MaintenanceBar />
 
                 {preview && (
                     <div

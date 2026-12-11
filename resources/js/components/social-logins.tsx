@@ -8,8 +8,8 @@ interface SocialLoginProps {
 }
 
 const providerLinks: Record<SocialProvider, { label: string; icon: JSX.Element }> = {
-    google: { label: 'Google', icon: <FcGoogle className="rounded-lg border border-gray-400 p-2 hover:border-2" /> },
-    github: { label: 'GitHub', icon: <FaGithub className="rounded-lg border border-gray-400 p-2 hover:border-2" /> },
+    google: { label: 'Google', icon: <FcGoogle className="size-4" aria-hidden="true" /> },
+    github: { label: 'GitHub', icon: <FaGithub className="size-4" aria-hidden="true" /> },
 };
 
 export default function SocialLogins({ providers }: SocialLoginProps): JSX.Element | null {
@@ -18,19 +18,24 @@ export default function SocialLogins({ providers }: SocialLoginProps): JSX.Eleme
     }
 
     return (
-        <>
-            <div className="flex w-full items-center justify-center">
-                <div className="flex-1 border-t border-gray-400"></div>
-                <span className="text-ms px-4 font-semibold text-gray-500">or login using</span>
-                <div className="flex-1 border-t border-gray-400"></div>
+        <div className="grid gap-3">
+            <div className="text-muted-foreground flex items-center gap-3 text-xs">
+                <div className="bg-border h-px flex-1" />
+                or continue with
+                <div className="bg-border h-px flex-1" />
             </div>
-            <div className="flex items-center justify-center space-x-2 text-5xl">
+            <div className="flex items-center justify-center gap-2">
                 {providers.map((provider) => (
-                    <a key={provider} href={route(`${provider}.login`)} aria-label={`Continue with ${providerLinks[provider].label}`}>
+                    <a
+                        key={provider}
+                        href={route(`${provider}.login`)}
+                        className="hover:bg-muted flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium"
+                    >
                         {providerLinks[provider].icon}
+                        {providerLinks[provider].label}
                     </a>
                 ))}
             </div>
-        </>
+        </div>
     );
 }

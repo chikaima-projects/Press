@@ -27,6 +27,8 @@ export type SocialProvider = 'google' | 'github';
 export interface Features {
     registration: boolean;
     magic_link: boolean;
+    password_login: boolean;
+    registration_approval: boolean;
     social_providers: SocialProvider[];
     billing: boolean;
     blog: boolean;
@@ -41,6 +43,8 @@ export interface SharedData {
     name: string;
     status?: string | null;
     error?: string | null;
+    /** Set while maintenance mode is on: shown as a bar at the top of every page. */
+    maintenanceMessage?: string | null;
     /** The website form just sent, with its thank-you message. */
     formSubmitted?: { form: number; message: string } | null;
     features: Features;

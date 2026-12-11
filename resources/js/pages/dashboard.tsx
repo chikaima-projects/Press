@@ -1,7 +1,9 @@
 import { Fact, Panel } from '@/components/member/panel';
 import { TONES, type Tone } from '@/components/member/tones';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useInitials } from '@/hooks/use-initials';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { formatBillingDate, formatBillingPrice, formatShortDate } from '@/modules/billing/lib/format';
@@ -10,6 +12,7 @@ import { type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
+    ArrowRight,
     CalendarDays,
     CreditCard,
     Gem,
@@ -24,6 +27,7 @@ import {
     ShieldCheck,
     ShieldOff,
     Smartphone,
+    Sparkles,
     UserRound,
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -229,22 +233,27 @@ function StatTile({
 }) {
     const body = (
         <>
-            <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', TONES[tone])}>
-                <Icon className="size-[18px]" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-                <p className="text-muted-foreground text-xs font-medium">{label}</p>
-                <p className="text-lg leading-tight font-semibold">{value}</p>
-                {note && <p className="text-muted-foreground truncate text-xs">{note}</p>}
+            <div className="flex w-full items-start justify-between gap-2">
+                <p className="text-muted-foreground text-xs font-medium sm:text-[13px]">{label}</p>
+                <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', TONES[tone])}>
+                    <Icon className="size-4" aria-hidden="true" />
+                </span>
+            </div>
+            <div className="mt-auto min-w-0 pt-2">
+                <p className="font-site-heading truncate text-xl leading-tight font-bold tracking-tight sm:text-2xl">{value}</p>
+                {note && <p className="text-muted-foreground mt-0.5 truncate text-xs">{note}</p>}
             </div>
         </>
     );
-    // Phones: icon above the text, so values such as dates have the full width.
-    const className = 'bg-card flex flex-col items-start gap-2.5 rounded-xl border p-4 shadow-xs sm:flex-row sm:items-center sm:gap-3';
+    const className = 'bg-card group relative flex min-h-[7.5rem] flex-col rounded-2xl border border-border/80 p-4 shadow-sm shadow-black/[0.03]';
 
     return href ? (
-        <Link href={href} className={cn(className, 'hover:border-primary/30 transition-colors')}>
+        <Link href={href} className={cn(className, 'hover:border-primary/30 transition-all hover:-translate-y-0.5 hover:shadow-md')}>
             {body}
+            <ArrowRight
+                className="text-muted-foreground absolute right-4 bottom-4 size-4 opacity-0 transition-opacity group-hover:opacity-100"
+                aria-hidden="true"
+            />
         </Link>
     ) : (
         <div className={className}>{body}</div>
@@ -261,8 +270,8 @@ function ActivityList({ items }: { items: ActivityItem[] }) {
     }
 
     return (
-        <ol className="divide-y">
-            {items.map((item) => {
+        <ol className="px-5 py-2">
+            {items.map((item, index) => {
                 const Icon = ICONS[item.kind] ?? Activity;
                 const details = [
                     item.detail,
@@ -271,18 +280,27 @@ function ActivityList({ items }: { items: ActivityItem[] }) {
                 ].filter(Boolean);
 
                 return (
-                    <li key={item.key} className="flex items-start gap-3 px-5 py-3">
-                        <span className={cn('mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md', TONES[item.tone] ?? TONES.slate)}>
+                    <li key={item.key} className="relative flex items-start gap-3 py-2.5">
+                        {/* The line that joins one entry to the next. */}
+                        {index < items.length - 1 && (
+                            <span aria-hidden="true" className="bg-border absolute top-11 -bottom-0.5 left-4 w-px -translate-x-1/2" />
+                        )}
+                        <span
+                            className={cn(
+                                'ring-card relative flex size-8 shrink-0 items-center justify-center rounded-full ring-4',
+                                TONES[item.tone] ?? TONES.slate,
+                            )}
+                        >
                             <Icon className="size-3.5" aria-hidden="true" />
                         </span>
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 pt-0.5">
                             <p className="text-sm font-medium">{item.title}</p>
-                            {details.length > 0 && <p className="text-muted-foreground truncate text-xs">{details.join(' · ')}</p>}
+                            {details.length > 0 && <p className="text-muted-foreground mt-0.5 truncate text-xs">{details.join(' · ')}</p>}
                         </div>
                         <time
                             dateTime={item.at ?? undefined}
                             title={fullDate(item.at)}
-                            className="text-muted-foreground shrink-0 pt-0.5 text-xs whitespace-nowrap"
+                            className="text-muted-foreground bg-muted/60 mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
                         >
                             {timeAgo(item.at)}
                         </time>
@@ -430,6 +448,86 @@ function DevicesPanel({ devices, previous }: { devices: Device[]; previous: Stat
     );
 }
 
+/** "Good morning" and friends, by the member's own clock. */
+function greeting(): string {
+    const hour = new Date().getHours();
+
+    return hour < 5 ? 'Welcome back' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+interface HeroAction {
+    label: string;
+    href: string;
+    icon: LucideIcon;
+}
+
+/** The top of the dashboard: a greeting and the two things members most often come to change. */
+function Hero({ greeting, actions }: { greeting: string; actions: HeroAction[] }) {
+    const { auth } = usePage<SharedData>().props;
+    const getInitials = useInitials();
+
+    return (
+        <section className="bg-card relative overflow-hidden rounded-3xl border shadow-sm shadow-black/[0.03]">
+            {/* Decoration only: two soft blobs in the site colour. */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                <div className="bg-primary/15 absolute -top-24 -right-16 size-72 rounded-full blur-3xl" />
+                <div className="absolute -bottom-32 left-1/3 size-72 rounded-full bg-sky-400/10 blur-3xl" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,var(--color-border)_1px,transparent_0)] [mask-image:linear-gradient(to_bottom,black,transparent)] bg-[size:20px_20px] opacity-60" />
+            </div>
+
+            <div className="relative flex flex-col gap-5 p-5 sm:p-7 md:flex-row md:items-center md:justify-between">
+                <div className="min-w-0">
+                    <div className="flex items-center gap-4">
+                        <Avatar className="ring-background size-14 shadow-sm ring-4">
+                            <AvatarImage src={auth.user.avatar} alt="" />
+                            <AvatarFallback className="from-primary to-primary/70 text-primary-foreground bg-gradient-to-br text-lg font-semibold">
+                                {getInitials(auth.user.name)}
+                            </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                            <h1 className="font-site-heading text-2xl font-bold tracking-tight sm:text-[28px]">{greeting}</h1>
+                            <p className="text-muted-foreground mt-0.5 text-sm">Here is what has happened on your account lately.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap gap-2">
+                    {actions.map((action, index) => (
+                        <Button key={action.label} asChild size="sm" variant={index === 0 ? 'default' : 'outline'} className="rounded-full">
+                            <Link href={action.href} prefetch>
+                                <action.icon className="size-4" aria-hidden="true" />
+                                {action.label}
+                            </Link>
+                        </Button>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/** Shown instead of the plan card while the member has no plan. */
+function PlanPromo({ paymentsAvailable }: { paymentsAvailable: boolean }) {
+    return (
+        <section className="relative overflow-hidden rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 shadow-sm dark:border-emerald-500/20 dark:from-emerald-500/10 dark:via-transparent dark:to-sky-500/10">
+            <Sparkles className="absolute top-4 right-4 size-16 text-emerald-500/10" aria-hidden="true" />
+            <span className={cn('flex size-10 items-center justify-center rounded-xl', TONES.emerald)}>
+                <Gem className="size-5" aria-hidden="true" />
+            </span>
+            <h2 className="mt-3 text-base font-semibold tracking-tight">Choose a plan</h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+                {paymentsAvailable ? 'Pick the plan that fits you. You can cancel any time.' : 'Plans are listed on the pricing page.'}
+            </p>
+            <Button asChild size="sm" className="mt-4 rounded-full">
+                <Link href={route('pricing.show')}>
+                    See plans
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+            </Button>
+        </section>
+    );
+}
+
 export default function Dashboard({ subscription, paymentsAvailable, stats, activity, devices, comments }: DashboardProps) {
     const { auth, modules, status } = usePage<SharedData & { status?: string }>().props;
     const billingEnabled = modules.billing.enabled;
@@ -437,11 +535,16 @@ export default function Dashboard({ subscription, paymentsAvailable, stats, acti
     const memberDays = stats.member_since ? Math.max(1, Math.round((Date.now() - new Date(stats.member_since).getTime()) / 86400000)) : null;
 
     return (
-        <AppLayout
-            title={`Welcome back${firstName ? `, ${firstName}` : ''}`}
-            description="A summary of your account and what has happened on it lately."
-        >
+        <AppLayout>
             <Head title="Dashboard" />
+
+            <Hero
+                greeting={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
+                actions={[
+                    { label: 'Edit profile', href: route('settings.profile.edit'), icon: UserRound },
+                    { label: 'Change password', href: route('settings.password.edit'), icon: KeyRound },
+                ]}
+            />
 
             {status && (
                 <div
@@ -452,23 +555,7 @@ export default function Dashboard({ subscription, paymentsAvailable, stats, acti
                 </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                {billingEnabled && (
-                    <StatTile
-                        icon={Gem}
-                        tone="emerald"
-                        label="Plan"
-                        value={subscription?.plan ?? 'No plan'}
-                        note={
-                            stats.payments
-                                ? `${stats.payments} payment${stats.payments === 1 ? '' : 's'}`
-                                : subscription
-                                  ? 'No payments yet'
-                                  : 'See plans'
-                        }
-                        href={subscription ? route('subscriptions.index') : route('pricing.show')}
-                    />
-                )}
+            <div className={cn('grid grid-cols-2 gap-3', stats.two_factor !== null && 'sm:grid-cols-3')}>
                 <StatTile
                     icon={LogIn}
                     tone="sky"
@@ -482,23 +569,14 @@ export default function Dashboard({ subscription, paymentsAvailable, stats, acti
                         )
                     }
                 />
-                {stats.two_factor !== null ? (
+                {stats.two_factor !== null && (
                     <StatTile
                         icon={stats.two_factor ? ShieldCheck : ShieldOff}
                         tone={stats.two_factor ? 'emerald' : 'rose'}
                         label="Two-factor"
                         value={stats.two_factor ? 'On' : 'Off'}
-                        note={stats.two_factor ? 'Your account is protected' : 'Recommended'}
+                        note={stats.two_factor ? 'Your account is protected' : 'Recommended: turn it on'}
                         href={route('settings.security.edit')}
-                    />
-                ) : (
-                    <StatTile
-                        icon={MailCheck}
-                        tone={stats.email_verified ? 'emerald' : 'amber'}
-                        label="Email address"
-                        value={stats.email_verified ? 'Verified' : 'Not verified'}
-                        note={auth.user.email}
-                        href={route('settings.profile.edit')}
                     />
                 )}
                 <StatTile
@@ -510,7 +588,7 @@ export default function Dashboard({ subscription, paymentsAvailable, stats, acti
                 />
             </div>
 
-            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="space-y-5">
                     <Panel
                         icon={Activity}
@@ -526,20 +604,7 @@ export default function Dashboard({ subscription, paymentsAvailable, stats, acti
 
                 <div className="space-y-5">
                     {billingEnabled &&
-                        (subscription ? (
-                            <PlanPanel subscription={subscription} />
-                        ) : (
-                            <Panel icon={Gem} tone="emerald" title="Choose a plan">
-                                <p className="text-muted-foreground text-sm">
-                                    {paymentsAvailable
-                                        ? 'Pick the plan that fits you. You can cancel any time.'
-                                        : 'Plans are listed on the pricing page.'}
-                                </p>
-                                <Button asChild size="sm" className="mt-3">
-                                    <Link href={route('pricing.show')}>See plans</Link>
-                                </Button>
-                            </Panel>
-                        ))}
+                        (subscription ? <PlanPanel subscription={subscription} /> : <PlanPromo paymentsAvailable={paymentsAvailable} />)}
 
                     {devices && devices.length > 0 && <DevicesPanel devices={devices} previous={stats.previous_sign_in} />}
 

@@ -18,3 +18,4 @@ Support and maintenance for the former Laravel starter kit have ended.
 - The admin sidebar and browser tab use the configured site name and fall back to Press by C.
 - The member area includes a dashboard, account settings, and billing screens.
 - Extension points for add-on packages: a plan entitlements contract (`App\Extensions\Entitlements`, unlimited by default), admin panel extensions (`App\Extensions\AdminPanelExtensions`), and JSON-safe block type descriptions (`BlockRegistry::describe()`). Site Settings locks modules a plan does not include.
+- Custom CSS hooks: every block renders a stable HTML ID (`#block-…`), `data-block-type` and optional CSS classes, and every page and post wraps the site in `#page-12` or `#post-7` with optional classes and a `data-view` attribute. Editors can replace any generated ID. HTML IDs must be unique on a page, and a cloned block now gets its own identifier instead of failing to save.

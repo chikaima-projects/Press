@@ -15,7 +15,14 @@ export default function WebsitePage({ page, preview, document_title }: { page: P
     const showTitle = ['default', 'narrow', 'sidebar'].includes(page.template) && !HEADING_BLOCKS.includes(blocks[0]?.type ?? '');
 
     return (
-        <PublicLayout title={document_title} showHeader={!blank && page.show_header} showFooter={!blank && page.show_footer} preview={preview}>
+        <PublicLayout
+            title={document_title}
+            showHeader={!blank && page.show_header}
+            showFooter={!blank && page.show_footer}
+            preview={preview}
+            cssId={page.css_id}
+            cssClass={page.css_class}
+        >
             {announcements.length > 0 && <PageRenderer blocks={announcements} preview={preview} />}
             <article className={cn(page.template === 'narrow' && 'max-w-site-content mx-auto')}>
                 {showTitle && (

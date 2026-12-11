@@ -576,7 +576,15 @@ class Design extends Page implements HasForms
                 ->icon('heroicon-o-globe-alt')
                 ->description('Loads last on every visitor page. Preview, then publish.')
                 ->collapsible()
-                ->schema([$editor('website')->helperText('Kept with the design, so updates never replace it. Not allowed: "<", @import, javascript: and expression().')]),
+                ->schema([
+                    Text::make(new HtmlString(
+                        'Hooks to target: every block has an ID such as <code>#block-01j…</code> (rename it under the block\'s Appearance › HTML ID), '
+                        .'<code>[data-block-type="hero"]</code> and any CSS classes you give it. Each page and post wraps everything in '
+                        .'<code>#page-12</code> or <code>#post-7</code> (rename it in its Custom CSS panel), with <code>[data-view="blog"]</code> for listings, '
+                        .'search and other views, and <code>.site-header</code> / <code>.site-footer</code> inside.'
+                    )),
+                    $editor('website')->helperText('Kept with the design, so updates never replace it. Not allowed: "<", @import, javascript: and expression().'),
+                ]),
             Section::make('Admin panel')
                 ->icon('heroicon-o-squares-2x2')
                 ->description(fn () => $this->actor()->isSuperAdmin() ? 'Loads last in the admin once published.' : 'Only super admins can change this.')

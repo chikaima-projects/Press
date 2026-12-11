@@ -27,7 +27,7 @@ export function SiteFooter({ footer, name, privacyChoices = false }: { footer: S
     const hasTop = footer.show_logo || !!footer.description || footer.columns.length > 0 || hasContact || footer.social.length > 0;
 
     return (
-        <footer className="border-site-border border-t">
+        <footer className="site-footer border-site-border border-t">
             {hasTop && (
                 <div className="max-w-site mx-auto grid gap-10 px-6 py-12 md:grid-cols-12">
                     <div className="space-y-4 md:col-span-4">

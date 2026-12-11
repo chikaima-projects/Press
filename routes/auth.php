@@ -6,7 +6,6 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Support\Features;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
     // Social login (each provider returns 404 unless enabled and configured)
@@ -21,8 +20,8 @@ Route::middleware('guest')->group(function () {
 
     // Magic link
     Route::prefix('magic')->name('magic.')->middleware('feature:magic_link')->group(function () {
-        Route::get('/login', fn () => Inertia::render('auth/magic-login'))->name('login');
-        Route::post('/send', [MagicLinkController::class, 'send'])->name('send');
+        Route::get('/login', [MagicLinkController::class, 'create'])->name('login');
+        Route::post('/send', [MagicLinkController::class, 'send'])->middleware('throttle:10,1')->name('send');
         Route::get('/verify', [MagicLinkController::class, 'verify'])->name('verify');
         Route::post('/confirm', [MagicLinkController::class, 'confirm'])->name('confirm');
     });

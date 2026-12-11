@@ -3,84 +3,62 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\MagicLink;
-use App\Models\Setting;
 use App\Models\User;
+use App\Services\Auth\EmailSignIn;
 use App\Support\Features;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Handles passwordless sign-in link requests and verification.
+ * Email sign-in and sign-up: send a code (and link), then sign in with
+ * either. The forms live on the combined sign-in page (auth/login).
  */
 class MagicLinkController extends Controller
 {
-    protected function throttleKey(Request $request): string
+    /** Session key for the address a code was last sent to. */
+    public const SESSION_EMAIL = 'sign_in.email';
+
+    public function __construct(private readonly RateLimiter $limiter) {}
+
+    /**
+     * The old magic link page: the sign-in page has the form now.
+     */
+    public function create(): RedirectResponse
     {
-        return Str::lower($request->input('email', '').'|'.$request->ip());
+        return redirect()->route('login', ['mode' => 'email']);
     }
 
-    public function send(Request $request)
+    public function send(Request $request, EmailSignIn $signIn): RedirectResponse
     {
-        $request->validate([
-            'email' => ['required', 'email'],
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $key = 'magic-link-send:'.$this->throttleKey($request);
 
-        if (app(RateLimiter::class)->tooManyAttempts($key, 5)) {
-            return back()->withErrors([
-                'email' => __('auth.throttle', [
-                    'seconds' => app(RateLimiter::class)->availableIn($key),
-                    'minutes' => ceil(app(RateLimiter::class)->availableIn($key) / 60),
-                ]),
-            ]);
+        if ($this->limiter->tooManyAttempts($key, 5)) {
+            return back()->withErrors(['email' => $this->throttleMessage($key)]);
         }
 
-        app(RateLimiter::class)->hit($key, 300);
+        $this->limiter->hit($key, 300);
 
-        $user = User::where('email', $request->string('email')->lower()->value())->first();
+        $signIn->send($validated['email'], $validated['name'] ?? null);
 
-        if (! $user) {
-            return back()->with('status', 'If your email address exists in our system, a login link has been sent.');
-        }
+        $request->session()->put(self::SESSION_EMAIL, Str::lower($validated['email']));
 
-        // Generate raw code and expiration
-        $rawCode = Str::random(40);
-        $hashedCode = Hash::make($rawCode);
-        $expiresAt = now()->addMinutes(5);
-
-        // Save hashed code
-        MagicLink::create([
-            'user_id' => $user->id,
-            'code' => $hashedCode,
-            'expires_at' => $expiresAt,
-        ]);
-
-        // Build login URL
-        $url = route('magic.verify', ['code' => $rawCode, 'email' => $user->email]);
-
-        // Send email
-        Mail::raw("Click here to login: $url", function ($message) use ($user) {
-            $message->to($user->email)
-                ->subject(Setting::getValue('site.name').' Magic Login Link');
-        });
-
-        return back()->with('status', 'If your email address exists in our system, a login link has been sent.');
+        return redirect()->route('login', ['mode' => 'code'])
+            ->with('status', __('If that address can sign in here, we have emailed it a code and a link.'));
     }
 
     /**
-     * Render a confirmation page for the emailed link. This step is a plain GET
-     * with no side effects (it never touches the database or logs anyone in) so
-     * that link prefetchers, email security scanners, or browser preloading
-     * can't silently burn the one-time code before the real user clicks it.
+     * Confirmation page for an emailed link. A plain GET with no side
+     * effects, so link scanners and prefetching cannot use up the link.
      */
     public function verify(Request $request): Response
     {
@@ -96,63 +74,69 @@ class MagicLinkController extends Controller
     }
 
     /**
-     * Actually consume the code and log the user in. Only reachable via POST,
-     * triggered by the user submitting the confirmation page.
+     * Use a typed code or a confirmed link and sign in.
      */
-    public function confirm(Request $request)
+    public function confirm(Request $request, EmailSignIn $signIn): RedirectResponse
     {
         $request->validate([
             'email' => ['required', 'email'],
-            'code' => ['required', 'string'],
+            'code' => ['required', 'string', 'max:100'],
         ]);
+
+        $back = fn (string $message) => redirect()->route('login', ['mode' => $request->session()->has(self::SESSION_EMAIL) ? 'code' : 'email'])
+            ->withErrors(['code' => $message]);
 
         $key = 'magic-link-login:'.$this->throttleKey($request);
 
-        if (app(RateLimiter::class)->tooManyAttempts($key, 10)) {
-            return redirect()->route('login')->withErrors([
-                'code' => __('auth.throttle', [
-                    'seconds' => app(RateLimiter::class)->availableIn($key),
-                    'minutes' => ceil(app(RateLimiter::class)->availableIn($key) / 60),
-                ]),
-            ]);
+        if ($this->limiter->tooManyAttempts($key, 10)) {
+            return $back($this->throttleMessage($key));
         }
 
-        app(RateLimiter::class)->hit($key, 300);
+        $this->limiter->hit($key, 300);
 
-        $user = User::where('email', $request->string('email')->lower()->value())->first();
+        $user = $signIn->verify($request->string('email')->value(), $request->string('code')->value());
 
         if (! $user) {
-            return redirect()->route('login')->withErrors(['code' => 'Invalid or expired magic link.']);
+            return $back(__('That code is wrong or has expired. Check the latest email or ask for a new code.'));
         }
 
-        // Find latest unused and unexpired magic link
-        $magicLink = MagicLink::where('user_id', $user->id)
-            ->whereNull('used_at')
-            ->where('expires_at', '>', now())
-            ->latest()
-            ->first();
+        $this->limiter->clear($key);
+        $request->session()->forget(self::SESSION_EMAIL);
 
-        if (! $magicLink || ! Hash::check($request->code, $magicLink->code)) {
-            return redirect()->route('login')->withErrors(['code' => 'Invalid or expired magic link.']);
+        if ($reason = Features::signInBlockedReason($user)) {
+            return redirect()->route('login')->with('status', $reason);
         }
 
-        if (! Features::canSignIn($user)) {
-            return redirect()->route('login')->withErrors(['code' => 'Member sign-in is not available on this site.']);
+        return $this->signIn($request, $user);
+    }
+
+    /**
+     * An emailed code proves the address, not the second factor: accounts
+     * with two-factor authentication still answer the challenge.
+     */
+    private function signIn(Request $request, User $user): RedirectResponse
+    {
+        if ($user->two_factor_secret && $user->two_factor_confirmed_at) {
+            $request->session()->put(['login.id' => $user->getKey(), 'login.remember' => true]);
+
+            return redirect()->route('two-factor.login');
         }
 
-        // Mark the magic link as used
-        $magicLink->update(['used_at' => Carbon::now()]);
-
-        // Log the user in
-        Auth::login($user);
-
-        // Verify unverified email
-        if (! $user->hasVerifiedEmail()) {
-            $user->markEmailAsVerified();
-        }
-
-        app(RateLimiter::class)->clear($key);
+        Auth::login($user, true);
+        $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
+    }
+
+    private function throttleKey(Request $request): string
+    {
+        return Str::lower($request->input('email', '').'|'.$request->ip());
+    }
+
+    private function throttleMessage(string $key): string
+    {
+        $seconds = $this->limiter->availableIn($key);
+
+        return __('auth.throttle', ['seconds' => $seconds, 'minutes' => ceil($seconds / 60)]);
     }
 }

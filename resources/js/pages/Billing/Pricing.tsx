@@ -1,3 +1,4 @@
+import { EmptyState, Panel } from '@/components/member/panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +8,7 @@ import { annualSavingPercent, formatBillingPrice } from '@/modules/billing/lib/f
 import { billingJsonRequest } from '@/modules/billing/lib/request';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
+import { ChevronDown, CreditCard, HelpCircle } from 'lucide-react';
 import React from 'react';
 
 interface Plan {
@@ -141,37 +143,47 @@ export default function PricingPage({ content, plans, userSubscription, payments
                 <div className={isAuthenticated ? '' : 'mb-12 text-center'}>
                     {!isAuthenticated && (
                         <>
-                            <h1 className="mb-4 text-4xl font-bold text-gray-900">{content.heading}</h1>
-                            {content.intro && <p className="mb-8 text-xl text-gray-600">{content.intro}</p>}
+                            <h1 className="text-foreground mb-4 text-4xl font-bold">{content.heading}</h1>
+                            {content.intro && <p className="text-muted-foreground mb-8 text-xl">{content.intro}</p>}
                         </>
                     )}
 
-                    <div className={`border-border bg-background/80 inline-flex items-center rounded-xl border p-1 ${isAuthenticated ? '' : 'mt-6'}`}>
-                        <span className={`text-sm font-medium ${billingInterval === 'monthly' ? 'text-gray-900' : 'text-gray-600'}`}>
-                            <button
-                                onClick={() => setBillingInterval('monthly')}
-                                className={`rounded-lg px-4 py-2 transition ${billingInterval === 'monthly' ? 'bg-foreground text-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-                            >
-                                Monthly
-                            </button>
-                        </span>
-                        <span className={`text-sm font-medium ${billingInterval === 'annually' ? 'text-gray-900' : 'text-gray-600'}`}>
-                            <button
-                                onClick={() => setBillingInterval('annually')}
-                                className={`rounded-lg px-4 py-2 transition ${billingInterval === 'annually' ? 'bg-foreground text-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-                            >
-                                Annually
-                            </button>
-                        </span>
-                        {bestSaving !== null && (
-                            <Badge className="ml-2 bg-emerald-100 text-emerald-800">
-                                {sameSaving ? `Save ${bestSaving}%` : `Save up to ${bestSaving}%`}
-                            </Badge>
-                        )}
-                    </div>
+                    {(sortedPlans.length > 0 || !isAuthenticated) && (
+                        <div
+                            className={`border-border bg-background/80 inline-flex items-center rounded-full border p-1 shadow-xs ${isAuthenticated ? '' : 'mt-6'}`}
+                        >
+                            <span className={`text-sm font-medium ${billingInterval === 'monthly' ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                <button
+                                    onClick={() => setBillingInterval('monthly')}
+                                    className={`rounded-full px-4 py-1.5 transition ${billingInterval === 'monthly' ? 'bg-foreground text-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                                >
+                                    Monthly
+                                </button>
+                            </span>
+                            <span className={`text-sm font-medium ${billingInterval === 'annually' ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                <button
+                                    onClick={() => setBillingInterval('annually')}
+                                    className={`rounded-full px-4 py-1.5 transition ${billingInterval === 'annually' ? 'bg-foreground text-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                                >
+                                    Annually
+                                </button>
+                            </span>
+                            {bestSaving !== null && (
+                                <Badge className="ml-2 bg-emerald-100 text-emerald-800">
+                                    {sameSaving ? `Save ${bestSaving}%` : `Save up to ${bestSaving}%`}
+                                </Badge>
+                            )}
+                        </div>
+                    )}
                 </div>
 
-                <div className={`grid gap-8 md:grid-cols-3 ${isAuthenticated ? '' : 'mx-auto max-w-6xl'}`}>
+                {isAuthenticated && sortedPlans.length === 0 && (
+                    <EmptyState icon={CreditCard} tone="amber" title="No plans yet" className="mt-5">
+                        Plans will show here as soon as they are published.
+                    </EmptyState>
+                )}
+
+                <div className={`grid gap-6 md:grid-cols-3 ${isAuthenticated ? (sortedPlans.length > 0 ? 'mt-5' : '') : 'mx-auto max-w-6xl'}`}>
                     {sortedPlans.map((plan) => {
                         const price = plan.prices.find((p) => p.interval === billingInterval);
                         const isCurrentPlan = userSubscription?.plan_id === plan.id;
@@ -183,21 +195,23 @@ export default function PricingPage({ content, plans, userSubscription, payments
                         return (
                             <Card
                                 key={plan.id}
-                                className={`relative flex flex-col border transition-all ${
+                                className={`relative flex flex-col rounded-2xl border transition-all ${
                                     isCurrentPlan
-                                        ? 'shadow-lg ring-2 ring-blue-500'
+                                        ? 'ring-primary shadow-lg ring-2'
                                         : isHighlighted
-                                          ? 'border-blue-300 shadow-md'
-                                          : 'hover:border-slate-300 hover:shadow-sm'
+                                          ? 'border-primary/40 from-primary/[0.04] bg-gradient-to-b to-transparent shadow-md'
+                                          : 'hover:border-foreground/20 hover:-translate-y-0.5 hover:shadow-md'
                                 }`}
                             >
                                 {isHighlighted && !isCurrentPlan && (
-                                    <Badge className="absolute -top-3 right-4 bg-blue-600 text-white">Most Popular</Badge>
+                                    <Badge className="bg-primary text-primary-foreground absolute -top-3 right-4 rounded-full shadow-sm">
+                                        Most Popular
+                                    </Badge>
                                 )}
                                 <CardHeader>
                                     <div className="mb-2 flex items-center justify-between">
                                         <CardTitle className="text-2xl">{plan.name}</CardTitle>
-                                        {isCurrentPlan && <Badge className="bg-blue-600">Current Plan</Badge>}
+                                        {isCurrentPlan && <Badge className="bg-primary text-primary-foreground rounded-full">Current Plan</Badge>}
                                     </div>
                                     <CardDescription>{plan.description}</CardDescription>
                                 </CardHeader>
@@ -218,7 +232,7 @@ export default function PricingPage({ content, plans, userSubscription, payments
                                                     <span className="text-4xl font-bold tracking-tight">
                                                         {formatBillingPrice(price.amount, currency)}
                                                     </span>
-                                                    <span className="mb-1 text-sm text-gray-600">
+                                                    <span className="text-muted-foreground mb-1 text-sm">
                                                         /{price.interval === 'monthly' ? 'month' : 'year'}
                                                     </span>
                                                 </div>
@@ -275,19 +289,38 @@ export default function PricingPage({ content, plans, userSubscription, payments
                     <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{subscribeError}</div>
                 )}
 
-                {content.faq_enabled && content.faq.length > 0 && (
-                    <div className={`${isAuthenticated ? '' : 'mx-auto mt-16 max-w-4xl'} bg-card mt-6 rounded-xl border p-8`}>
-                        <h2 className="mb-4 text-2xl font-bold">{content.faq_heading}</h2>
-                        <div className="space-y-6">
-                            {content.faq.map((item, index) => (
-                                <div key={index}>
-                                    <h3 className="mb-2 text-lg font-semibold">{item.question}</h3>
-                                    <p className="whitespace-pre-line text-gray-600">{item.answer}</p>
-                                </div>
-                            ))}
+                {content.faq_enabled &&
+                    content.faq.length > 0 &&
+                    (isAuthenticated ? (
+                        <Panel icon={HelpCircle} tone="sky" title={content.faq_heading} className="mt-5" bodyClassName="p-0">
+                            <div className="divide-y">
+                                {content.faq.map((item, index) => (
+                                    <details key={index} className="group px-5 py-4" open={index === 0}>
+                                        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                                            {item.question}
+                                            <ChevronDown
+                                                className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
+                                                aria-hidden="true"
+                                            />
+                                        </summary>
+                                        <p className="text-muted-foreground mt-2 text-sm whitespace-pre-line">{item.answer}</p>
+                                    </details>
+                                ))}
+                            </div>
+                        </Panel>
+                    ) : (
+                        <div className="bg-card mx-auto mt-16 max-w-4xl rounded-xl border p-8">
+                            <h2 className="mb-4 text-2xl font-bold">{content.faq_heading}</h2>
+                            <div className="space-y-6">
+                                {content.faq.map((item, index) => (
+                                    <div key={index}>
+                                        <h3 className="mb-2 text-lg font-semibold">{item.question}</h3>
+                                        <p className="text-muted-foreground whitespace-pre-line">{item.answer}</p>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
-                    </div>
-                )}
+                    ))}
             </div>
         </div>
     );

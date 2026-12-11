@@ -3,21 +3,10 @@ import ImpersonatorNotice from '@/components/impersonator-notice';
 import { MaintenanceBar } from '@/components/maintenance-bar';
 import { isActive, useMemberNav } from '@/components/member/member-nav';
 import { TONES } from '@/components/member/tones';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { UserInfo } from '@/components/user-info';
-import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, ArrowUpRight, ChevronDown, LayoutDashboard, LogOut } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, LayoutDashboard, LogOut } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 export interface MemberLayoutProps {
@@ -44,7 +33,12 @@ export default function MemberLayout({ children, title, description, actions, br
     const back = breadcrumbs.length >= 3 ? breadcrumbs[breadcrumbs.length - 2] : null;
 
     return (
-        <div className="bg-muted/40 min-h-screen dark:bg-neutral-950">
+        <div className="bg-muted/40 relative isolate min-h-screen dark:bg-neutral-950">
+            {/* A soft wash of the site colour behind the top of the page. */}
+            <div
+                aria-hidden="true"
+                className="from-primary/[0.07] dark:from-primary/[0.12] pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b to-transparent"
+            />
             <MaintenanceBar />
             <a
                 href="#member-content"
@@ -53,7 +47,7 @@ export default function MemberLayout({ children, title, description, actions, br
                 Skip to content
             </a>
 
-            <header className="bg-background/90 sticky top-0 z-40 border-b backdrop-blur">
+            <header className="bg-background/80 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 border-b backdrop-blur-xl">
                 <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
                     <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 rounded-md" prefetch>
                         <span className="flex size-8 shrink-0 items-center justify-center">
@@ -61,7 +55,7 @@ export default function MemberLayout({ children, title, description, actions, br
                         </span>
                         <span className="font-site-heading truncate text-[15px] font-bold tracking-tight">{site.name}</span>
                     </Link>
-                    <span className="text-muted-foreground hidden border-l pl-3 text-sm sm:inline">Your account</span>
+                    <span className="text-muted-foreground hidden border-l pl-3 text-sm font-medium sm:inline">Your account</span>
 
                     <div className="ml-auto flex items-center gap-1 sm:gap-2">
                         {auth.can_access_admin && (
@@ -82,7 +76,7 @@ export default function MemberLayout({ children, title, description, actions, br
                             <span className="sm:hidden">Website</span>
                             <ArrowUpRight className="size-3.5" aria-hidden="true" />
                         </a>
-                        <UserMenu />
+                        <SignOutButton />
                     </div>
                 </div>
 
@@ -117,7 +111,7 @@ export default function MemberLayout({ children, title, description, actions, br
                 </nav>
             </header>
 
-            <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8 lg:py-8">
+            <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8 lg:py-8">
                 <nav aria-label="Account" className="hidden lg:block">
                     <div className="sticky top-20 space-y-5">
                         {groups.map((group, index) => (
@@ -138,13 +132,18 @@ export default function MemberLayout({ children, title, description, actions, br
                                                     prefetch
                                                     aria-current={active ? 'page' : undefined}
                                                     className={cn(
-                                                        'flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors',
+                                                        'group flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-sm font-medium transition-all',
                                                         active
-                                                            ? 'bg-background text-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10'
+                                                            ? 'bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:bg-white/[0.06] dark:ring-white/10'
                                                             : 'text-muted-foreground hover:bg-background/70 hover:text-foreground',
                                                     )}
                                                 >
-                                                    <span className={cn('flex size-7 items-center justify-center rounded-md', TONES[item.tone])}>
+                                                    <span
+                                                        className={cn(
+                                                            'flex size-7 items-center justify-center rounded-lg transition-transform group-hover:scale-105',
+                                                            TONES[item.tone],
+                                                        )}
+                                                    >
                                                         <item.icon className="size-4" aria-hidden="true" />
                                                     </span>
                                                     {item.title}
@@ -172,10 +171,10 @@ export default function MemberLayout({ children, title, description, actions, br
                     )}
 
                     {(title || actions) && (
-                        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
                             <div className="min-w-0">
-                                {title && <h1 className="font-site-heading text-2xl font-bold tracking-tight">{title}</h1>}
-                                {description && <p className="text-muted-foreground mt-1 text-sm">{description}</p>}
+                                {title && <h1 className="font-site-heading text-2xl font-bold tracking-tight sm:text-[28px]">{title}</h1>}
+                                {description && <p className="text-muted-foreground mt-1.5 text-sm sm:text-[15px]">{description}</p>}
                             </div>
                             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
                         </div>
@@ -188,36 +187,18 @@ export default function MemberLayout({ children, title, description, actions, br
     );
 }
 
-function UserMenu() {
-    const { auth } = usePage<SharedData>().props;
-    const getInitials = useInitials();
-
+/** Signs the member out: one button, no menu. */
+function SignOutButton() {
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger className="hover:bg-muted data-[state=open]:bg-muted flex items-center gap-2 rounded-full py-1 pr-2 pl-1 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)]">
-                <Avatar className="size-8">
-                    <AvatarImage src={auth.user.avatar} alt="" />
-                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">{getInitials(auth.user.name)}</AvatarFallback>
-                </Avatar>
-                <span className="hidden max-w-32 truncate text-sm font-medium md:inline">{auth.user.name}</span>
-                <ChevronDown className="text-muted-foreground size-4" aria-hidden="true" />
-                <span className="sr-only">Open the account menu</span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-60 rounded-lg" align="end">
-                {/* Everything else lives in the side menu: only who is signed in, and a way out. */}
-                <DropdownMenuLabel className="p-0 font-normal">
-                    <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                        <UserInfo user={auth.user} showEmail={true} />
-                    </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                    <Link className="block w-full" method="post" href={route('logout')} as="button">
-                        <LogOut className="mr-2" />
-                        Log out
-                    </Link>
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <Link
+            method="post"
+            href={route('logout')}
+            as="button"
+            className="hover:bg-muted text-foreground inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm font-medium shadow-xs transition-colors"
+        >
+            <LogOut className="size-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Sign out</span>
+            <span className="sr-only sm:hidden">Sign out</span>
+        </Link>
     );
 }

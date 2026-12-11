@@ -129,7 +129,7 @@ function RenewCard({ subscription, plans, prepaid }: { subscription: Subscriptio
                         <select
                             value={planId}
                             onChange={(e) => setPlanId(parseInt(e.target.value, 10))}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                            className="border-input bg-background w-full rounded-lg border px-3 py-2"
                             aria-label="Plan"
                         >
                             {plans.map((candidate) => (
@@ -142,7 +142,7 @@ function RenewCard({ subscription, plans, prepaid }: { subscription: Subscriptio
                         <select
                             value={interval}
                             onChange={(e) => setInterval(e.target.value as 'monthly' | 'annually')}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                            className="border-input bg-background w-full rounded-lg border px-3 py-2"
                             aria-label="Billing period"
                         >
                             <option value="monthly">Monthly</option>
@@ -162,7 +162,7 @@ function RenewCard({ subscription, plans, prepaid }: { subscription: Subscriptio
 
                 {prepaid.payments.length > 0 && (
                     <div className="border-t pt-3">
-                        <p className="mb-2 text-sm font-medium text-gray-600">Payments</p>
+                        <p className="text-muted-foreground mb-2 text-sm font-medium">Payments</p>
                         <ul className="space-y-1.5 text-sm">
                             {prepaid.payments.map((payment) => (
                                 <li key={payment.id} className="flex items-center justify-between gap-2">
@@ -262,18 +262,18 @@ export default function SubscriptionDetailPage({ subscription, availablePlans, p
                             <CardContent className="space-y-4">
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div>
-                                        <p className="mb-1 text-sm font-medium text-gray-600">Plan</p>
-                                        <p className="text-lg font-semibold text-gray-900">{subscription.plan.name}</p>
+                                        <p className="text-muted-foreground mb-1 text-sm font-medium">Plan</p>
+                                        <p className="text-foreground text-lg font-semibold">{subscription.plan.name}</p>
                                     </div>
                                     <div>
-                                        <p className="mb-1 text-sm font-medium text-gray-600">Price</p>
-                                        <p className="text-lg font-semibold text-gray-900">
+                                        <p className="text-muted-foreground mb-1 text-sm font-medium">Price</p>
+                                        <p className="text-foreground text-lg font-semibold">
                                             {isFreeSubscription ? (
                                                 'Free'
                                             ) : (
                                                 <>
                                                     {formatBillingPrice(subscription.amount, subscription.metadata?.currency)}
-                                                    <span className="text-sm font-normal text-gray-600">
+                                                    <span className="text-muted-foreground text-sm font-normal">
                                                         /{subscription.interval === 'monthly' ? 'mo' : 'yr'}
                                                     </span>
                                                 </>
@@ -282,13 +282,13 @@ export default function SubscriptionDetailPage({ subscription, availablePlans, p
                                     </div>
                                     {isFreeSubscription ? (
                                         <div>
-                                            <p className="mb-1 text-sm font-medium text-gray-600">Access</p>
-                                            <p className="text-sm text-gray-900">Active free tier</p>
+                                            <p className="text-muted-foreground mb-1 text-sm font-medium">Access</p>
+                                            <p className="text-foreground text-sm">Active free tier</p>
                                         </div>
                                     ) : (
                                         <div>
-                                            <p className="mb-1 text-sm font-medium text-gray-600">Current Period</p>
-                                            <p className="text-sm text-gray-900">
+                                            <p className="text-muted-foreground mb-1 text-sm font-medium">Current Period</p>
+                                            <p className="text-foreground text-sm">
                                                 {formatBillingDate(subscription.current_period_start)} -{' '}
                                                 {formatBillingDate(subscription.current_period_end)}
                                             </p>
@@ -296,20 +296,20 @@ export default function SubscriptionDetailPage({ subscription, availablePlans, p
                                     )}
                                     {subscription.trial_ends_at && (
                                         <div>
-                                            <p className="mb-1 text-sm font-medium text-gray-600">Trial Ends</p>
+                                            <p className="text-muted-foreground mb-1 text-sm font-medium">Trial Ends</p>
                                             <p className="text-sm font-medium text-green-600">{formatBillingDate(subscription.trial_ends_at)}</p>
                                         </div>
                                     )}
                                     {subscription.canceled_at && (
                                         <div>
-                                            <p className="mb-1 text-sm font-medium text-gray-600">Canceled At</p>
+                                            <p className="text-muted-foreground mb-1 text-sm font-medium">Canceled At</p>
                                             <p className="text-sm font-medium text-red-600">{formatBillingDate(subscription.canceled_at)}</p>
                                         </div>
                                     )}
                                     {subscription.ended_at && (
                                         <div>
-                                            <p className="mb-1 text-sm font-medium text-gray-600">Ended At</p>
-                                            <p className="text-sm text-gray-900">{formatBillingDate(subscription.ended_at)}</p>
+                                            <p className="text-muted-foreground mb-1 text-sm font-medium">Ended At</p>
+                                            <p className="text-foreground text-sm">{formatBillingDate(subscription.ended_at)}</p>
                                         </div>
                                     )}
                                 </div>
@@ -365,7 +365,7 @@ export default function SubscriptionDetailPage({ subscription, availablePlans, p
                                             const value = e.target.value;
                                             setSelectedPlan(value ? parseInt(value, 10) : null);
                                         }}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                                        className="border-input bg-background w-full rounded-lg border px-3 py-2"
                                     >
                                         <option value="">Select a plan</option>
                                         {availablePlans.map((plan) => (
@@ -380,7 +380,7 @@ export default function SubscriptionDetailPage({ subscription, availablePlans, p
                                             <select
                                                 value={selectedInterval}
                                                 onChange={(e) => setSelectedInterval(e.target.value as 'monthly' | 'annually')}
-                                                className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                                                className="border-input bg-background w-full rounded-lg border px-3 py-2"
                                             >
                                                 <option value="monthly">Monthly</option>
                                                 <option value="annually">

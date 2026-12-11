@@ -25,6 +25,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
@@ -39,7 +40,8 @@ final class BlockForm
     private const ID_FIELD = '_id';
 
     private const SETTING_LABELS = [
-        'anchor' => 'Anchor (for #links)',
+        'anchor' => 'HTML ID',
+        'css_class' => 'CSS classes',
         'alignment' => 'Alignment',
         'background' => 'Background',
         'text_color' => 'Text colour',
@@ -58,6 +60,11 @@ final class BlockForm
 
     /** Form path => stored path, filled by fromForm() for error mapping. */
     private array $paths = [];
+
+    /** Block identifiers already seen in the save being converted (see fromForm()). */
+    private array $seenIds = [];
+
+    private int $nesting = 0;
 
     public function __construct(
         private readonly BlockRegistry $registry,
@@ -179,6 +186,24 @@ final class BlockForm
      */
     public function fromForm(mixed $state, string $formPath = 'data.blocks', string $storedPath = 'blocks'): array
     {
+        if ($this->nesting === 0) {
+            $this->seenIds = [];
+        }
+
+        $this->nesting++;
+
+        try {
+            return $this->convert($state, $formPath, $storedPath);
+        } finally {
+            $this->nesting--;
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function convert(mixed $state, string $formPath, string $storedPath): array
+    {
         $blocks = [];
 
         foreach ((array) $state as $key => $item) {
@@ -192,6 +217,14 @@ final class BlockForm
 
             $data = is_array($item['data'] ?? null) ? $item['data'] : [];
             $id = $data[self::ID_FIELD] ?? null;
+
+            // A cloned block arrives with the original's identifier: give it a new one.
+            if (filled($id) && isset($this->seenIds[$id])) {
+                $id = null;
+            } elseif (filled($id)) {
+                $this->seenIds[$id] = true;
+            }
+
             $settings = array_filter((array) ($data['settings'] ?? []), fn ($value) => $value !== null && $value !== '');
             unset($data[self::ID_FIELD], $data['settings']);
 
@@ -305,12 +338,28 @@ final class BlockForm
         $fields = [];
 
         foreach ($type->controls() as $control) {
-            $fields[] = $control === 'anchor'
-                ? TextInput::make("settings.{$control}")->label(self::SETTING_LABELS[$control])
-                    ->regex('/^[a-z][a-z0-9-]*$/')->maxLength(64)->placeholder('e.g. contact')
-                    ->helperText('Link here with #contact: links on the same page glide to this section.')
-                : Select::make("settings.{$control}")->label(self::SETTING_LABELS[$control])
+            if (! in_array($control, BlockControls::IDENTITY, true)) {
+                $fields[] = Select::make("settings.{$control}")->label(self::SETTING_LABELS[$control])
                     ->options($this->options($control))->placeholder('Default');
+            }
+        }
+
+        $identity = [];
+
+        if (in_array('anchor', $type->settingControls(), true)) {
+            $identity[] = TextInput::make('settings.anchor')->label(self::SETTING_LABELS['anchor'])
+                ->regex(BlockControls::ID_PATTERN)->maxLength(64)
+                ->placeholder(fn (Get $get) => filled($get(self::ID_FIELD)) ? 'block-'.$get(self::ID_FIELD) : 'e.g. contact')
+                ->helperText(fn (Get $get) => new HtmlString(filled($get(self::ID_FIELD))
+                    ? 'Replaces the generated ID <code>block-'.e($get(self::ID_FIELD)).'</code>. Use it for #links and in custom CSS as <code>#your-id</code>.'
+                    : 'An ID is generated when you save. Set your own for #links and custom CSS (<code>#your-id</code>).'));
+        }
+
+        if (in_array('css_class', $type->settingControls(), true)) {
+            $identity[] = TextInput::make('settings.css_class')->label(self::SETTING_LABELS['css_class'])
+                ->regex('/^\s*-?[A-Za-z_][A-Za-z0-9_-]*(\s+-?[A-Za-z_][A-Za-z0-9_-]*)*\s*$/')->maxLength(200)
+                ->placeholder('e.g. promo dark-card')
+                ->helperText(new HtmlString('Separate classes with spaces. Style them under Design › Custom CSS, e.g. <code>.promo { … }</code>. Every block of this type also has <code>[data-block-type="'.e($type->type()).'"]</code>.'));
         }
 
         return Section::make('Appearance')
@@ -318,7 +367,10 @@ final class BlockForm
             ->collapsed()
             ->compact()
             ->columns(3)
-            ->schema($fields);
+            ->schema([
+                ...$fields,
+                ...($identity === [] ? [] : [Grid::make(2)->columnSpanFull()->schema($identity)]),
+            ]);
     }
 
     /**

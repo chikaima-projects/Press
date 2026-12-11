@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { ArrowRight, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useBlockAttributes } from '../block-shell';
 import { renamedIcons, siteIcons } from '../icons';
 import { FOCUS_RING, SmartLink } from '../links';
 import type { BlockProps } from './types';
@@ -25,6 +26,7 @@ function storageKey(id: string, text: string) {
 export default function AnnouncementBlock({ block }: BlockProps<'announcement'>) {
     const { text, tone, icon, link, dismissible } = block.data;
     const [closed, setClosed] = useState(false);
+    const { className: customClass, ...attributes } = useBlockAttributes(block.settings);
     const key = storageKey(block.id, text);
     const Icon = icon ? siteIcons[renamedIcons[icon] ?? icon] : null;
 
@@ -52,7 +54,7 @@ export default function AnnouncementBlock({ block }: BlockProps<'announcement'>)
     const visibility = { all: '', desktop: 'hidden md:block', mobile: 'md:hidden' }[block.settings.visibility ?? 'all'];
 
     return (
-        <aside id={block.settings.anchor || undefined} aria-label="Announcement" className={cn(TONES[tone], visibility)}>
+        <aside {...attributes} aria-label="Announcement" className={cn(TONES[tone], visibility, customClass)}>
             <div className="max-w-site mx-auto flex items-center gap-3 px-6 py-3 text-sm">
                 <p className="flex flex-1 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
                     {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}

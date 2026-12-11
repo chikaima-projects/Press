@@ -1,30 +1,34 @@
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 import { Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-import React, { useState } from 'react';
+import { LoaderCircle, Wrench } from 'lucide-react';
+import { useState } from 'react';
 
-export default function Maintenance() {
+/** Member pages while maintenance mode is on; the message bar above says why. */
+export default function Maintenance({ message }: { message?: string | null }) {
     const [loading, setLoading] = useState(false);
 
-    const handleRefresh: React.MouseEventHandler<HTMLButtonElement> = () => {
-        setLoading(true);
-        window.location.reload();
-    };
-
     return (
-        <AuthLayout title="We'll be back soon!" description="We're currently performing maintenance. Please check back shortly.">
-            <Head title="Maintenance Mode" />
+        <AuthLayout title="We'll be back soon" description={message ?? "We're doing some maintenance. Please check back shortly."}>
+            <Head title="Down for maintenance" />
 
-            <div className="flex h-full flex-col items-center justify-center space-y-6 py-20 text-center">
-                <LoaderCircle className="text-muted-foreground h-12 w-12 animate-spin" />
-                <h1 className="text-3xl font-bold">Site Under Maintenance</h1>
-                <p className="text-muted-foreground max-w-md text-base">
-                    We're making some updates to improve our service. Thanks for your patience!
-                </p>
-                <Button onClick={handleRefresh} className="mt-4" disabled={loading}>
-                    {loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : 'Refresh'}
-                </Button>
+            <div className="flex flex-col items-center gap-6 text-center">
+                <Wrench className="text-muted-foreground size-10" aria-hidden="true" />
+                <div className="flex w-full flex-col gap-3">
+                    <Button
+                        onClick={() => {
+                            setLoading(true);
+                            window.location.reload();
+                        }}
+                        disabled={loading}
+                    >
+                        {loading && <LoaderCircle className="size-4 animate-spin" />}
+                        Try again
+                    </Button>
+                    <Button variant="outline" asChild>
+                        <a href={route('home')}>Go to the website</a>
+                    </Button>
+                </div>
             </div>
         </AuthLayout>
     );

@@ -2,6 +2,8 @@
 
 namespace App\Blocks;
 
+use Stringable;
+
 /**
  * Definition of one content block type.
  *
@@ -71,6 +73,29 @@ abstract class BlockType
     public function controls(): array
     {
         return ['anchor', 'background', 'padding', 'visibility'];
+    }
+
+    /**
+     * Whether the block renders an element of its own. Blocks that only
+     * render other blocks (a reusable section) have nothing to put an HTML
+     * id or CSS class on.
+     */
+    public function rendersElement(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Every setting the block accepts: its presentation controls plus the
+     * identity controls (HTML id and CSS classes) for links and custom CSS.
+     *
+     * @return list<string>
+     */
+    final public function settingControls(): array
+    {
+        $identity = $this->rendersElement() ? BlockControls::IDENTITY : [];
+
+        return array_values(array_unique([...$identity, ...$this->controls()]));
     }
 
     public function isContainer(): bool
@@ -174,8 +199,45 @@ abstract class BlockType
             'version' => $this->schemaVersion(),
             'defaults' => $this->defaults(),
             'variants' => $this->variants(),
-            'controls' => $this->controls(),
+            'controls' => $this->settingControls(),
             'container' => $this->isContainer(),
         ];
+    }
+
+    /**
+     * A complete, JSON-safe description of the block for tools that write
+     * content, such as an AI site builder: metadata, the fields "data"
+     * accepts, and the validation rules for "data" and "settings".
+     *
+     * Rules written as code (closures, validateData()) are not listed, so
+     * content built from this description must still be saved through
+     * BlockRegistry::validate() (ContentDraftService does this).
+     *
+     * @return array<string, mixed>
+     */
+    public function describe(): array
+    {
+        return $this->toArray() + [
+            'fields' => $this->allowedFields(),
+            'rules' => array_map(self::describeRules(...), $this->rules()),
+            'settings_rules' => array_map(self::describeRules(...), BlockControls::rules($this->settingControls())),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function describeRules(mixed $rules): array
+    {
+        $rules = is_string($rules) ? explode('|', $rules) : (is_array($rules) ? $rules : [$rules]);
+
+        return array_values(array_filter(array_map(
+            fn (mixed $rule): ?string => match (true) {
+                is_string($rule) => $rule,
+                $rule instanceof Stringable => (string) $rule,
+                default => null,
+            },
+            $rules,
+        ), fn (?string $rule): bool => $rule !== null && $rule !== ''));
     }
 }

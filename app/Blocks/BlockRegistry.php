@@ -50,6 +50,17 @@ class BlockRegistry
     }
 
     /**
+     * Descriptions of every registered block type (see BlockType::describe()),
+     * for packages that generate content.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return array_values(array_map(fn (BlockType $type): array => $type->describe(), $this->types));
+    }
+
+    /**
      * Validate blocks for saving and return them normalised: missing IDs
      * generated, older schema versions upgraded, defaults applied.
      *
@@ -292,15 +303,29 @@ class BlockRegistry
         if (! is_array($settings)) {
             $errors["{$path}.settings"][] = 'Block settings must be an object.';
             $settings = [];
-        } elseif ($unknown = array_diff(array_keys($settings), $type->controls())) {
+        } elseif ($unknown = array_diff(array_keys($settings), $type->settingControls())) {
             $errors["{$path}.settings"][] = 'Unsupported setting ['.implode(', ', $unknown).'].';
+        }
+
+        if (array_key_exists('css_class', $settings)) {
+            $settings['css_class'] = BlockControls::normalizeClasses($settings['css_class']);
         }
 
         $this->collect(
             $errors,
             "{$path}.settings",
-            Validator::make($settings, BlockControls::rules($type->controls()))->errors()->toArray(),
+            Validator::make($settings, BlockControls::rules($type->settingControls()))->errors()->toArray(),
         );
+
+        // HTML ids must be unique on a page, or links and custom CSS hit the
+        // wrong block. Kept in $ids under "#" (block identifiers never use it).
+        $anchor = $settings['anchor'] ?? null;
+        if (is_string($anchor) && $anchor !== '') {
+            if (isset($ids["#{$anchor}"])) {
+                $errors["{$path}.settings.anchor"][] = "Another block on this page already uses the HTML ID \"{$anchor}\".";
+            }
+            $ids["#{$anchor}"] = true;
+        }
 
         if ($type->topLevelOnly() && $depth >= self::MAX_DEPTH) {
             $errors[$path][] = "A [{$type->name()}] cannot be placed inside another container.";

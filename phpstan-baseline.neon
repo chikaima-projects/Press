@@ -103,12 +103,6 @@ parameters:
 			path: app/Models/CustomerSubscription.php
 
 		-
-			message: '#^Cannot call method isPast\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Models/MagicLink.php
-
-		-
 			message: '#^PHPDoc type array of property App\\Models\\Setting\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
 			identifier: property.phpDocType
 			count: 1

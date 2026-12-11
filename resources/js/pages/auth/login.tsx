@@ -6,107 +6,361 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
+import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-import type { FormEventHandler } from 'react';
+import { LoaderCircle, Mail } from 'lucide-react';
+import { useState, type FormEventHandler, type ReactNode } from 'react';
+
+type Tab = 'sign-in' | 'register';
+type Method = 'password' | 'email';
 
 interface LoginProps {
-    status?: string;
+    /** "register" opens the Create account tab, "email" the emailed-code form, "code" the code step. */
+    mode?: string | null;
     canResetPassword: boolean;
+    /** The address a code was just sent to. */
+    codeSentTo?: string | null;
+    status?: string | null;
 }
 
-export default function Login() {
-    const { data, setData, post, processing, errors, reset } = useForm({
-        login: '',
-        password: '',
-        remember: false,
-    });
-
-    const { status, canResetPassword } = usePage().props as unknown as LoginProps;
+/**
+ * The one page for signing in and creating an account: by password, by a
+ * code sent by email, or with a social account, as Site Settings allow.
+ */
+export default function Login({ mode, canResetPassword, codeSentTo, status }: LoginProps) {
     const { features } = usePage<SharedData>().props;
+    const passwords = features.password_login;
+    const emailCodes = features.magic_link;
+    const canRegister = features.registration;
+
+    const [tab, setTab] = useState<Tab>(mode === 'register' && canRegister ? 'register' : 'sign-in');
+    const [method, setMethod] = useState<Method>(passwords && (mode !== 'email' || !emailCodes) ? 'password' : 'email');
+    const [changingEmail, setChangingEmail] = useState(false);
+
+    const enteringCode = emailCodes && mode === 'code' && !!codeSentTo && !changingEmail;
+
+    const switchTab = (next: Tab) => {
+        setTab(next);
+        setChangingEmail(true);
+    };
+
+    let title = tab === 'register' ? 'Create your account' : 'Welcome back';
+    // The tabs already say what each form is for; only the code step needs a line.
+    let description = '';
+
+    if (enteringCode) {
+        title = 'Check your email';
+        description = `We sent a 6-digit code to ${codeSentTo}.`;
+    }
+
+    return (
+        <AuthLayout title={title} description={description}>
+            <Head title={tab === 'register' ? 'Create an account' : 'Sign in'} />
+
+            {status && (
+                <div
+                    role="status"
+                    className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-center text-sm font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                >
+                    {status}
+                </div>
+            )}
+
+            {enteringCode && codeSentTo ? (
+                <CodeForm email={codeSentTo} onChangeEmail={() => setChangingEmail(true)} />
+            ) : (
+                <div className="flex flex-col gap-4">
+                    {canRegister && <Tabs value={tab} onChange={switchTab} />}
+
+                    {tab === 'register' && features.registration_approval && (
+                        <p className="text-muted-foreground rounded-lg border px-3 py-2 text-xs">
+                            New accounts join a waiting list. We will email you once yours is approved.
+                        </p>
+                    )}
+
+                    {(method === 'password' && passwords) || !emailCodes ? (
+                        tab === 'register' ? (
+                            <RegisterForm />
+                        ) : (
+                            <PasswordForm canResetPassword={canResetPassword} />
+                        )
+                    ) : (
+                        <EmailForm register={tab === 'register'} defaultEmail={codeSentTo ?? ''} onSent={() => setChangingEmail(false)} />
+                    )}
+
+                    {passwords && emailCodes && (
+                        <button
+                            type="button"
+                            onClick={() => setMethod(method === 'password' ? 'email' : 'password')}
+                            className="text-muted-foreground hover:text-foreground text-center text-sm underline underline-offset-4"
+                        >
+                            {method === 'password'
+                                ? tab === 'register'
+                                    ? 'Sign up with a code sent by email instead'
+                                    : 'Email me a sign-in code instead'
+                                : 'Use a password instead'}
+                        </button>
+                    )}
+
+                    <SocialLogins providers={features.social_providers} />
+                </div>
+            )}
+        </AuthLayout>
+    );
+}
+
+function Tabs({ value, onChange }: { value: Tab; onChange: (tab: Tab) => void }) {
+    const tabs: { id: Tab; label: string }[] = [
+        { id: 'sign-in', label: 'Sign in' },
+        { id: 'register', label: 'Create account' },
+    ];
+
+    return (
+        <div role="tablist" aria-label="Sign in or create an account" className="bg-muted grid grid-cols-2 rounded-lg p-1">
+            {tabs.map((tab) => (
+                <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={value === tab.id}
+                    onClick={() => onChange(tab.id)}
+                    className={cn(
+                        'rounded-md px-3 py-1.5 text-sm font-medium transition',
+                        value === tab.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                    )}
+                >
+                    {tab.label}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function Field({ id, label, error, aside, children }: { id: string; label: string; error?: string; aside?: ReactNode; children: ReactNode }) {
+    return (
+        <div className="grid gap-1.5">
+            <div className="flex items-center">
+                <Label htmlFor={id}>{label}</Label>
+                {aside && <div className="ml-auto text-sm">{aside}</div>}
+            </div>
+            {children}
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function Submit({ processing, children }: { processing: boolean; children: ReactNode }) {
+    return (
+        <Button type="submit" className="w-full" disabled={processing}>
+            {processing && <LoaderCircle className="size-4 animate-spin" />}
+            {children}
+        </Button>
+    );
+}
+
+function PasswordForm({ canResetPassword }: { canResetPassword: boolean }) {
+    const { data, setData, post, processing, errors, reset } = useForm({ login: '', password: '', remember: false });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        post(route('login'), {
-            onFinish: () => reset('password'),
-        });
+        post(route('login'), { preserveState: true, onFinish: () => reset('password') });
     };
 
     return (
-        <AuthLayout title="Log in to your account" description="Enter your email/phone and password below to log in">
-            <Head title="Log in" />
+        <form className="grid gap-3.5" onSubmit={submit}>
+            <Field id="login" label="Email or phone number" error={errors.login}>
+                <Input
+                    id="login"
+                    required
+                    autoFocus
+                    autoComplete="username"
+                    value={data.login}
+                    onChange={(e) => setData('login', e.target.value)}
+                    placeholder="email@example.com"
+                />
+            </Field>
 
-            <form className="flex flex-col gap-6" onSubmit={submit}>
-                <div className="grid gap-6">
-                    <div className="grid gap-2">
-                        <div className="flex items-center">
-                            <Label htmlFor="login">Email address / Phone number</Label>
-                            {features.magic_link && (
-                                <TextLink href={route('magic.login')} className="ml-auto text-sm" tabIndex={5}>
-                                    Magic link login?
-                                </TextLink>
-                            )}
-                        </div>
-                        <Input
-                            id="login"
-                            type="text"
-                            required
-                            autoFocus
-                            tabIndex={1}
-                            autoComplete="username"
-                            value={data.login}
-                            onChange={(e) => setData('login', e.target.value)}
-                            placeholder="email@example.com"
-                        />
-                        <InputError message={errors.login} />
-                    </div>
+            <Field
+                id="password"
+                label="Password"
+                error={errors.password}
+                aside={canResetPassword && <TextLink href={route('password.request')}>Forgot password?</TextLink>}
+            >
+                <Input
+                    id="password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={data.password}
+                    onChange={(e) => setData('password', e.target.value)}
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <div className="flex items-center">
-                            <Label htmlFor="password">Password</Label>
-                            {canResetPassword && (
-                                <TextLink href={route('password.request')} className="ml-auto text-sm" tabIndex={5}>
-                                    Forgot password?
-                                </TextLink>
-                            )}
-                        </div>
-                        <Input
-                            id="password"
-                            type="password"
-                            required
-                            tabIndex={2}
-                            autoComplete="current-password"
-                            value={data.password}
-                            onChange={(e) => setData('password', e.target.value)}
-                            placeholder="Password"
-                        />
-                        <InputError message={errors.password} />
-                    </div>
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                            <Checkbox id="remember" name="remember" tabIndex={3} />
-                            <Label htmlFor="remember">Remember me</Label>
-                        </div>
-                        {features.registration && (
-                            <div className="text-muted-foreground text-center text-sm">
-                                Don't have an account?{' '}
-                                <TextLink href={route('register')} tabIndex={5}>
-                                    Sign up
-                                </TextLink>
-                            </div>
-                        )}
-                    </div>
+            <div className="flex items-center gap-3">
+                <Checkbox id="remember" checked={data.remember} onCheckedChange={(checked) => setData('remember', checked === true)} />
+                <Label htmlFor="remember">Remember me</Label>
+            </div>
 
-                    <Button type="submit" className="mt-4 w-full" tabIndex={4} disabled={processing}>
-                        {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                        Log in
-                    </Button>
-                </div>
-                <SocialLogins providers={features.social_providers} />
+            <Submit processing={processing}>Sign in</Submit>
+        </form>
+    );
+}
+
+function RegisterForm() {
+    const { data, setData, post, processing, errors, reset } = useForm({ name: '', email: '', password: '', password_confirmation: '' });
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        post(route('register'), { preserveState: true, onFinish: () => reset('password', 'password_confirmation') });
+    };
+
+    return (
+        <form className="grid gap-3.5" onSubmit={submit}>
+            <Field id="name" label="Name" error={errors.name}>
+                <Input id="name" required autoFocus autoComplete="name" value={data.name} onChange={(e) => setData('name', e.target.value)} />
+            </Field>
+
+            <Field id="register-email" label="Email address" error={errors.email}>
+                <Input
+                    id="register-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={data.email}
+                    onChange={(e) => setData('email', e.target.value)}
+                    placeholder="email@example.com"
+                />
+            </Field>
+
+            <div className="grid gap-3.5 sm:grid-cols-2">
+                <Field id="new-password" label="Password" error={errors.password}>
+                    <Input
+                        id="new-password"
+                        type="password"
+                        required
+                        autoComplete="new-password"
+                        value={data.password}
+                        onChange={(e) => setData('password', e.target.value)}
+                    />
+                </Field>
+
+                <Field id="password_confirmation" label="Confirm" error={errors.password_confirmation}>
+                    <Input
+                        id="password_confirmation"
+                        type="password"
+                        required
+                        autoComplete="new-password"
+                        value={data.password_confirmation}
+                        onChange={(e) => setData('password_confirmation', e.target.value)}
+                    />
+                </Field>
+            </div>
+
+            <Submit processing={processing}>Create account</Submit>
+        </form>
+    );
+}
+
+/** Ask for a code by email: to sign in, or (with a name) to create an account. */
+function EmailForm({ register, defaultEmail, onSent }: { register: boolean; defaultEmail: string; onSent: () => void }) {
+    const { data, setData, post, transform, processing, errors } = useForm({ name: '', email: defaultEmail });
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        // A name means "create my account"; signing in sends the email only.
+        transform((form) => (register ? form : { ...form, name: '' }));
+        post(route('magic.send'), { preserveState: true, onSuccess: onSent });
+    };
+
+    return (
+        <form className="grid gap-3.5" onSubmit={submit}>
+            {register && (
+                <Field id="code-name" label="Name" error={errors.name}>
+                    <Input
+                        id="code-name"
+                        required
+                        autoFocus
+                        autoComplete="name"
+                        value={data.name}
+                        onChange={(e) => setData('name', e.target.value)}
+                    />
+                </Field>
+            )}
+
+            <Field id="code-email" label="Email address" error={errors.email}>
+                <Input
+                    id="code-email"
+                    type="email"
+                    required
+                    autoFocus={!register}
+                    autoComplete="email"
+                    value={data.email}
+                    onChange={(e) => setData('email', e.target.value)}
+                    placeholder="email@example.com"
+                />
+            </Field>
+
+            <Submit processing={processing}>
+                <Mail className="size-4" aria-hidden="true" />
+                {register ? 'Email me a code to create my account' : 'Email me a sign-in code'}
+            </Submit>
+        </form>
+    );
+}
+
+/** Type the 6-digit code from the email (the link in it works too). */
+function CodeForm({ email, onChangeEmail }: { email: string; onChangeEmail: () => void }) {
+    const { data, setData, post, processing, errors } = useForm({ email, code: '' });
+    const resend = useForm({ email });
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        post(route('magic.confirm'), { preserveState: true });
+    };
+
+    return (
+        <div className="grid gap-4">
+            <form className="grid gap-3.5" onSubmit={submit}>
+                <Field id="code" label="Sign-in code" error={errors.code || errors.email}>
+                    <Input
+                        id="code"
+                        required
+                        autoFocus
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        value={data.code}
+                        onChange={(e) => setData('code', e.target.value.replace(/\D/g, ''))}
+                        placeholder="123456"
+                        className="text-center font-mono text-2xl tracking-[0.5em]"
+                    />
+                </Field>
+
+                <Submit processing={processing}>Continue</Submit>
             </form>
 
-            {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}
-        </AuthLayout>
+            <p className="text-muted-foreground text-center text-sm">
+                Or click the button in the email. No email? Check spam, or{' '}
+                <button
+                    type="button"
+                    disabled={resend.processing}
+                    onClick={() => resend.post(route('magic.send'), { preserveState: true })}
+                    className="hover:text-foreground underline underline-offset-4"
+                >
+                    send a new code
+                </button>
+                .
+            </p>
+
+            <button
+                type="button"
+                onClick={onChangeEmail}
+                className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
+            >
+                Use a different email
+            </button>
+        </div>
     );
 }

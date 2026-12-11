@@ -2,6 +2,7 @@
 
 namespace App\Services\Content;
 
+use App\Blocks\BlockControls;
 use App\Blocks\BlockRegistry;
 use App\Enums\ContentVisibility;
 use App\Enums\PageTemplate;
@@ -61,6 +62,7 @@ class ContentValidator
         }
 
         $input = array_replace($this->defaults($isPost, $actor), $input);
+        $input['css_class'] = BlockControls::normalizeClasses($input['css_class']) ?: null;
 
         $validated = Validator::make($input, $this->rules($class, $content, $previous, $actor))->validate();
 
@@ -72,6 +74,8 @@ class ContentValidator
             'seo' => $this->seo($validated['seo'] ?? []),
             'visibility' => $validated['visibility'],
             'password_hash' => $this->passwordHash($validated, $previous),
+            'css_id' => $validated['css_id'] ?? null,
+            'css_class' => $validated['css_class'] ?? null,
         ];
 
         if ($isPost) {
@@ -150,7 +154,7 @@ class ContentValidator
      */
     private function allowedFields(bool $isPost): array
     {
-        $common = ['title', 'slug', 'blocks', 'featured_image_id', 'seo', 'visibility', 'password'];
+        $common = ['title', 'slug', 'blocks', 'featured_image_id', 'seo', 'visibility', 'password', 'css_id', 'css_class'];
 
         return $isPost
             ? [...$common, 'excerpt', 'author_id', 'category_ids', 'tag_ids', 'toc_enabled', 'featured']
@@ -168,6 +172,8 @@ class ContentValidator
             'seo' => [],
             'visibility' => ContentVisibility::Public->value,
             'password' => null,
+            'css_id' => null,
+            'css_class' => null,
         ];
 
         return $isPost
@@ -199,6 +205,8 @@ class ContentValidator
             'seo.noindex' => ['nullable', 'boolean'],
             'seo.og_image_id' => ['nullable', 'integer', 'min:1'],
             'visibility' => ['required', Rule::in(ContentVisibility::values())],
+            'css_id' => BlockControls::idRules(),
+            'css_class' => BlockControls::classRules(),
         ];
 
         $rules['password'] = $hasPreviousPassword

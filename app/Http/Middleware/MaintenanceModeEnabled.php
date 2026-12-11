@@ -4,9 +4,11 @@ namespace App\Http\Middleware;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Features;
 use App\Support\ImpersonationSession;
 use Closure;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -33,13 +35,10 @@ class MaintenanceModeEnabled
             return $next($request);
         }
 
-        return response()->view('app', [
-            'page' => [
-                'component' => 'auth/maintenance',
-                'props' => [],
-                'url' => $request->getRequestUri(),
-                'version' => null,
-            ],
-        ], 503);
+        // Rendered through Inertia so the page gets the shared data (site
+        // name, features...) its layout needs; without it the page was blank.
+        return Inertia::render('auth/maintenance', [
+            'message' => Features::maintenanceMessage(),
+        ])->toResponse($request)->setStatusCode(503);
     }
 }

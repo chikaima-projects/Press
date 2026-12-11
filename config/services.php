@@ -22,6 +22,12 @@ return [
         'key' => '',
     ],
 
+    // Cloudflare Email Sending (send only). Usually set from Site Settings › Email Clients.
+    'cloudflare_email' => [
+        'account_id' => env('CLOUDFLARE_EMAIL_ACCOUNT_ID', ''),
+        'token' => env('CLOUDFLARE_EMAIL_API_TOKEN', ''),
+    ],
+
     'mailgun' => [
         'transport' => 'mailgun',
         'domain' => '',

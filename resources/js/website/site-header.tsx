@@ -253,7 +253,7 @@ export function SiteHeader({ header, name }: { header: SiteHeaderConfig; name: s
     );
 
     return (
-        <header className={cn('border-site-border bg-site-background/90 z-40 border-b backdrop-blur', header.sticky && 'sticky top-0')}>
+        <header className={cn('site-header border-site-border bg-site-background/90 z-40 border-b backdrop-blur', header.sticky && 'sticky top-0')}>
             {header.announcement && (
                 <div className="bg-site-primary text-site-primary-contrast px-6 py-2 text-center text-sm font-medium">
                     {header.announcement.text}

@@ -8,6 +8,7 @@ use App\Models\User;
 use BezhanSalleh\FilamentShield\Contracts\HasShieldPermissions;
 use BezhanSalleh\FilamentShield\Traits\HasShieldFormComponents;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -160,6 +161,26 @@ class UserResource extends Resource implements HasShieldPermissions
             ]);
     }
 
+    /**
+     * People waiting for approval, so the list does not go unnoticed.
+     */
+    public static function getNavigationBadge(): ?string
+    {
+        $waiting = User::query()->whereNotNull('waitlisted_at')->count();
+
+        return $waiting > 0 ? (string) $waiting : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'On the waiting list';
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -178,6 +199,12 @@ class UserResource extends Resource implements HasShieldPermissions
                     ->sortable()
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('waitlisted_at')
+                    ->label('Status')
+                    ->badge()
+                    ->state(fn (User $record): ?string => $record->isWaitlisted() ? 'Waiting list' : null)
+                    ->color('warning')
+                    ->placeholder('Active'),
                 TextColumn::make('created_at')
                     ->label(__('message.created_at'))
                     ->dateTime()
@@ -191,6 +218,10 @@ class UserResource extends Resource implements HasShieldPermissions
             ])
             ->filters([
                 Tables\Filters\TrashedFilter::make(),
+                Tables\Filters\Filter::make('waiting_list')
+                    ->label('Waiting list')
+                    ->toggle()
+                    ->query(fn (Builder $query) => $query->whereNotNull('waitlisted_at')),
                 SelectFilter::make('role')
                     ->label(__('message.roles'))
                     ->placeholder('All Roles')
@@ -250,6 +281,18 @@ class UserResource extends Resource implements HasShieldPermissions
 
             ])->filtersFormColumns(2)
             ->recordActions([
+                Action::make('approve')
+                    ->label('Approve')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalDescription('They can sign in straight away and get an email saying so.')
+                    ->visible(fn (User $record) => $record->isWaitlisted() && auth()->user()?->can('update', $record))
+                    ->authorize(fn (User $record) => auth()->user()?->can('update', $record))
+                    ->action(function (User $record): void {
+                        $record->approve();
+                        Notification::make()->title('Account approved')->success()->send();
+                    }),
 
                 Action::make('impersonate')
                     ->label('')
@@ -310,6 +353,21 @@ class UserResource extends Resource implements HasShieldPermissions
             ])
             ->bulkActions([
                 BulkActionGroup::make([
+                    BulkAction::make('approve')
+                        ->label('Approve')
+                        ->icon('heroicon-o-check-circle')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription('Everyone selected on the waiting list can sign in straight away and gets an email.')
+                        ->deselectRecordsAfterCompletion()
+                        ->action(function ($records): void {
+                            $approved = $records
+                                ->filter(fn (User $user) => $user->isWaitlisted() && auth()->user()?->can('update', $user))
+                                ->each(fn (User $user) => $user->approve())
+                                ->count();
+
+                            Notification::make()->title(trans_choice(':count account approved|:count accounts approved', $approved))->success()->send();
+                        }),
                     DeleteBulkAction::make()
                         ->color('success')
                         ->icon('heroicon-o-trash')

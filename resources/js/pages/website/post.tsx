@@ -54,7 +54,7 @@ export default function WebsitePost({
     const timeZone = site?.timezone || 'UTC';
 
     return (
-        <PublicLayout title={document_title} preview={preview}>
+        <PublicLayout title={document_title} preview={preview} cssId={post.css_id} cssClass={post.css_class}>
             <article>
                 <header className="max-w-site-content mx-auto px-6 pt-14 md:pt-20">
                     <nav aria-label="Breadcrumb" className="text-site-text-muted mb-6 text-sm">

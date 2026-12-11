@@ -80,6 +80,8 @@ class HandleInertiaRequests extends Middleware
                 : null,
             'twoFactorEnabled' => fn () => Setting::getBooleanValue('features.enable_two_factor_auth', false),
             'maintenanceModeEnabled' => fn () => Setting::getBooleanValue('features.maintenance_mode', false),
+            // Shown as a bar at the top of every page while maintenance mode is on.
+            'maintenanceMessage' => fn () => Features::maintenanceMessage(),
             'isImpersonating' => fn () => ImpersonationSession::isImpersonating(),
             'impersonator' => fn () => ImpersonationSession::impersonator()?->only(['id', 'name', 'email']),
             'auth' => [

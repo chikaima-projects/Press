@@ -1,4 +1,6 @@
+import { MaintenanceBar } from '@/components/maintenance-bar';
 import { exactTitle } from '@/lib/document-title';
+import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
 import type { DesignPreviewBanner, SiteDesign } from '@/types/website';
 import { Head, usePage } from '@inertiajs/react';
@@ -40,20 +42,25 @@ export default function PublicLayout({
     showHeader = true,
     showFooter = true,
     preview = false,
+    cssId,
+    cssClass,
 }: {
     title: string;
     children: ReactNode;
     showHeader?: boolean;
     showFooter?: boolean;
     preview?: boolean;
+    /** HTML id for custom CSS: the editor's own or "page-12"/"post-7". */
+    cssId?: string;
+    /** The editor's CSS classes for this page or post. */
+    cssClass?: string | null;
 }) {
-    const {
-        features,
-        site,
-        design: shared,
-        designPreview,
-        analytics,
-    } = usePage<SharedData & { design?: SiteDesign | null; designPreview?: DesignPreviewBanner | null; analytics?: AnalyticsConfig | null }>().props;
+    const page = usePage<
+        SharedData & { design?: SiteDesign | null; designPreview?: DesignPreviewBanner | null; analytics?: AnalyticsConfig | null }
+    >();
+    const { features, site, design: shared, designPreview, analytics } = page.props;
+    // Which kind of view this is ("page", "post", "blog", "search"...), for custom CSS: [data-view="blog"].
+    const view = page.component.replace(/^website\//, '');
     // Previews are for editors: never count them or ask about analytics there.
     const analyticsOff = preview || !!designPreview;
     const siteName = site?.name || 'Press by C';
@@ -65,13 +72,19 @@ export default function PublicLayout({
         <>
             <Head title={exactTitle(title)} />
 
-            <div className="site-root bg-site-background font-site-body text-site-text flex min-h-screen flex-col antialiased">
+            <div
+                id={cssId}
+                data-view={view}
+                className={cn('site-root bg-site-background font-site-body text-site-text flex min-h-screen flex-col antialiased', cssClass)}
+            >
                 <a
                     href="#main"
                     className="bg-site-dark sr-only rounded-lg px-4 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
                 >
                     Skip to content
                 </a>
+
+                <MaintenanceBar />
 
                 {preview && (
                     <div

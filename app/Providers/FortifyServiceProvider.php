@@ -6,6 +6,8 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Http\Controllers\Auth\MagicLinkController;
+use App\Http\Responses\RegisterResponse;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Features;
@@ -18,6 +20,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
 use Laravel\Fortify\Fortify;
 
 /**
@@ -30,7 +33,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(RegisterResponseContract::class, RegisterResponse::class);
     }
 
     /**
@@ -66,28 +69,24 @@ class FortifyServiceProvider extends ServiceProvider
             return Inertia::render('auth/two-factor-challenge');
         });
 
+        // One page for signing in and creating an account (?mode=register),
+        // by password and/or by a code sent by email.
         Fortify::loginView(function (Request $request) {
-            $twoFactorEnabled = Setting::getBooleanValue('features.enable_two_factor_auth', false);
-
             return Inertia::render('auth/login', [
-                'twoFactorEnabled' => $twoFactorEnabled,
-                'canResetPassword' => Route::has('password.request'),
+                'mode' => $request->query('mode'),
+                'canResetPassword' => Route::has('password.request') && Features::passwordSignIn(),
+                'codeSentTo' => $request->session()->get(MagicLinkController::SESSION_EMAIL),
                 'status' => $request->session()->get('status'),
             ]);
         });
 
-        Fortify::registerView(function () {
-            $registrationEnabled = Setting::getBooleanValue('features.enable_registration', false);
-            $twoFactorEnabled = Setting::getBooleanValue('features.enable_two_factor_auth', false);
-
-            if (! $registrationEnabled) {
-                return Inertia::render('auth/login');
-            }
-
-            return Inertia::render('auth/register', ['twoFactorEnabled' => $twoFactorEnabled]);
-        });
+        Fortify::registerView(fn () => redirect()->route('login', ['mode' => 'register']));
 
         Fortify::requestPasswordResetLinkView(function () {
+            if (! Features::passwordSignIn()) {
+                return redirect()->route('login', ['mode' => 'email']);
+            }
+
             return Inertia::render('auth/forgot-password');
         });
 
@@ -111,6 +110,12 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::authenticateUsing(function (Request $request) {
 
+            if (! Features::passwordSignIn()) {
+                throw ValidationException::withMessages([
+                    'login' => __('This site signs you in with a code sent by email.'),
+                ]);
+            }
+
             $request->validate([
                 'login' => 'required|string',
                 'password' => 'required|string',
@@ -124,10 +129,8 @@ class FortifyServiceProvider extends ServiceProvider
                 ->first();
 
             if ($user && Hash::check($password, $user->password)) {
-                if (! Features::canSignIn($user)) {
-                    throw ValidationException::withMessages([
-                        'login' => 'Member sign-in is not available on this site.',
-                    ]);
+                if ($reason = Features::signInBlockedReason($user)) {
+                    throw ValidationException::withMessages(['login' => $reason]);
                 }
 
                 return $user;

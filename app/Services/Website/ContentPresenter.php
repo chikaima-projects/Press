@@ -39,6 +39,7 @@ class ContentPresenter
             'show_footer' => (bool) $version->get('show_footer', true),
             'featured_image' => $this->media->image($version->get('featured_image_id')),
             'blocks' => $this->blocks->present($version->get('blocks', []), ['page_id' => $page->getKey(), 'version_id' => $version->getKey()]),
+            ...$this->cssHooks('page', $page->getKey(), $version),
         ];
     }
 
@@ -53,6 +54,24 @@ class ContentPresenter
             ...$this->postSummary($post, $version),
             'blocks' => $blocks,
             'toc' => $version->get('toc_enabled') ? $this->blocks->headings() : [],
+            ...$this->cssHooks('post', $post->getKey(), $version),
+        ];
+    }
+
+    /**
+     * The HTML id (the editor's own, or "page-12") and CSS classes for the
+     * element that wraps the whole page, for the site's custom CSS.
+     *
+     * @return array{css_id: string, css_class: string|null}
+     */
+    private function cssHooks(string $kind, mixed $key, ContentVersion $version): array
+    {
+        $id = $version->get('css_id');
+        $class = $version->get('css_class');
+
+        return [
+            'css_id' => is_string($id) && $id !== '' ? $id : "{$kind}-{$key}",
+            'css_class' => is_string($class) && $class !== '' ? $class : null,
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Extensions\AdminPanelExtensions;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\SiteSettings;
 use App\Http\Middleware\AuthenticateAdmin;
@@ -130,6 +131,7 @@ class AdminPanelProvider extends PanelProvider
                 FilamentShieldPlugin::make(),
             ]);
 
-        return $panel;
+        // Pages and plugins added by installed packages.
+        return app(AdminPanelExtensions::class)->apply($panel);
     }
 }

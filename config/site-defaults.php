@@ -48,6 +48,8 @@ return [
         'features.maintenance_mode' => ['value' => false, 'type' => 'boolean'],
         'features.social_login' => ['value' => true, 'type' => 'boolean'],
         'features.magic_link' => ['value' => true, 'type' => 'boolean'],
+        'features.password_login' => ['value' => true, 'type' => 'boolean'],
+        'features.registration_approval' => ['value' => false, 'type' => 'boolean'],
         'features.billing' => ['value' => true, 'type' => 'boolean'],
         'features.blog' => ['value' => true, 'type' => 'boolean'],
         'features.newsletter' => ['value' => false, 'type' => 'boolean'],

@@ -97,16 +97,16 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                     <CardContent>
                         {invoices.length === 0 ? (
                             <div className="py-8 text-center">
-                                <p className="text-gray-600">No invoices yet</p>
+                                <p className="text-muted-foreground">No invoices yet</p>
                                 {upcomingInvoice && (
-                                    <div className="mt-4 text-sm text-gray-700">
+                                    <div className="text-foreground/80 mt-4 text-sm">
                                         <p>
                                             Upcoming charge:{' '}
                                             <span className="font-semibold">
                                                 {formatBillingPrice(upcomingInvoice.amount, upcomingInvoice.currency)}
                                             </span>
                                         </p>
-                                        <p className="mt-1 text-gray-500">
+                                        <p className="text-muted-foreground mt-1">
                                             Expected billing date:{' '}
                                             {formatBillingDate(
                                                 upcomingInvoice.next_payment_attempt ?? upcomingInvoice.period_end ?? Math.floor(Date.now() / 1000),
@@ -138,7 +138,7 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                                                         href={invoice.hosted_invoice_url}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="font-medium text-blue-600 hover:text-blue-800"
+                                                        className="text-primary font-medium hover:underline"
                                                     >
                                                         View Invoice
                                                     </a>
@@ -148,7 +148,7 @@ export default function InvoicesPage({ subscription, invoices, upcomingInvoice }
                                                         href={invoice.invoice_pdf}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="font-medium text-blue-600 hover:text-blue-800"
+                                                        className="text-primary font-medium hover:underline"
                                                     >
                                                         Download PDF
                                                     </a>

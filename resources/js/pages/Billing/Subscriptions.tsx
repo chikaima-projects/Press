@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/member/panel';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
@@ -5,6 +6,7 @@ import { BillingStatusBadge } from '@/modules/billing/components/BillingStatusBa
 import { formatBillingDate, formatBillingPrice } from '@/modules/billing/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
+import { ArrowRight, ReceiptText } from 'lucide-react';
 
 interface Subscription {
     id: number;
@@ -45,19 +47,25 @@ export default function SubscriptionsPage({ subscriptions }: Props) {
             <Head title="Subscription" />
             <div className="space-y-5">
                 {subscriptions.data.length === 0 ? (
-                    <Card>
-                        <CardContent className="flex flex-col items-center justify-center py-12">
-                            <h3 className="mb-2 text-lg font-medium text-gray-900">No subscriptions yet</h3>
-                            <p className="mb-4 text-gray-600">Get started by choosing a plan that fits your needs.</p>
-                            <Button asChild>
-                                <Link href={route('pricing.show')}>Browse Plans</Link>
+                    <EmptyState
+                        icon={ReceiptText}
+                        tone="emerald"
+                        title="No subscriptions yet"
+                        action={
+                            <Button asChild className="rounded-full">
+                                <Link href={route('pricing.show')}>
+                                    Browse plans
+                                    <ArrowRight className="size-4" aria-hidden="true" />
+                                </Link>
                             </Button>
-                        </CardContent>
-                    </Card>
+                        }
+                    >
+                        Get started by choosing a plan that fits your needs.
+                    </EmptyState>
                 ) : (
                     <div className="space-y-6">
                         {subscriptions.data.map((subscription) => (
-                            <Card key={subscription.id}>
+                            <Card key={subscription.id} className="rounded-2xl shadow-sm shadow-black/[0.03]">
                                 <CardHeader className="pb-3">
                                     <div className="flex items-start justify-between">
                                         <div>
@@ -70,14 +78,14 @@ export default function SubscriptionsPage({ subscriptions }: Props) {
                                 <CardContent>
                                     <div className="mb-6 grid gap-6 md:grid-cols-4">
                                         <div>
-                                            <p className="mb-1 text-sm font-medium text-gray-600">Price</p>
-                                            <p className="text-lg font-semibold text-gray-900">
+                                            <p className="text-muted-foreground mb-1 text-sm font-medium">Price</p>
+                                            <p className="text-foreground text-lg font-semibold">
                                                 {subscription.metadata?.provider === 'free' ? (
                                                     'Free'
                                                 ) : (
                                                     <>
                                                         {formatBillingPrice(subscription.amount)}
-                                                        <span className="text-sm font-normal text-gray-600">
+                                                        <span className="text-muted-foreground text-sm font-normal">
                                                             /{subscription.interval === 'monthly' ? 'mo' : 'yr'}
                                                         </span>
                                                     </>
@@ -86,13 +94,13 @@ export default function SubscriptionsPage({ subscriptions }: Props) {
                                         </div>
                                         {subscription.metadata?.provider === 'free' ? (
                                             <div>
-                                                <p className="mb-1 text-sm font-medium text-gray-600">Access</p>
-                                                <p className="text-sm text-gray-900">Active free tier</p>
+                                                <p className="text-muted-foreground mb-1 text-sm font-medium">Access</p>
+                                                <p className="text-foreground text-sm">Active free tier</p>
                                             </div>
                                         ) : (
                                             <div>
-                                                <p className="mb-1 text-sm font-medium text-gray-600">Current Period</p>
-                                                <p className="text-sm text-gray-900">
+                                                <p className="text-muted-foreground mb-1 text-sm font-medium">Current Period</p>
+                                                <p className="text-foreground text-sm">
                                                     {formatBillingDate(subscription.current_period_start)} -{' '}
                                                     {formatBillingDate(subscription.current_period_end)}
                                                 </p>
@@ -100,19 +108,21 @@ export default function SubscriptionsPage({ subscriptions }: Props) {
                                         )}
                                         {subscription.trial_ends_at && (
                                             <div>
-                                                <p className="mb-1 text-sm font-medium text-gray-600">Trial Ends</p>
+                                                <p className="text-muted-foreground mb-1 text-sm font-medium">Trial Ends</p>
                                                 <p className="text-sm font-medium text-green-600">{formatBillingDate(subscription.trial_ends_at)}</p>
                                             </div>
                                         )}
                                         {subscription.canceled_at && (
                                             <div>
-                                                <p className="mb-1 text-sm font-medium text-gray-600">Canceled At</p>
+                                                <p className="text-muted-foreground mb-1 text-sm font-medium">Canceled At</p>
                                                 <p className="text-sm font-medium text-red-600">{formatBillingDate(subscription.canceled_at)}</p>
                                             </div>
                                         )}
                                         <div>
-                                            <p className="mb-1 text-sm font-medium text-gray-600">Subscription Reference</p>
-                                            <p className="font-mono text-xs text-gray-600">{subscription.stripe_subscription_id.slice(-8)}...</p>
+                                            <p className="text-muted-foreground mb-1 text-sm font-medium">Subscription Reference</p>
+                                            <p className="text-muted-foreground font-mono text-xs">
+                                                {subscription.stripe_subscription_id.slice(-8)}...
+                                            </p>
                                         </div>
                                     </div>
 

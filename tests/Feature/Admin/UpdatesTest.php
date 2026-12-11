@@ -366,24 +366,26 @@ test('when github lists too many files, whether the release changes a file is un
     expect(app(UpdateManager::class)->reviewChanges('v2.0.0')[0]['incoming'])->toBeNull();
 });
 
-test('the update dialog lists every changed file ticked, and unticked files are replaced', function () {
-    fakeCommands(['diff --name-status' => [0, "M\tapp/Theme.php\nM\tapp/Custom.php"]]);
+test('the update dialog lists only the changed files the update would overwrite, ticked, and keeps the rest', function () {
+    fakeCommands(['diff --name-status' => [0, "M\tapp/Theme.php\nM\tapp/Custom.php\nM\tapp/Layout.php"]]);
     Http::fake([
         'api.github.com/repos/acme/press-by-c/releases/latest' => Http::response(['tag_name' => 'v2.0.0', 'name' => 'v2', 'body' => '', 'html_url' => 'x', 'published_at' => null]),
-        'api.github.com/repos/acme/press-by-c/compare/*' => Http::response(['files' => [['filename' => 'app/Theme.php']]]),
+        'api.github.com/repos/acme/press-by-c/compare/*' => Http::response(['files' => [['filename' => 'app/Theme.php'], ['filename' => 'app/Layout.php']]]),
     ]);
     $this->actingAs($this->admin);
 
     Livewire::test(UpdatesPanel::class)
-        ->assertSee('Your changes (2)')
+        ->assertSee('Your changes (3)')
         ->mountAction('update')
-        ->assertActionDataSet(['keep' => ['app/Custom.php', 'app/Theme.php']])
+        ->assertActionDataSet(['keep' => ['app/Layout.php', 'app/Theme.php']])
         ->assertSee('keeping yours skips those changes')
-        ->setActionData(['keep' => ['app/Custom.php'], 'confirm' => 'v2.0.0'])
+        ->tap(fn ($panel) => expect(array_column($panel->instance()->overwrites(), 'path'))->toBe(['app/Layout.php', 'app/Theme.php']))
+        // Untick Theme.php: it takes the release; Custom.php is not listed and is kept.
+        ->setActionData(['keep' => ['app/Layout.php'], 'confirm' => 'v2.0.0'])
         ->callMountedAction()
         ->assertHasNoActionErrors();
 
-    expect(SystemUpdate::query()->sole()->kept_files)->toBe(['app/Custom.php']);
+    expect(SystemUpdate::query()->sole()->kept_files)->toBe(['app/Custom.php', 'app/Layout.php']);
 });
 
 describe('with real files', function () {

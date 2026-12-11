@@ -136,27 +136,54 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
             ->modalHeading(fn () => 'Update to '.($this->release()['tag'] ?? '').'?')
             ->modalDescription('The site shows its maintenance page while it updates, usually for a few minutes. Back up the database first.')
             ->modalIcon('heroicon-o-arrow-up-circle')
-            ->modalWidth(fn () => $this->reviewChanges() === [] ? null : '3xl')
+            ->modalWidth(fn () => $this->overwrites() === [] ? null : '3xl')
+            // The button stays in view however long the list of files is.
+            ->stickyModalFooter()
             ->schema([
                 CheckboxList::make('keep')
-                    ->label('Your changes: keep these files')
-                    ->helperText(new HtmlString(
-                        'These files were changed on this site since the installed release. <strong>Ticked files keep your version</strong>; '
-                        .'untick a file to replace it with the release version. A copy of every file is saved first, whatever you choose.'
+                    ->label(fn () => 'Your changes the update would overwrite ('.count($this->overwrites()).')')
+                    ->helperText(fn () => new HtmlString(
+                        '<strong>Ticked files keep your version</strong>; untick a file to take the release version. '
+                        .'A copy of every file is saved first, whatever you choose.'
+                        .(($untouched = count($this->reviewChanges()) - count($this->overwrites())) > 0
+                            ? ' '.$untouched.' other changed '.($untouched === 1 ? 'file is' : 'files are').' not touched by the update and '.($untouched === 1 ? 'stays' : 'stay').' as '.($untouched === 1 ? 'it is' : 'they are').'.'
+                            : '')
                     ))
-                    ->options(fn () => collect($this->reviewChanges())->mapWithKeys(fn (array $file) => [$file['path'] => $file['path']])->all())
-                    ->descriptions(fn () => collect($this->reviewChanges())->mapWithKeys(fn (array $file) => [$file['path'] => $this->describeChange($file)])->all())
-                    ->default(fn () => array_column($this->reviewChanges(), 'path'))
+                    ->options(fn () => collect($this->overwrites())->mapWithKeys(fn (array $file) => [$file['path'] => $file['path']])->all())
+                    ->descriptions(fn () => collect($this->overwrites())->mapWithKeys(fn (array $file) => [$file['path'] => $this->describeChange($file)])->all())
+                    ->default(fn () => array_column($this->overwrites(), 'path'))
                     ->bulkToggleable()
-                    ->searchable(fn () => count($this->reviewChanges()) > 8)
-                    ->visible(fn () => $this->reviewChanges() !== []),
+                    ->searchable(fn () => count($this->overwrites()) > 8)
+                    // A long list scrolls on its own, so the confirmation box below stays in view.
+                    ->extraAttributes(['style' => 'max-height: 18rem; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 0.5rem;'])
+                    ->visible(fn () => $this->overwrites() !== []),
                 TextInput::make('confirm')
                     ->label(fn () => 'Type '.($this->release()['tag'] ?? '').' to confirm')
                     ->required()
                     ->in(fn () => [$this->release()['tag'] ?? '']),
             ])
             ->modalSubmitActionLabel('Start the update')
-            ->action(fn (array $data) => $this->startUpdate($this->reviewChanges() === [] ? null : array_values((array) ($data['keep'] ?? []))));
+            ->action(fn (array $data) => $this->startUpdate($this->keptFiles((array) ($data['keep'] ?? []))));
+    }
+
+    /**
+     * Ticked files, plus every changed file the update does not touch (it
+     * is not listed, so it is always kept). Null when nothing changed here.
+     *
+     * @param  array<int|string, mixed>  $ticked
+     * @return list<string>|null
+     */
+    public function keptFiles(array $ticked): ?array
+    {
+        if ($this->reviewChanges() === []) {
+            return null;
+        }
+
+        $listed = array_flip(array_column($this->overwrites(), 'path'));
+        $untouched = array_column(array_filter($this->reviewChanges(), fn (array $file) => ! isset($listed[$file['path']])), 'path');
+        $ticked = array_values(array_filter(array_map('strval', $ticked), fn (string $path) => isset($listed[$path])));
+
+        return array_values(array_unique([...$ticked, ...$untouched]));
     }
 
     /**
@@ -231,6 +258,17 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
         return $this->review = $tag !== null && $this->updateAvailable()
             ? $this->updates()->reviewChanges($tag)
             : array_map(fn (array $change) => $change + ['incoming' => null], $this->updates()->localChanges());
+    }
+
+    /**
+     * The changed files the update would overwrite: those the release
+     * changes too, and those it cannot tell about (GitHub unreachable).
+     *
+     * @return list<array{path: string, change: string, incoming: bool|null}>
+     */
+    public function overwrites(): array
+    {
+        return array_values(array_filter($this->reviewChanges(), fn (array $file) => $file['incoming'] !== false));
     }
 
     /**

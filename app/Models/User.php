@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\AccountApproved;
 use App\Services\LoadEmailConfig;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -26,6 +27,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property Carbon|null $waitlisted_at
  * @property string|null $phone
  * @property string|null $stripe_id
  * @property string|null $paystack_customer_code
@@ -72,6 +74,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         'phone_verified_at' => 'datetime',
         'password' => 'hashed',            // ← hashed cast
         'must_change_password' => 'boolean',
+        'waitlisted_at' => 'datetime',
         'two_factor_secret' => 'encrypted',
         'two_factor_recovery_codes' => 'encrypted:array',
     ];
@@ -88,6 +91,27 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         static::created(function (User $user) {
             $user->assignRole('user');
         });
+    }
+
+    /**
+     * Signed up while registration needed approval and not approved yet.
+     */
+    public function isWaitlisted(): bool
+    {
+        return $this->waitlisted_at !== null;
+    }
+
+    /**
+     * Take the account off the waiting list and tell its owner.
+     */
+    public function approve(): void
+    {
+        if (! $this->isWaitlisted()) {
+            return;
+        }
+
+        $this->forceFill(['waitlisted_at' => null])->save();
+        $this->notify(new AccountApproved);
     }
 
     public function canAccessPanel(Panel $panel): bool

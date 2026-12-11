@@ -11,9 +11,12 @@ test('registration screen can be rendered', function () {
         ['value' => true, 'type' => 'boolean', 'group' => 'features']
     );
 
-    $response = $this->get('/register');
+    // One page for signing in and signing up: /register opens its Create account tab.
+    $this->get('/register')->assertRedirect(route('login', ['mode' => 'register']));
 
-    $response->assertStatus(200);
+    $this->get(route('login', ['mode' => 'register']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('auth/login')->where('mode', 'register'));
 });
 
 test('new users can register', function () {
@@ -47,7 +50,7 @@ test('new users cannot register when registration is disabled', function () {
     ]);
 
     $this->assertGuest();
-    $response->assertSessionHasErrors('registration');
+    $response->assertSessionHasErrors('email');
     $this->assertDatabaseMissing('users', [
         'email' => 'test@example.com',
     ]);

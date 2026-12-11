@@ -17,3 +17,4 @@ Support and maintenance for the former Laravel starter kit have ended.
 - Website import and export tools for moving content between Press by C installations.
 - The admin sidebar and browser tab use the configured site name and fall back to Press by C.
 - The member area includes a dashboard, account settings, and billing screens.
+- Extension points for add-on packages: a plan entitlements contract (`App\Extensions\Entitlements`, unlimited by default), admin panel extensions (`App\Extensions\AdminPanelExtensions`), and JSON-safe block type descriptions (`BlockRegistry::describe()`). Site Settings locks modules a plan does not include.

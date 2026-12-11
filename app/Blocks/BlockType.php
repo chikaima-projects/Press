@@ -2,6 +2,8 @@
 
 namespace App\Blocks;
 
+use Stringable;
+
 /**
  * Definition of one content block type.
  *
@@ -177,5 +179,42 @@ abstract class BlockType
             'controls' => $this->controls(),
             'container' => $this->isContainer(),
         ];
+    }
+
+    /**
+     * A complete, JSON-safe description of the block for tools that write
+     * content, such as an AI site builder: metadata, the fields "data"
+     * accepts, and the validation rules for "data" and "settings".
+     *
+     * Rules written as code (closures, validateData()) are not listed, so
+     * content built from this description must still be saved through
+     * BlockRegistry::validate() (ContentDraftService does this).
+     *
+     * @return array<string, mixed>
+     */
+    public function describe(): array
+    {
+        return $this->toArray() + [
+            'fields' => $this->allowedFields(),
+            'rules' => array_map(self::describeRules(...), $this->rules()),
+            'settings_rules' => array_map(self::describeRules(...), BlockControls::rules($this->controls())),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function describeRules(mixed $rules): array
+    {
+        $rules = is_string($rules) ? explode('|', $rules) : (is_array($rules) ? $rules : [$rules]);
+
+        return array_values(array_filter(array_map(
+            fn (mixed $rule): ?string => match (true) {
+                is_string($rule) => $rule,
+                $rule instanceof Stringable => (string) $rule,
+                default => null,
+            },
+            $rules,
+        ), fn (?string $rule): bool => $rule !== null && $rule !== ''));
     }
 }

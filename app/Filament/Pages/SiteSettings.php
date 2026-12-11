@@ -396,7 +396,7 @@ class SiteSettings extends Page implements HasForms
                         ])->icon('heroicon-o-globe-alt'),
                     Tab::make('Social Login')->label(__('message.social_login_tab'))
                         ->schema([
-                            Toggle::make('features.social_login')
+                            self::moduleToggle('features.social_login')
                                 ->label(__('message.enable_social_login'))
                                 ->helperText(__('message.social_login_helper')),
                             Section::make('Github')
@@ -462,14 +462,14 @@ class SiteSettings extends Page implements HasForms
                                 ->collapsed()
                                 ->columns(1)
                                 ->schema([
-                                    Toggle::make('features.member_accounts')
+                                    self::moduleToggle('features.member_accounts')
                                         ->label(__('message.enable_member_accounts'))
                                         ->helperText(__('message.member_accounts_helper'))
                                         ->live(),
-                                    Toggle::make('features.enable_registration')
+                                    self::moduleToggle('features.enable_registration')
                                         ->label(__('message.enable_registration'))
-                                        ->disabled(fn (Get $get) => ! $get('features.member_accounts')),
-                                    Toggle::make('features.magic_link')
+                                        ->disabled(fn (Get $get) => ! $get('features.member_accounts') || ! Features::entitledSetting('features.enable_registration')),
+                                    self::moduleToggle('features.magic_link')
                                         ->label(__('message.enable_magic_link')),
                                 ]),
                             Section::make(__('message.modules_section'))
@@ -478,28 +478,28 @@ class SiteSettings extends Page implements HasForms
                                 ->collapsed()
                                 ->columns(2)
                                 ->schema([
-                                    Toggle::make('features.billing')
+                                    self::moduleToggle('features.billing')
                                         ->label(__('message.enable_billing'))
                                         ->helperText(__('message.billing_toggle_helper')),
-                                    Toggle::make('features.blog')
+                                    self::moduleToggle('features.blog')
                                         ->label(__('message.enable_blog'))
                                         ->helperText(__('message.blog_toggle_helper')),
-                                    Toggle::make('features.newsletter')
+                                    self::moduleToggle('features.newsletter')
                                         ->label(__('message.enable_newsletter'))
                                         ->helperText(__('message.newsletter_toggle_helper')),
-                                    Toggle::make('features.contact_forms')
+                                    self::moduleToggle('features.contact_forms')
                                         ->label(__('message.enable_contact_forms'))
                                         ->helperText(__('message.contact_forms_toggle_helper')),
-                                    Toggle::make('features.comments')
+                                    self::moduleToggle('features.comments')
                                         ->label('Comments on posts')
                                         ->helperText('Off hides comments on every post. Each post can also turn them off.'),
-                                    Toggle::make('features.public_search')
+                                    self::moduleToggle('features.public_search')
                                         ->label(__('message.enable_public_search'))
                                         ->helperText(__('message.public_search_toggle_helper')),
-                                    Toggle::make('features.dark_mode')
+                                    self::moduleToggle('features.dark_mode')
                                         ->label(__('message.enable_dark_mode'))
                                         ->helperText(__('message.dark_mode_toggle_helper')),
-                                    Toggle::make('features.analytics')
+                                    self::moduleToggle('features.analytics')
                                         ->label(__('message.enable_analytics'))
                                         ->helperText(__('message.analytics_helper')),
                                 ]),
@@ -738,6 +738,19 @@ class SiteSettings extends Page implements HasForms
                 ->extraAttributes(['class' => 'cp-settings-save'])
                 ->columnSpanFull(),
         ];
+    }
+
+    /**
+     * A module switch, locked with a note when the plan does not include it.
+     */
+    private static function moduleToggle(string $key): Toggle
+    {
+        $included = Features::entitledSetting($key);
+
+        return Toggle::make($key)
+            ->disabled(! $included)
+            ->hint($included ? null : __('message.not_in_plan'))
+            ->hintIcon($included ? null : 'heroicon-o-lock-closed');
     }
 
     /**

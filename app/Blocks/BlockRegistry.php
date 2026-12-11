@@ -50,6 +50,17 @@ class BlockRegistry
     }
 
     /**
+     * Descriptions of every registered block type (see BlockType::describe()),
+     * for packages that generate content.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return array_values(array_map(fn (BlockType $type): array => $type->describe(), $this->types));
+    }
+
+    /**
      * Validate blocks for saving and return them normalised: missing IDs
      * generated, older schema versions upgraded, defaults applied.
      *

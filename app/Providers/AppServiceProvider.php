@@ -32,6 +32,8 @@ use App\Blocks\Types\TableOfContentsBlock;
 use App\Blocks\Types\TeamBlock;
 use App\Blocks\Types\TestimonialsBlock;
 use App\Blocks\Types\VideoBlock;
+use App\Extensions\Entitlements;
+use App\Extensions\UnlimitedEntitlements;
 use App\Models\Category;
 use App\Models\Media;
 use App\Models\Page;
@@ -103,6 +105,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Public site search. Bind another SearchEngine to use a search service.
         $this->app->bindIf(SearchEngine::class, DatabaseSearch::class);
+
+        // What the plan includes. A hosting or commercial package binds its own.
+        $this->app->singletonIf(Entitlements::class, UnlimitedEntitlements::class);
 
         $this->app->singleton(BlockRegistry::class, function ($app) {
             $registry = new BlockRegistry;

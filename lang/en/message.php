@@ -57,6 +57,7 @@ return [
     'social_login_helper' => 'A provider shows on the login page once its keys are saved.',
     'enable_magic_link' => 'Enable Magic Link Login',
     'modules_section' => 'Optional Modules',
+    'not_in_plan' => 'Not included in your plan',
     'enable_billing' => 'Enable Stripe Billing',
     'billing_toggle_helper' => 'Pricing and checkout. Existing subscriptions keep working.',
     'enable_blog' => 'Enable Blog',

@@ -58,6 +58,7 @@ return [
     'social_login_helper' => 'Un fournisseur apparaît à la connexion une fois ses clés saisies.',
     'enable_magic_link' => 'Activer la Connexion par Lien Magique',
     'modules_section' => 'Modules Optionnels',
+    'not_in_plan' => 'Non inclus dans votre offre',
     'enable_billing' => 'Activer la Facturation Stripe',
     'billing_toggle_helper' => 'Tarifs et paiement. Les abonnements existants continuent.',
     'enable_blog' => 'Activer le Blog',

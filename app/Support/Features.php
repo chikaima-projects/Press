@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Extensions\Entitlements;
 use App\Models\Setting;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -99,16 +100,42 @@ final class Features
     }
 
     /**
-     * Whether the given setting-backed feature is switched on.
+     * Whether the given setting-backed feature is switched on (and, for a
+     * module, included in the plan).
      */
     public static function enabled(string $key): bool
     {
+        if (! self::entitledSetting($key)) {
+            return false;
+        }
+
         // Without member accounts nobody outside the staff can sign up.
         if ($key === self::REGISTRATION && ! self::enabled(self::MEMBER_ACCOUNTS)) {
             return false;
         }
 
         return Setting::getBooleanValue($key, self::DEFAULTS[$key] ?? false);
+    }
+
+    /**
+     * Whether the plan includes a feature, by module short name (see
+     * modules()) or a package's own feature name. Always true in the
+     * open-source edition.
+     */
+    public static function entitled(string $feature): bool
+    {
+        return app(Entitlements::class)->allows($feature);
+    }
+
+    /**
+     * Whether the plan includes the module behind a "features.*" setting key.
+     * Settings that are not modules are always included.
+     */
+    public static function entitledSetting(string $key): bool
+    {
+        $module = array_search($key, self::MODULES, true);
+
+        return $module === false || self::entitled($module);
     }
 
     /**

@@ -7,6 +7,8 @@
     $failedChecks = collect($checks)->where('ok', false)->count();
     $notes = $this->releaseNotes();
     $history = $this->history();
+    $changes = $active ? [] : $this->reviewChanges();
+    $clashes = collect($changes)->where('incoming', true)->count();
     $statusColor = fn (string $status) => match ($status) {
         'succeeded' => 'success',
         'failed' => 'danger',
@@ -92,6 +94,31 @@
             @endforeach
         </ul>
     </x-filament::section>
+
+    @if ($changes !== [])
+        <x-filament::section icon="heroicon-o-pencil-square" collapsible collapsed class="cp-updates-card">
+            <x-slot name="heading">Your changes ({{ count($changes) }})</x-slot>
+            <x-slot name="description">
+                Files changed on this site since the installed release. They are kept when you update unless you untick them in the update dialog.
+                @if ($clashes > 0)
+                    <span class="font-medium text-amber-600 dark:text-amber-400">{{ $clashes }} {{ \Illuminate\Support\Str::plural('file', $clashes) }} also {{ $clashes === 1 ? 'changes' : 'change' }} in the update.</span>
+                @endif
+            </x-slot>
+
+            <ul class="cp-updates-files">
+                @foreach ($changes as $file)
+                    <li data-clash="{{ $file['incoming'] === true ? 'true' : 'false' }}" wire:key="change-{{ md5($file['path']) }}">
+                        <x-filament::icon
+                            :icon="$file['incoming'] === true ? 'heroicon-s-exclamation-triangle' : 'heroicon-o-document-text'"
+                            class="cp-updates-file-icon"
+                        />
+                        <span class="cp-updates-file-path">{{ $file['path'] }}</span>
+                        <span class="cp-updates-file-detail">{{ $this->describeChange($file) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </x-filament::section>
+    @endif
 
     {{ $this->form }}
 

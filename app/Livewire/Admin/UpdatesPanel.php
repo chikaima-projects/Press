@@ -9,6 +9,7 @@ use App\Services\Updates\UpdateManager;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -39,6 +40,9 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
 
     /** @var array<string, mixed> */
     public array $data = [];
+
+    /** @var list<array{path: string, change: string, incoming: bool|null}>|null */
+    private ?array $review = null;
 
     public static function canAccess(): bool
     {
@@ -132,17 +136,33 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
             ->modalHeading(fn () => 'Update to '.($this->release()['tag'] ?? '').'?')
             ->modalDescription('The site shows its maintenance page while it updates, usually for a few minutes. Back up the database first.')
             ->modalIcon('heroicon-o-arrow-up-circle')
+            ->modalWidth(fn () => $this->reviewChanges() === [] ? null : '3xl')
             ->schema([
+                CheckboxList::make('keep')
+                    ->label('Your changes: keep these files')
+                    ->helperText(new HtmlString(
+                        'These files were changed on this site since the installed release. <strong>Ticked files keep your version</strong>; '
+                        .'untick a file to replace it with the release version. A copy of every file is saved first, whatever you choose.'
+                    ))
+                    ->options(fn () => collect($this->reviewChanges())->mapWithKeys(fn (array $file) => [$file['path'] => $file['path']])->all())
+                    ->descriptions(fn () => collect($this->reviewChanges())->mapWithKeys(fn (array $file) => [$file['path'] => $this->describeChange($file)])->all())
+                    ->default(fn () => array_column($this->reviewChanges(), 'path'))
+                    ->bulkToggleable()
+                    ->searchable(fn () => count($this->reviewChanges()) > 8)
+                    ->visible(fn () => $this->reviewChanges() !== []),
                 TextInput::make('confirm')
                     ->label(fn () => 'Type '.($this->release()['tag'] ?? '').' to confirm')
                     ->required()
                     ->in(fn () => [$this->release()['tag'] ?? '']),
             ])
             ->modalSubmitActionLabel('Start the update')
-            ->action(fn () => $this->startUpdate());
+            ->action(fn (array $data) => $this->startUpdate($this->reviewChanges() === [] ? null : array_values((array) ($data['keep'] ?? []))));
     }
 
-    public function startUpdate(): void
+    /**
+     * @param  list<string>|null  $keep  Changed files to keep; null keeps them all.
+     */
+    public function startUpdate(?array $keep = null): void
     {
         abort_unless(self::canAccess(), 403);
 
@@ -150,7 +170,7 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
         assert($user instanceof User);
 
         try {
-            $this->updates()->start($user, (string) ($this->release()['tag'] ?? ''));
+            $this->updates()->start($user, (string) ($this->release()['tag'] ?? ''), $keep);
         } catch (ValidationException $e) {
             Notification::make()->title('The update did not start')->body(collect($e->errors())->flatten()->first())->danger()->send();
 
@@ -192,6 +212,45 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
     public function release(): ?array
     {
         return $this->updates()->latestRelease();
+    }
+
+    /**
+     * Files changed on this site, flagged with whether the waiting release
+     * changes them too.
+     *
+     * @return list<array{path: string, change: string, incoming: bool|null}>
+     */
+    public function reviewChanges(): array
+    {
+        if ($this->review !== null) {
+            return $this->review;
+        }
+
+        $tag = $this->release()['tag'] ?? null;
+
+        return $this->review = $tag !== null && $this->updateAvailable()
+            ? $this->updates()->reviewChanges($tag)
+            : array_map(fn (array $change) => $change + ['incoming' => null], $this->updates()->localChanges());
+    }
+
+    /**
+     * @param  array{path: string, change: string, incoming: bool|null}  $file
+     */
+    public function describeChange(array $file): HtmlString
+    {
+        $what = match ($file['change']) {
+            'added' => 'Added on this site',
+            'deleted' => 'Deleted on this site',
+            default => 'Edited on this site',
+        };
+
+        $incoming = match ($file['incoming']) {
+            true => '<span class="font-medium text-amber-600 dark:text-amber-400">The update changes this file too: keeping yours skips those changes.</span>',
+            false => 'The update does not touch it.',
+            null => 'Could not check whether the update changes it.',
+        };
+
+        return new HtmlString(e($what).' · '.$incoming);
     }
 
     public function updateAvailable(): bool

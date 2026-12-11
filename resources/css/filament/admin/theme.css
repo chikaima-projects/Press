@@ -851,6 +851,35 @@
     @apply truncate text-xs text-slate-500 dark:text-slate-400;
 }
 
+/* Files changed on this site, listed before an update */
+.cp-updates-files {
+    @apply grid gap-1.5;
+
+    & > li {
+        @apply grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm dark:bg-white/5;
+    }
+
+    & > li[data-clash='true'] {
+        @apply bg-amber-50 dark:bg-amber-500/10;
+    }
+}
+
+.cp-updates-file-icon {
+    @apply mt-0.5 size-4 text-slate-400;
+
+    [data-clash='true'] > & {
+        @apply text-amber-500;
+    }
+}
+
+.cp-updates-file-path {
+    @apply font-mono text-xs break-all text-slate-800 dark:text-slate-100;
+}
+
+.cp-updates-file-detail {
+    @apply col-start-2 text-xs text-slate-500 dark:text-slate-400;
+}
+
 /* Media library */
 .cp-media-usage-empty {
     @apply flex items-center gap-2 rounded-lg bg-emerald-50/70 px-3 py-2.5 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300;

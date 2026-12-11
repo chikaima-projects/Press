@@ -25,6 +25,12 @@ class SocialLoginTest extends TestCase
         foreach (Features::SOCIAL_PROVIDERS as $provider) {
             $this->configureProvider($provider);
         }
+
+        // Signing in with a new social account creates an account.
+        Setting::updateOrCreate(
+            ['key' => Features::REGISTRATION],
+            ['value' => 'true', 'type' => 'boolean', 'group' => 'features']
+        );
     }
 
     public function test_social_login_is_unavailable_when_switched_off(): void
@@ -86,6 +92,36 @@ class SocialLoginTest extends TestCase
             'oauth_provider' => 'google',
             'oauth_provider_id' => 'google-user-1',
         ]);
+    }
+
+    public function test_new_social_accounts_are_refused_while_registration_is_closed(): void
+    {
+        Setting::updateOrCreate(['key' => Features::REGISTRATION], ['value' => 'false', 'type' => 'boolean', 'group' => 'features']);
+
+        $driver = Mockery::mock();
+        $driver->shouldReceive('user')->once()->andReturn($this->fakeProviderUser(
+            id: 'google-user-2', email: 'new@example.com', name: 'New', raw: ['verified_email' => true],
+        ));
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($driver);
+
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('login');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'new@example.com']);
+    }
+
+    public function test_new_social_accounts_join_the_waiting_list_when_approval_is_on(): void
+    {
+        Setting::updateOrCreate(['key' => Features::REGISTRATION_APPROVAL], ['value' => 'true', 'type' => 'boolean', 'group' => 'features']);
+
+        $driver = Mockery::mock();
+        $driver->shouldReceive('user')->once()->andReturn($this->fakeProviderUser(
+            id: 'google-user-3', email: 'later@example.com', name: 'Later', raw: ['verified_email' => true],
+        ));
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($driver);
+
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHas('status');
+        $this->assertGuest();
+        $this->assertTrue(User::query()->where('email', 'later@example.com')->firstOrFail()->isWaitlisted());
     }
 
     public function test_social_login_redirect_routes_do_not_require_two_factor_authentication_to_be_enabled(): void

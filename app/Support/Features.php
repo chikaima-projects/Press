@@ -21,7 +21,17 @@ final class Features
 
     public const SOCIAL_LOGIN = 'features.social_login';
 
+    /** Sign in with a code or link sent by email. */
     public const MAGIC_LINK = 'features.magic_link';
+
+    /** Sign in with a password on the website (off: email codes only). */
+    public const PASSWORD_LOGIN = 'features.password_login';
+
+    /** New accounts join a waiting list until an administrator approves them. */
+    public const REGISTRATION_APPROVAL = 'features.registration_approval';
+
+    /** Message shown at the top of every page while maintenance mode is on. */
+    public const MAINTENANCE_MESSAGE = 'features.maintenance_message';
 
     public const BILLING = 'features.billing';
 
@@ -160,6 +170,7 @@ final class Features
         return match ($module) {
             'billing' => self::billing(),
             'social_login' => self::socialProviders() !== [],
+            'magic_link' => self::emailSignIn(),
             default => isset(self::MODULES[$module]) && self::enabled(self::MODULES[$module]),
         };
     }
@@ -180,6 +191,80 @@ final class Features
     public static function billing(): bool
     {
         return (bool) config('billing.enabled') && self::enabled(self::BILLING) && self::memberAccounts();
+    }
+
+    /**
+     * Whether email can actually reach people. Outside production the log
+     * mailer is fine (codes show up in the log); in production a real
+     * provider is needed, from Site Settings › Email Clients or .env.
+     */
+    public static function mailConfigured(): bool
+    {
+        if (! app()->isProduction()) {
+            return true;
+        }
+
+        return match (config('mail.default')) {
+            null, 'log', 'array' => false,
+            'resend' => filled(config('services.resend.key')),
+            'postmark' => filled(config('services.postmark.token')),
+            'cloudflare' => filled(config('services.cloudflare_email.account_id')) && filled(config('services.cloudflare_email.token')),
+            'mailgun' => filled(config('services.mailgun.secret')) && filled(config('services.mailgun.domain')),
+            default => true,
+        };
+    }
+
+    /**
+     * Sign in (and sign up) with a code or link sent by email: switched on,
+     * in the plan, and email can be delivered.
+     */
+    public static function emailSignIn(): bool
+    {
+        return self::enabled(self::MAGIC_LINK) && self::mailConfigured();
+    }
+
+    /**
+     * Whether the website accepts passwords. Off only when email sign-in is
+     * set as the only method and actually works, so a missing mail provider
+     * never locks everyone out.
+     */
+    public static function passwordSignIn(): bool
+    {
+        return Setting::getBooleanValue(self::PASSWORD_LOGIN, true) || ! self::emailSignIn();
+    }
+
+    /**
+     * Whether new sign-ups wait for approval instead of getting in at once.
+     */
+    public static function registrationNeedsApproval(): bool
+    {
+        return Setting::getBooleanValue(self::REGISTRATION_APPROVAL, false);
+    }
+
+    /**
+     * Why this user may not sign in to the website, or null when they may.
+     */
+    public static function signInBlockedReason(User $user): ?string
+    {
+        if ($user->isWaitlisted()) {
+            return __('Thanks for signing up! Your account is on the waiting list. We will email you as soon as it is approved.');
+        }
+
+        return self::canSignIn($user) ? null : __('Member sign-in is not available on this site.');
+    }
+
+    /**
+     * The maintenance notice, or null when maintenance mode is off.
+     */
+    public static function maintenanceMessage(): ?string
+    {
+        if (! Setting::getBooleanValue('features.maintenance_mode', false)) {
+            return null;
+        }
+
+        return filled($message = Setting::getValue(self::MAINTENANCE_MESSAGE))
+            ? (string) $message
+            : __('We are doing some maintenance. Signing in and member pages are paused for a short while.');
     }
 
     /**
@@ -219,7 +304,9 @@ final class Features
     {
         return [
             'registration' => self::enabled(self::REGISTRATION),
-            'magic_link' => self::enabled(self::MAGIC_LINK),
+            'magic_link' => self::emailSignIn(),
+            'password_login' => self::passwordSignIn(),
+            'registration_approval' => self::enabled(self::REGISTRATION) && self::registrationNeedsApproval(),
             'social_providers' => self::socialProviders(),
             'billing' => self::billing(),
             'blog' => self::enabled(self::BLOG),

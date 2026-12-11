@@ -68,7 +68,7 @@ test('magic link routes return 404 when the module is switched off', function ()
 test('magic link routes are available when the module is switched on', function () {
     setFeature(Features::MAGIC_LINK, true);
 
-    $this->get(route('magic.login'))->assertOk();
+    $this->get(route('magic.login'))->assertRedirect(route('login', ['mode' => 'email']));
 });
 
 test('feature flags shared with the browser contain no credentials', function () {

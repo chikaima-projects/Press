@@ -29,6 +29,7 @@ use Filament\Schemas\Components\Livewire as EmbeddedLivewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -123,7 +124,7 @@ class SiteSettings extends Page implements HasForms
         }
 
         // Settings that default to on must show as on until first saved.
-        foreach ([NewsletterSubscriptions::DOUBLE_OPT_IN, AnalyticsIntegrations::CONSENT_REQUIRED] as $key) {
+        foreach ([NewsletterSubscriptions::DOUBLE_OPT_IN, AnalyticsIntegrations::CONSENT_REQUIRED, Features::PASSWORD_LOGIN] as $key) {
             if (! Arr::has($payload, $key)) {
                 Arr::set($payload, $key, true);
             }
@@ -445,19 +446,25 @@ class SiteSettings extends Page implements HasForms
                                     Toggle::make('features.email_sending')
                                         ->label(__('message.email_sending')),
                                 ]),
-                            Section::make('Access Options')
-                                ->icon('heroicon-o-key')
+                            Section::make('Maintenance')
+                                ->icon('heroicon-o-wrench-screwdriver')
+                                ->description('While on, a bar shows your message at the top of every page, and member pages are paused. The website stays readable and staff with the bypass permission can still work.')
                                 ->collapsible()
                                 ->collapsed()
                                 ->columns(1)
                                 ->schema([
-                                    Toggle::make('features.enable_two_factor_auth')
-                                        ->label(__('message.enable_two_factor_auth')),
                                     Toggle::make('features.maintenance_mode')
-                                        ->label(__('message.maintenance_mode')),
+                                        ->label(__('message.maintenance_mode'))
+                                        ->live(),
+                                    Textarea::make(Features::MAINTENANCE_MESSAGE)
+                                        ->label('Message at the top of every page')
+                                        ->rows(2)
+                                        ->maxLength(300)
+                                        ->placeholder('We are doing some maintenance. Signing in and member pages are paused for a short while.'),
                                 ]),
-                            Section::make('Registration Options')
-                                ->icon('heroicon-o-user-plus')
+                            Section::make('Sign-in and registration')
+                                ->icon('heroicon-o-key')
+                                ->description('Choose how people sign in and join. Everything here is on one page: /login (the old /register link opens its Create account tab).')
                                 ->collapsible()
                                 ->collapsed()
                                 ->columns(1)
@@ -466,11 +473,29 @@ class SiteSettings extends Page implements HasForms
                                         ->label(__('message.enable_member_accounts'))
                                         ->helperText(__('message.member_accounts_helper'))
                                         ->live(),
+                                    Toggle::make(Features::PASSWORD_LOGIN)
+                                        ->label('Sign in with a password')
+                                        ->helperText(fn () => Features::mailConfigured()
+                                            ? 'Turn off to sign in with emailed codes only. Needs "Sign in with a code sent by email".'
+                                            : 'Stays on until email can be sent: add an email provider under Email Clients first.')
+                                        ->live(),
+                                    self::moduleToggle(Features::MAGIC_LINK)
+                                        ->label('Sign in with a code sent by email')
+                                        ->helperText(fn () => Features::mailConfigured()
+                                            ? 'A 6-digit code and a one-click link, for signing in and for new accounts.'
+                                            : 'Not available yet: email cannot be sent. Choose an email provider under Email Clients and turn on email sending.')
+                                        ->live(),
+                                    Text::make('Social sign-in (Google, GitHub) is set up on the Social Login tab.'),
+                                    Toggle::make('features.enable_two_factor_auth')
+                                        ->label(__('message.enable_two_factor_auth')),
                                     self::moduleToggle('features.enable_registration')
-                                        ->label(__('message.enable_registration'))
-                                        ->disabled(fn (Get $get) => ! $get('features.member_accounts') || ! Features::entitledSetting('features.enable_registration')),
-                                    self::moduleToggle('features.magic_link')
-                                        ->label(__('message.enable_magic_link')),
+                                        ->label('Let people create accounts')
+                                        ->disabled(fn (Get $get) => ! $get('features.member_accounts') || ! Features::entitledSetting('features.enable_registration'))
+                                        ->live(),
+                                    Toggle::make(Features::REGISTRATION_APPROVAL)
+                                        ->label('New accounts join a waiting list')
+                                        ->helperText('New accounts cannot sign in until you approve them under Users (filter: Waiting list). They get an email when approved.')
+                                        ->visible(fn (Get $get) => (bool) $get('features.enable_registration')),
                                 ]),
                             Section::make(__('message.modules_section'))
                                 ->icon('heroicon-o-squares-2x2')
@@ -514,6 +539,7 @@ class SiteSettings extends Page implements HasForms
                                     'resend' => 'Resend',
                                     'postmark' => 'Postmark',
                                     'mailgun' => 'Mailgun',
+                                    'cloudflare' => 'Cloudflare Email (sending)',
                                     'log' => 'Log [development only]',
                                 ])
                                 ->reactive()
@@ -559,6 +585,21 @@ class SiteSettings extends Page implements HasForms
                                         ->password()
                                         ->revealable(),
                                 ])->visible(fn ($get) => $get('email.client_name') === 'postmark'),
+                            Section::make('Cloudflare Email')
+                                ->icon('heroicon-o-cloud')
+                                ->description('Sends through Cloudflare Email Sending. The From address must use a domain set up for sending in Cloudflare.')
+                                ->collapsible()
+                                ->columns(2)
+                                ->schema([
+                                    TextInput::make('email.cloudflare.account_id')
+                                        ->label('Account ID')
+                                        ->helperText('Cloudflare dashboard › your account › Account ID.'),
+                                    TextInput::make('email.cloudflare.api_token')
+                                        ->label('API token')
+                                        ->password()
+                                        ->revealable()
+                                        ->helperText('A token with the "Email Sending: Edit" permission.'),
+                                ])->visible(fn ($get) => $get('email.client_name') === 'cloudflare'),
 
                         ])->icon('heroicon-o-envelope'),
                     Tab::make('Payment Gateways')

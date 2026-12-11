@@ -50,3 +50,5 @@ Homestead.yaml
 site-defaults-copy.php
 /bootstrap/ssr
 /tests/Browser/Screenshots
+
+pressc

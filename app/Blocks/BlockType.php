@@ -75,6 +75,29 @@ abstract class BlockType
         return ['anchor', 'background', 'padding', 'visibility'];
     }
 
+    /**
+     * Whether the block renders an element of its own. Blocks that only
+     * render other blocks (a reusable section) have nothing to put an HTML
+     * id or CSS class on.
+     */
+    public function rendersElement(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Every setting the block accepts: its presentation controls plus the
+     * identity controls (HTML id and CSS classes) for links and custom CSS.
+     *
+     * @return list<string>
+     */
+    final public function settingControls(): array
+    {
+        $identity = $this->rendersElement() ? BlockControls::IDENTITY : [];
+
+        return array_values(array_unique([...$identity, ...$this->controls()]));
+    }
+
     public function isContainer(): bool
     {
         return false;
@@ -176,7 +199,7 @@ abstract class BlockType
             'version' => $this->schemaVersion(),
             'defaults' => $this->defaults(),
             'variants' => $this->variants(),
-            'controls' => $this->controls(),
+            'controls' => $this->settingControls(),
             'container' => $this->isContainer(),
         ];
     }
@@ -197,7 +220,7 @@ abstract class BlockType
         return $this->toArray() + [
             'fields' => $this->allowedFields(),
             'rules' => array_map(self::describeRules(...), $this->rules()),
-            'settings_rules' => array_map(self::describeRules(...), BlockControls::rules($this->controls())),
+            'settings_rules' => array_map(self::describeRules(...), BlockControls::rules($this->settingControls())),
         ];
     }
 

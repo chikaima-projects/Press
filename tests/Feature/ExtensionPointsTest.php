@@ -130,7 +130,7 @@ test('every block type has a complete JSON-safe description', function () {
 
         expect($description['fields'])->toBe($type->allowedFields())
             ->and(array_keys($description['rules']))->toBe(array_keys($type->rules()))
-            ->and(array_keys($description['settings_rules']))->toBe($type->controls());
+            ->and(array_keys($description['settings_rules']))->toBe($type->settingControls());
 
         foreach ([...$description['rules'], ...$description['settings_rules']] as $rules) {
             expect($rules)->toBeList()->each->toBeString();

@@ -36,6 +36,11 @@ class ReusableSectionBlock extends BlockType
         return ['visibility'];
     }
 
+    public function rendersElement(): bool
+    {
+        return false;
+    }
+
     public function topLevelOnly(): bool
     {
         return true;

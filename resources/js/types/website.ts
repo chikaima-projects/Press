@@ -53,7 +53,10 @@ export interface PricingPlan {
 }
 
 export interface BlockSettings {
+    /** HTML id chosen by the editor; blocks otherwise get "block-{id}". */
     anchor?: string;
+    /** Space-separated CSS class names for the site's custom CSS. */
+    css_class?: string;
     alignment?: 'left' | 'center' | 'right';
     background?: 'none' | 'surface' | 'muted' | 'primary' | 'secondary' | 'accent' | 'dark';
     text_color?: 'default' | 'muted' | 'primary' | 'inverse';
@@ -210,6 +213,8 @@ export interface PublicPage {
     show_footer: boolean;
     featured_image: PublicImage | null;
     blocks: PublicBlock[];
+    css_id: string;
+    css_class: string | null;
 }
 
 export interface PublicTerm {
@@ -270,6 +275,8 @@ export interface PostComments {
 export interface PublicPost extends PostSummary {
     blocks: PublicBlock[];
     toc: TocHeading[];
+    css_id: string;
+    css_class: string | null;
 }
 
 export interface PostPage {

@@ -1,5 +1,6 @@
 import type { PublicBlock } from '@/types/website';
 import { Component, createContext, useContext, type ComponentType, type ReactNode } from 'react';
+import { BlockIdentity } from './block-shell';
 import { blockComponents } from './blocks/registry';
 import type { BlockProps } from './blocks/types';
 
@@ -51,7 +52,9 @@ export function BlockList({ blocks, nested = false, startsPage = !nested }: { bl
 
                 return (
                     <BlockBoundary key={block.id} fallback={<UnsupportedBlock type={block.type} />}>
-                        <Renderer block={block as never} nested={nested} first={startsPage && index === 0} />
+                        <BlockIdentity.Provider value={{ id: block.id, type: block.type }}>
+                            <Renderer block={block as never} nested={nested} first={startsPage && index === 0} />
+                        </BlockIdentity.Provider>
                     </BlockBoundary>
                 );
             })}

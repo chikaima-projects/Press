@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 import type { BlockSettings } from '@/types/website';
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 
 const BACKGROUNDS: Record<NonNullable<BlockSettings['background']>, string> = {
     none: '',
@@ -46,6 +46,25 @@ const VISIBILITY: Record<NonNullable<BlockSettings['visibility']>, string> = {
     mobile: 'md:hidden',
 };
 
+/** The block being rendered, set by BlockList for every block (nested ones too). */
+export const BlockIdentity = createContext<{ id: string; type: string } | null>(null);
+
+/**
+ * Hooks for links and the site's custom CSS on a block's outer element: the
+ * editor's HTML id (or "block-{id}", stable across saves), data-block and
+ * data-block-type, and the editor's CSS classes (add them to className).
+ */
+export function useBlockAttributes(settings: BlockSettings) {
+    const identity = useContext(BlockIdentity);
+
+    return {
+        id: settings.anchor || (identity ? `block-${identity.id}` : undefined),
+        'data-block': identity?.id,
+        'data-block-type': identity?.type,
+        className: settings.css_class || undefined,
+    };
+}
+
 /**
  * Applies a block's shared presentation settings (design tokens only) and
  * the page container. Blocks nested in a section column skip the container
@@ -72,10 +91,11 @@ export function BlockShell({
     // a text colour on top could make the text unreadable (white on a light
     // primary in dark mode, for example).
     const coloured = ['primary', 'secondary', 'accent', 'dark'].includes(settings.background ?? 'none');
+    const { className: customClass, ...attributes } = useBlockAttributes(settings);
 
     return (
         <section
-            id={settings.anchor || undefined}
+            {...attributes}
             className={cn(
                 'scroll-mt-24',
                 BACKGROUNDS[settings.background ?? 'none'],
@@ -84,6 +104,7 @@ export function BlockShell({
                 VISIBILITY[settings.visibility ?? 'all'],
                 nested ? (hasBackground ? 'rounded-site p-site-card' : '') : PADDING[settings.padding ?? defaultPadding],
                 className,
+                customClass,
             )}
         >
             {nested ? children : <div className={cn('mx-auto', WIDTHS[width], width === 'full' ? '' : 'px-6')}>{children}</div>}

@@ -13,9 +13,14 @@ function defaultAccountsMigration(): object
     return require database_path('migrations/2026_12_09_200002_rebrand_default_accounts.php');
 }
 
+function pressbycDomainMigration(): object
+{
+    return require database_path('migrations/2026_12_14_000001_move_defaults_to_pressbyc_domain.php');
+}
+
 function starterAccount(string $name): User
 {
-    return User::where('email', "{$name}@press.chikaima.com")->firstOrFail();
+    return User::where('email', "{$name}@pressbyc.com")->firstOrFail();
 }
 
 function verifiedMember(): User
@@ -40,13 +45,28 @@ test('the starter accounts move to the Press by C domain and are flagged', funct
 });
 
 test('accounts whose password was already changed are not flagged', function () {
+    pressbycDomainMigration()->down();
     defaultAccountsMigration()->down();
     DB::table('users')->where('email', 'admin@saasphp.com')->update(['password' => Hash::make('a-better-secret')]);
 
     defaultAccountsMigration()->up();
+    pressbycDomainMigration()->up();
 
     expect(starterAccount('demo')->must_change_password)->toBeFalse()
         ->and(starterAccount('user1')->must_change_password)->toBeTrue();
+});
+
+test('the starter accounts move from press.chikaima.com to pressbyc.com', function () {
+    pressbycDomainMigration()->down();
+
+    expect(User::where('email', 'like', '%@pressbyc.com')->exists())->toBeFalse()
+        ->and(User::where('email', 'demo@press.chikaima.com')->exists())->toBeTrue();
+
+    pressbycDomainMigration()->up();
+
+    expect(User::where('email', 'like', '%@press.chikaima.com')->exists())->toBeFalse()
+        ->and(starterAccount('demo')->isSuperAdmin())->toBeTrue()
+        ->and(starterAccount('user2')->exists)->toBeTrue();
 });
 
 test('the starter password works immediately outside production', function () {

@@ -2,7 +2,7 @@
     "name": "chikaima/press",
     "type": "project",
     "description": "Press by C: a self-hosted content management system and website builder built on Laravel.",
-    "homepage": "https://press.chikaima.com",
+    "homepage": "https://pressbyc.com",
     "license": "MIT",
     "require": {
         "php": "^8.3",

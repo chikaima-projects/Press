@@ -7,6 +7,7 @@ use App\Livewire\Admin\UpdatesPanel;
 use App\Models\Page as WebsitePage;
 use App\Models\Setting;
 use App\Services\Analytics\AnalyticsIntegrations;
+use App\Services\Mail\MailDeliveryTest;
 use App\Services\Media\MediaStorage;
 use App\Services\Newsletter\NewsletterSubscriptions;
 use App\Services\Updates\UpdateManager;
@@ -177,7 +178,7 @@ class SiteSettings extends Page implements HasForms
                                             'not_regex:/http[s]?:\/\//',
                                             'not_regex:/\//',
                                         ])
-                                        ->placeholder('press.chikaima.com')
+                                        ->placeholder('pressbyc.com')
                                         ->label(__('message.site_url')),
 
                                     TextInput::make('site.description')
@@ -441,8 +442,17 @@ class SiteSettings extends Page implements HasForms
                                 ->collapsed()
                                 ->columns(1)
                                 ->schema([
-                                    Toggle::make('features.enable_email_verification')
-                                        ->label(__('message.enable_email_verification')),
+                                    Toggle::make(Features::EMAIL_VERIFICATION)
+                                        ->label(__('message.enable_email_verification'))
+                                        // Locked until a test email has arrived, so broken email cannot lock people out.
+                                        ->disabled(fn () => ! app(MailDeliveryTest::class)->passed())
+                                        ->hint(fn () => app(MailDeliveryTest::class)->passed() ? null : 'Needs a tested email client')
+                                        ->hintIcon(fn () => app(MailDeliveryTest::class)->passed() ? null : 'heroicon-o-lock-closed')
+                                        ->helperText(fn () => match (true) {
+                                            app(MailDeliveryTest::class)->passed() => 'New accounts must click a link in an email before they can use the site.',
+                                            app(MailDeliveryTest::class)->outdated() => 'Paused: the email settings changed since the last test. Send a new test email under Email Clients to turn this back on.',
+                                            default => 'Available once email is set up and tested: choose a provider under Email Clients, save, then send a test email and enter its code.',
+                                        }),
                                     Toggle::make('features.email_sending')
                                         ->label(__('message.email_sending')),
                                 ]),
@@ -601,6 +611,37 @@ class SiteSettings extends Page implements HasForms
                                         ->revealable()
                                         ->helperText('A token with the "Email Sending: Edit" permission.'),
                                 ])->visible(fn ($get) => $get('email.client_name') === 'cloudflare'),
+                            Section::make('Test email')
+                                ->icon('heroicon-o-check-badge')
+                                ->description('Sends a code to your own address using the saved settings. Save any changes first. Email verification stays locked until a test passes.')
+                                ->schema([
+                                    Text::make(fn () => match (true) {
+                                        app(MailDeliveryTest::class)->passed() => 'Tested: email arrives with the current settings.',
+                                        app(MailDeliveryTest::class)->outdated() => 'The settings changed since the last test. Test again.',
+                                        default => 'Not tested yet.',
+                                    }),
+                                    Actions::make([
+                                        FormAction::make('sendTestEmail')
+                                            ->label('Send test email')
+                                            ->icon('heroicon-m-paper-airplane')
+                                            ->color('gray')
+                                            ->action(fn () => $this->sendTestEmail()),
+                                        FormAction::make('confirmTestEmail')
+                                            ->label('Enter code')
+                                            ->icon('heroicon-m-key')
+                                            ->visible(fn () => app(MailDeliveryTest::class)->pending(Auth::user()))
+                                            ->modalHeading('Enter the code from the test email')
+                                            ->modalSubmitActionLabel('Confirm')
+                                            ->schema([
+                                                TextInput::make('code')
+                                                    ->label('Code')
+                                                    ->required()
+                                                    ->length(6)
+                                                    ->numeric(),
+                                            ])
+                                            ->action(fn (array $data) => $this->confirmTestEmail((string) $data['code'])),
+                                    ]),
+                                ]),
 
                         ])->icon('heroicon-o-envelope'),
                     Tab::make('Payment Gateways')
@@ -830,6 +871,94 @@ class SiteSettings extends Page implements HasForms
             ->title(__('message.storage_test_passed'))
             ->success()
             ->send();
+    }
+
+    /**
+     * Email a test code to the signed-in administrator with the saved mail settings.
+     */
+    public function sendTestEmail(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        if ($this->hasUnsavedMailChanges()) {
+            Notification::make()
+                ->title('Save your email settings first')
+                ->body('The test uses the saved settings, so save your changes and then send the test.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if (! Features::mailConfigured()) {
+            Notification::make()
+                ->title('Email is not set up')
+                ->body('Choose an email provider, enter its details, turn on email sending (Features › Email Options) and save.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        try {
+            app(MailDeliveryTest::class)->send(Auth::user());
+        } catch (\Throwable $e) {
+            report($e);
+
+            Notification::make()
+                ->title('The test email could not be sent')
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title('Test email sent to '.Auth::user()->email)
+            ->body('Click "Enter code" and type the code from the email.')
+            ->success()
+            ->send();
+    }
+
+    public function confirmTestEmail(string $code): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        if (! app(MailDeliveryTest::class)->confirm(Auth::user(), $code)) {
+            Notification::make()
+                ->title('That code did not match')
+                ->body('Check the latest test email, or send a new one. Codes stop working if the email settings change.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title('Email works')
+            ->body('Email verification can now be turned on under Features › Email Options.')
+            ->success()
+            ->send();
+    }
+
+    /**
+     * Whether the email fields on the form differ from what is saved.
+     */
+    private function hasUnsavedMailChanges(): bool
+    {
+        $form = Arr::dot(['email' => $this->data['email'] ?? []]);
+        $form['features.email_sending'] = $this->data['features']['email_sending'] ?? false;
+
+        foreach ($form as $key => $value) {
+            $saved = Setting::getValue($key);
+
+            if (is_bool($value) ? $value !== filter_var($saved, FILTER_VALIDATE_BOOLEAN) : (string) $value !== (string) $saved) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -8,7 +8,6 @@ use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Http\Controllers\Auth\MagicLinkController;
 use App\Http\Responses\RegisterResponse;
-use App\Models\Setting;
 use App\Models\User;
 use App\Support\Features;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -91,9 +90,7 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         Fortify::verifyEmailView(function () {
-            if (
-                ! Setting::getBooleanValue('features.enable_email_verification', false)
-            ) {
+            if (! Features::emailVerification()) {
                 return redirect('/');
             }
 

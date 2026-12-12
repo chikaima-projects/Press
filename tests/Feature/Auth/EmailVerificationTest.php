@@ -10,13 +10,16 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
-test('email verification screen can be rendered', function () {
-    // Ensure email verification is enabled
+beforeEach(function () {
+    // Verification is off by default and needs a passed test email to take effect.
     Setting::updateOrCreate(
         ['key' => 'features.enable_email_verification'],
         ['value' => true]
     );
+    $this->markMailDeliveryTested();
+});
 
+test('email verification screen can be rendered', function () {
     $user = User::factory()->create([
         'email_verified_at' => null,
     ]);

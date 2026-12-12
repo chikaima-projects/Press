@@ -27,7 +27,7 @@ class AuthorizationPolicyTest extends TestCase
 
         Setting::create([
             'key' => 'site.url',
-            'value' => 'press.chikaima.com',
+            'value' => 'pressbyc.com',
             'type' => 'string',
             'group' => 'site',
         ]);

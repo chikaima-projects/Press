@@ -60,7 +60,7 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'site' => fn () => [
                 'name' => Setting::getValue('site.name', 'Press by C'),
-                'url' => Setting::getValue('site.url', 'https://press.chikaima.com'),
+                'url' => Setting::getValue('site.url', 'https://pressbyc.com'),
                 'description' => Setting::getValue('site.description', ''),
                 'logo' => app(SiteInfo::class)->logo(),
                 // Optional: shown instead of the logo while dark mode is on.

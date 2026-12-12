@@ -87,6 +87,7 @@ class FilamentAuthorizationTest extends TestCase
             ['key' => 'features.enable_email_verification'],
             ['value' => 'true', 'type' => 'boolean', 'group' => 'features']
         );
+        $this->markMailDeliveryTested();
         $target->forceFill(['email_verified_at' => null])->save();
 
         $this->assertFalse(UserResource::canImpersonateRecord($target->fresh()));

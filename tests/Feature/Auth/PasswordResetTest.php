@@ -56,6 +56,7 @@ test('requesting a password reset link does not verify an email address', functi
         ['key' => 'features.enable_email_verification'],
         ['value' => true, 'type' => 'boolean', 'group' => 'features']
     );
+    $this->markMailDeliveryTested();
 
     $user = User::factory()->unverified()->create();
 
@@ -112,6 +113,7 @@ test('email is verified only after password reset token is accepted', function (
         ['key' => 'features.enable_email_verification'],
         ['value' => true, 'type' => 'boolean', 'group' => 'features']
     );
+    $this->markMailDeliveryTested();
 
     $user = User::factory()->unverified()->create();
 

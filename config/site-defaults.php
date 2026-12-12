@@ -3,7 +3,7 @@
 return [
     'siteSettings' => [
         'site.name' => ['value' => 'Press by C', 'type' => 'string'],
-        'site.url' => ['value' => 'press.chikaima.com', 'type' => 'string'],
+        'site.url' => ['value' => 'pressbyc.com', 'type' => 'string'],
         'site.description' => ['value' => 'Press by C is a flexible website platform for businesses, portfolios, products and personal sites.', 'type' => 'string'],
         'site.logo' => ['value' => 'logos/logo.png', 'type' => 'string'],
         'site.timezone' => ['value' => 'UTC', 'type' => 'string'],

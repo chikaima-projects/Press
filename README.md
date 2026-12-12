@@ -4,7 +4,7 @@
 
 Press by C is a self-hosted CMS and website builder with structured content blocks, revisions, review, and scheduled publishing.
 
-**[Read the documentation](https://press.chikaima.com)** for the full installation guide and instructions for using Press by C.
+**[Read the documentation](https://pressbyc.com)** for the full installation guide and instructions for using Press by C.
 
 ## Quick start with Laravel Sail
 
@@ -27,4 +27,4 @@ php artisan key:generate
 ./vendor/bin/sail npm run dev
 ```
 
-Open `http://localhost` for the site or `http://localhost/admin` to start the setup wizard. Sign in with `demo@press.chikaima.com` and the password `password`.
+Open `http://localhost` for the site or `http://localhost/admin` to start the setup wizard. Sign in with `demo@pressbyc.com` and the password `password`.

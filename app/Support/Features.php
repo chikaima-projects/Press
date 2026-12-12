@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Extensions\Entitlements;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Mail\MailDeliveryTest;
 use Filament\Facades\Filament;
 
 /**
@@ -23,6 +24,9 @@ final class Features
 
     /** Sign in with a code or link sent by email. */
     public const MAGIC_LINK = 'features.magic_link';
+
+    /** New accounts must confirm their email address (needs a passed mail test). */
+    public const EMAIL_VERIFICATION = 'features.enable_email_verification';
 
     /** Sign in with a password on the website (off: email codes only). */
     public const PASSWORD_LOGIN = 'features.password_login';
@@ -212,6 +216,18 @@ final class Features
             'mailgun' => filled(config('services.mailgun.secret')) && filled(config('services.mailgun.domain')),
             default => true,
         };
+    }
+
+    /**
+     * Whether people must confirm their email address. Off by default, and
+     * only takes effect once a test email has arrived with the current mail
+     * settings (Site Settings › Email Clients), so broken email never locks
+     * anyone out.
+     */
+    public static function emailVerification(): bool
+    {
+        return Setting::getBooleanValue(self::EMAIL_VERIFICATION, false)
+            && app(MailDeliveryTest::class)->passed();
     }
 
     /**

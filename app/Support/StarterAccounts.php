@@ -11,12 +11,12 @@ use Illuminate\Support\Facades\Hash;
  */
 class StarterAccounts
 {
-    public const DOMAIN = 'press.chikaima.com';
+    public const DOMAIN = 'pressbyc.com';
 
-    public const ADMIN = 'demo@press.chikaima.com';
+    public const ADMIN = 'demo@pressbyc.com';
 
     /** Demo member accounts, for trying the member area. */
-    public const MEMBERS = ['user1@press.chikaima.com', 'user2@press.chikaima.com'];
+    public const MEMBERS = ['user1@pressbyc.com', 'user2@pressbyc.com'];
 
     public const PASSWORD = 'password';
 

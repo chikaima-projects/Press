@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Notifications\AccountApproved;
 use App\Services\LoadEmailConfig;
+use App\Support\Features;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -154,21 +155,25 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function hasVerifiedEmail(): bool
     {
-        // Skip check if verification is disabled in settings
-        if (! Setting::getBooleanValue('features.enable_email_verification', true)) {
+        // Nothing to verify while verification is off or email is untested.
+        if (! Features::emailVerification()) {
             return true;
         }
 
         return ! is_null($this->email_verified_at);
     }
 
+    /**
+     * Records the address as verified even while verification is switched
+     * off, so turning it on later does not lock out accounts verified now
+     * (the starter admin is verified while the setting is still off).
+     */
     public function markEmailAsVerified(): bool
     {
-        if ($this->hasVerifiedEmail()) {
+        if ($this->email_verified_at !== null) {
             return true;
         }
 
-        // Ensure the email is set before marking as verified
         return $this->forceFill([
             'email_verified_at' => now(),
         ])->save();

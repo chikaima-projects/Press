@@ -25,7 +25,7 @@ class UserTest extends TestCase
         // Create necessary settings
         Setting::create([
             'key' => 'site.url',
-            'value' => 'press.chikaima.com',
+            'value' => 'pressbyc.com',
             'type' => 'string',
             'group' => 'site',
         ]);
@@ -36,6 +36,7 @@ class UserTest extends TestCase
             'type' => 'boolean',
             'group' => 'features',
         ]);
+        $this->markMailDeliveryTested();
 
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
@@ -144,5 +145,20 @@ class UserTest extends TestCase
         ]);
 
         $this->assertTrue($user->hasVerifiedEmail());
+    }
+
+    public function test_mark_email_as_verified_records_the_date_while_verification_is_off()
+    {
+        // The seeder verifies the starter admin while verification is still off;
+        // turning it on later must not lock that admin out.
+        Setting::where('key', 'features.enable_email_verification')->first()->update(['value' => 'false']);
+
+        $user = User::factory()->unverified()->create();
+        $user->markEmailAsVerified();
+
+        Setting::where('key', 'features.enable_email_verification')->first()->update(['value' => 'true']);
+
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
 }

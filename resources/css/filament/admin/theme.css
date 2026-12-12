@@ -642,9 +642,9 @@
     @apply py-3;
 }
 
-/* Descriptions in settings stay on one line. */
-.fi-sc-tabs-tab .fi-section-header-description,
-.fi-sc-tabs-tab .fi-fo-field-content-col .fi-sc-text {
+/* Descriptions in settings stay on one line (not in dialogs opened from a tab, which wrap). */
+.fi-sc-tabs-tab .fi-section-header-description:not(.fi-modal *),
+.fi-sc-tabs-tab .fi-fo-field-content-col .fi-sc-text:not(.fi-modal *) {
     @apply block truncate;
 }
 

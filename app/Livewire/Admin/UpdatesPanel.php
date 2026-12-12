@@ -18,10 +18,12 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -159,6 +161,15 @@ class UpdatesPanel extends Component implements HasActions, HasSchemas
                     ->visible(fn () => $this->overwrites() !== []),
                 TextInput::make('confirm')
                     ->label(fn () => 'Type '.($this->release()['tag'] ?? '').' to confirm')
+                    // Copies the version, ready to paste into the box below.
+                    ->hintAction(
+                        Action::make('copyVersion')
+                            ->label(fn () => 'Copy '.($this->release()['tag'] ?? ''))
+                            ->icon(Heroicon::ClipboardDocument)
+                            ->color('gray')
+                            ->alpineClickHandler(fn () => 'window.navigator.clipboard.writeText('.Js::from($this->release()['tag'] ?? '').')'
+                                ."\n\$tooltip('Copied', { theme: \$store.theme, timeout: 2000 })"),
+                    )
                     ->required()
                     ->in(fn () => [$this->release()['tag'] ?? '']),
             ])

@@ -5,6 +5,7 @@ use App\Livewire\Admin\UpdatesPanel;
 use App\Models\Setting;
 use App\Models\SystemUpdate;
 use App\Services\Updates\UpdateManager;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
@@ -379,6 +380,9 @@ test('the update dialog lists only the changed files the update would overwrite,
         ->mountAction('update')
         ->assertActionDataSet(['keep' => ['app/Layout.php', 'app/Theme.php']])
         ->assertSee('keeping yours skips those changes')
+        // A copy button next to the confirm box copies the version to paste in.
+        ->assertActionVisible(TestAction::make('copyVersion')->schemaComponent('confirm', 'mountedActionSchema0'))
+        ->assertActionHasLabel(TestAction::make('copyVersion')->schemaComponent('confirm', 'mountedActionSchema0'), 'Copy v2.0.0')
         ->tap(fn ($panel) => expect(array_column($panel->instance()->overwrites(), 'path'))->toBe(['app/Layout.php', 'app/Theme.php']))
         // Untick Theme.php: it takes the release; Custom.php is not listed and is kept.
         ->setActionData(['keep' => ['app/Layout.php'], 'confirm' => 'v2.0.0'])

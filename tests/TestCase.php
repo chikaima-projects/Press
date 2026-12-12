@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Services\Mail\MailDeliveryTest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
@@ -22,5 +23,14 @@ abstract class TestCase extends BaseTestCase
         // addresses stay open for the SSR render server.
         Http::preventStrayRequests();
         Http::allowStrayRequests(['http://127.0.0.1:*', 'http://localhost:*']);
+    }
+
+    /**
+     * Record a passed test email for the current mail settings, which
+     * email verification needs before it takes effect.
+     */
+    protected function markMailDeliveryTested(): void
+    {
+        app(MailDeliveryTest::class)->recordPass();
     }
 }

@@ -737,7 +737,7 @@ class UpdateManager
         $update->forceFill(['step' => $label])->save();
         $update->appendLog('→ '.$label);
 
-        $result = Process::path($this->root())->timeout($timeout)->env(['COMPOSER_NO_INTERACTION' => '1', ...$env])->run($command);
+        $result = Process::path($this->root())->timeout($timeout)->env([...$this->commandEnv(), ...$env])->run($command);
         $output = trim($result->output()."\n".$result->errorOutput());
 
         if ($output !== '') {
@@ -749,6 +749,32 @@ class UpdateManager
         }
 
         return $result;
+    }
+
+    /**
+     * Environment for the update commands. An update started from the admin
+     * runs without HOME (PHP-FPM clears the environment), and composer and
+     * npm refuse to run without one, so they get a home inside storage. A
+     * HOME or COMPOSER_HOME the server already sets is left alone, keeping
+     * any global composer credentials.
+     *
+     * @return array<string, string>
+     */
+    public function commandEnv(): array
+    {
+        $env = ['COMPOSER_NO_INTERACTION' => '1'];
+
+        if (trim((string) getenv('HOME')) === '') {
+            $home = storage_path('app/private/updater-home');
+            File::ensureDirectoryExists($home);
+            $env['HOME'] = $home;
+
+            if (trim((string) getenv('COMPOSER_HOME')) === '') {
+                $env['COMPOSER_HOME'] = $home.'/composer';
+            }
+        }
+
+        return $env;
     }
 
     private function finish(SystemUpdate $update, string $status, string $message): void

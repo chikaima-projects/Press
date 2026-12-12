@@ -178,6 +178,46 @@ test('a successful update checks out the release, migrates and leaves maintenanc
         ->and(Setting::getBooleanValue('features.maintenance_mode'))->toBeFalse();
 });
 
+test('composer gets a home when the update runs without one, as it does when started from the admin', function () {
+    $env = null;
+    Process::fake(function (PendingProcess $process) use (&$env) {
+        $line = is_array($process->command) ? implode(' ', $process->command) : $process->command;
+
+        if (str_contains($line, 'install --no-interaction')) {
+            $env = $process->environment;
+        }
+
+        return Process::result(str_contains($line, 'describe --tags') ? 'v1.4.0' : '');
+    });
+    $home = getenv('HOME');
+    $composerHome = getenv('COMPOSER_HOME');
+    putenv('HOME');
+    putenv('COMPOSER_HOME');
+
+    try {
+        $update = SystemUpdate::query()->create(['from_version' => 'v1.4.0', 'from_commit' => 'abc123', 'to_version' => 'v2.0.0', 'status' => SystemUpdate::PENDING]);
+        expect(app(UpdateManager::class)->run($update))->toBeTrue();
+    } finally {
+        $home === false ? putenv('HOME') : putenv("HOME={$home}");
+        $composerHome === false ? putenv('COMPOSER_HOME') : putenv("COMPOSER_HOME={$composerHome}");
+    }
+
+    expect($env['HOME'] ?? null)->toBe(storage_path('app/private/updater-home'))
+        ->and($env['COMPOSER_HOME'] ?? null)->toBe(storage_path('app/private/updater-home/composer'))
+        ->and(is_dir(storage_path('app/private/updater-home')))->toBeTrue();
+});
+
+test('a home the server already sets is kept for composer', function () {
+    $home = getenv('HOME');
+    putenv('HOME=/home/site');
+
+    try {
+        expect(app(UpdateManager::class)->commandEnv())->not->toHaveKey('HOME')->not->toHaveKey('COMPOSER_HOME');
+    } finally {
+        $home === false ? putenv('HOME') : putenv("HOME={$home}");
+    }
+});
+
 test('a failure before migrating puts the previous code back', function () {
     fakeCommands(['install --no-interaction' => [1, 'Your requirements could not be resolved']]);
     $update = SystemUpdate::query()->create(['from_version' => 'v1.4.0', 'from_commit' => 'abc123', 'to_version' => 'v2.0.0', 'status' => SystemUpdate::PENDING]);

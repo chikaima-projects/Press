@@ -162,13 +162,17 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return ! is_null($this->email_verified_at);
     }
 
+    /**
+     * Records the address as verified even while verification is switched
+     * off, so turning it on later does not lock out accounts verified now
+     * (the starter admin is verified while the setting is still off).
+     */
     public function markEmailAsVerified(): bool
     {
-        if ($this->hasVerifiedEmail()) {
+        if ($this->email_verified_at !== null) {
             return true;
         }
 
-        // Ensure the email is set before marking as verified
         return $this->forceFill([
             'email_verified_at' => now(),
         ])->save();

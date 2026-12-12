@@ -36,10 +36,26 @@ test('a site still on the Press by C defaults ends up as Press by C', function (
     expect(Setting::getValue('site.name'))->toBe('Press by C')
         ->and(Setting::getValue('site.url'))->toBe('press.chikaima.com');
 
+    brandingMigration('2026_12_14_000001_move_defaults_to_pressbyc_domain')->up();
+
+    expect(Setting::getValue('site.url'))->toBe('pressbyc.com');
+
     brandingMigration('2026_12_10_000003_rename_product_to_press_by_c')->up();
 
     expect(Setting::getValue('site.name'))->toBe('Press by C')
         ->and(Setting::getValue('site.description'))->toBe('Press by C is a flexible website platform for businesses, portfolios, products and personal sites.');
+});
+
+test('the pressbyc.com move can be rolled back and keeps a changed site address', function () {
+    $migration = brandingMigration('2026_12_14_000001_move_defaults_to_pressbyc_domain');
+
+    storeSiteSetting('site.url', 'pressbyc.com');
+    $migration->down();
+    expect(Setting::getValue('site.url'))->toBe('press.chikaima.com');
+
+    storeSiteSetting('site.url', 'studio.example.com');
+    $migration->up();
+    expect(Setting::getValue('site.url'))->toBe('studio.example.com');
 });
 
 test('the Press by C rename can be rolled back', function () {

@@ -67,7 +67,7 @@ test('installs upgraded from earlier versions never see setup', function () {
 test('setup names the site, replaces the starter account and installs the chosen template', function () {
     freshInstall();
     $admin = cmsUser('admin');
-    $admin->forceFill(['email' => 'demo@press.chikaima.com', 'password' => 'password', 'must_change_password' => true])->save();
+    $admin->forceFill(['email' => 'demo@pressbyc.com', 'password' => 'password', 'must_change_password' => true])->save();
     $this->actingAs($admin);
 
     Livewire::test(SetUp::class)
@@ -190,7 +190,7 @@ test('setup removes the demo members, whose password is public, unless someone t
     expect(User::query()->whereIn('email', StarterAccounts::MEMBERS)->count())->toBe(2);
 
     // user2 chose a real password, so it is someone's account now.
-    User::where('email', 'user2@press.chikaima.com')->firstOrFail()->forceFill(['password' => 'A-real-secret-99', 'must_change_password' => false])->save();
+    User::where('email', 'user2@pressbyc.com')->firstOrFail()->forceFill(['password' => 'A-real-secret-99', 'must_change_password' => false])->save();
 
     $this->actingAs(cmsUser('admin'));
 
@@ -200,8 +200,8 @@ test('setup removes the demo members, whose password is public, unless someone t
         ->call('finish')
         ->assertHasNoFormErrors();
 
-    expect(User::withTrashed()->where('email', 'user1@press.chikaima.com')->exists())->toBeFalse()
-        ->and(User::where('email', 'user2@press.chikaima.com')->exists())->toBeTrue();
+    expect(User::withTrashed()->where('email', 'user1@pressbyc.com')->exists())->toBeFalse()
+        ->and(User::where('email', 'user2@pressbyc.com')->exists())->toBeTrue();
 });
 
 test('skipping setup removes the demo members too', function () {

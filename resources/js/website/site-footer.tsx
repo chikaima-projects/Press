@@ -144,7 +144,7 @@ export function SiteFooter({ footer, name, privacyChoices = false }: { footer: S
                         <p>
                             Powered by{' '}
                             <a
-                                href="https://press.chikaima.com"
+                                href="https://pressbyc.com"
                                 target="_blank"
                                 rel="noopener"
                                 className="text-site-text decoration-site-border hover:text-site-primary inline-flex items-center gap-0.5 font-semibold underline underline-offset-4"

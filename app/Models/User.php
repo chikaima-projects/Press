@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Notifications\AccountApproved;
 use App\Services\LoadEmailConfig;
+use App\Support\Features;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -154,8 +155,8 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function hasVerifiedEmail(): bool
     {
-        // Skip check if verification is disabled in settings
-        if (! Setting::getBooleanValue('features.enable_email_verification', true)) {
+        // Nothing to verify while verification is off or email is untested.
+        if (! Features::emailVerification()) {
             return true;
         }
 

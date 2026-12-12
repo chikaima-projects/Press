@@ -36,6 +36,7 @@ class UserTest extends TestCase
             'type' => 'boolean',
             'group' => 'features',
         ]);
+        $this->markMailDeliveryTested();
 
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
